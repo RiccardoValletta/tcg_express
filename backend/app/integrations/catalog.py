@@ -81,7 +81,10 @@ def _to_candidate(c: dict[str, Any]) -> dict[str, Any]:
 def _get(path: str, params: dict | None = None) -> dict:
     """GET with retries: the API intermittently answers 500 (observed 2026-12-03). Fallback idea: api.tcgdex.net."""
     last: Exception | None = None
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=settings.http_timeout_s) as c:
+    headers = {"User-Agent": USER_AGENT}
+    if settings.pokemontcg_api_key:  # R-12: optional free key -> higher rate limits; keyless otherwise
+        headers["X-Api-Key"] = settings.pokemontcg_api_key
+    with httpx.Client(headers=headers, timeout=settings.http_timeout_s) as c:
         for attempt in range(6):
             try:
                 r = c.get(f"{BASE}{path}", params=params)

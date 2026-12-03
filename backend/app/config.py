@@ -60,6 +60,8 @@ class Settings:
     anthropic_model: str = field(default_factory=lambda: os.getenv("ANTHROPIC_MODEL") or "claude-opus-5-5")
 
     keenable_api_key: str = field(default_factory=lambda: os.getenv("KEENABLE_API_KEY", ""))
+    # free key from dev.pokemontcg.io: higher rate limits for api.pokemontcg.io (R-12); empty = keyless
+    pokemontcg_api_key: str = field(default_factory=lambda: os.getenv("POKEMONTCG_API_KEY", ""))
     keenable_base_url: str = "https://api.keenable.ai"
     keenable_app_title: str = "CardScout"
 

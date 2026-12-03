@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 15:23
+- **Last updated:** 15:31
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -37,6 +37,7 @@
 - 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 15:31 feat/riccardo-R-12-pokemontcg-key — optional POKEMONTCG_API_KEY sent as X-Api-Key (higher limits); PR awaits Bassel (catalog.py is his) (files: backend/app/config.py, backend/app/integrations/catalog.py, backend/tests/test_catalog_key.py, .env.example, docs/contracts.md, TASKS.md)
 - 15:23 feat/riccardo-R-09-search-basket-validation — validation tests for search + deck list; shared Node harness for frontend tests (files: backend/tests/test_search_validation.py, frontend/tests/harness.js, frontend/tests/deck_add.test.js, frontend/tests/search_race.test.js, TASKS.md)
 - 15:16 feat/riccardo-R-05b-card-detail — card detail endpoint returning a C1 CanonicalCard (files: backend/app/api/routes.py, backend/tests/test_card_detail.py, docs/contracts.md, TASKS.md)
 - 15:14 feat/riccardo-R-06a-search-loading — search loading state, latest-query-wins; frontend Node tests run from pytest (files: frontend/flow.js, frontend/flow.css, frontend/tests/search_race.test.js, backend/tests/test_frontend_js.py, TASKS.md)
@@ -62,6 +63,7 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Bassel: approve PR for R-12 (`feat/riccardo-R-12-pokemontcg-key`): 3 lines in `integrations/catalog.py` `_get` send `X-Api-Key` when `POKEMONTCG_API_KEY` is set; keyless otherwise.
 - [open] To Bassel: optional: when pokemontcg.io fails in `resolve_card`, use `app.api.card_search.get(card_id)` for the card identity (same shape, `reference_prices: []`) instead of the fixture fallback. The API goes offline 2027-03-01.
 - [open] To Jaime: implement the backend of the accepted "Pay-per-optimization unlock" contract (docs/contracts.md); tell me when it's on main and I'll switch the UI.
 - [open] To Bassel: make `runner._fixtures()` prefer `backend/fixtures/replay_deck.json` (your captured live offers) over `demo_fixtures.json` when it exists, so the fallback replays real captured data (Objective 4).
