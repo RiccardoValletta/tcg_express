@@ -3,7 +3,7 @@
 // Legacy fee mode (PAY_PER_REPORT=true): locked preview → pay (embedded CREEM) → unlocked basket; kept working.
 "use strict";
 const $ = (id) => document.getElementById(id);
-const S = { items: [], jobId: null, lastSeq: 0, poll: null, payPoll: null, report: null, plan: "free", mocked: false, searchCache: {},
+const S = { searchSeq: 0, items: [], jobId: null, lastSeq: 0, poll: null, payPoll: null, report: null, plan: "free", mocked: false, searchCache: {},
   feeMode: false, credits: null };
 
 const user = () => localStorage.getItem("cs_user") || "demo";
@@ -117,13 +117,20 @@ async function search() {
     renderResults(cands);
     return setStatus($("qStatus"), `${cands.length} of ${demoCatalog.length} demo cards`);
   }
+  const seq = ++S.searchSeq;  // R-06a: only the latest query may render (a slow older answer is dropped)
   if (q.length < 2) { $("results").innerHTML = ""; setStatus($("qStatus"), ""); return; }
+  const key = q.toLowerCase();
+  if (!S.searchCache[key]) setStatus($("qStatus"), "Searching…", "busy");
   try {
-    const r = S.searchCache[q.toLowerCase()] || await api("/v1/cards/search?q=" + encodeURIComponent(q));
-    S.searchCache[q.toLowerCase()] = r;
+    const r = S.searchCache[key] || await api("/v1/cards/search?q=" + encodeURIComponent(q));
+    S.searchCache[key] = r;
+    if (seq !== S.searchSeq) return;
     renderResults(r.candidates || []);
     setStatus($("qStatus"), `${(r.candidates || []).length} cards` + (r.mocked ? " · demo catalog" : ""));
-  } catch (e) { setStatus($("qStatus"), e.status === 429 ? "Too many searches: wait a moment" : "Search failed: " + e.message, "err"); }
+  } catch (e) {
+    if (seq !== S.searchSeq) return;
+    setStatus($("qStatus"), e.status === 429 ? "Too many searches: wait a moment" : "Search failed: " + e.message, "err");
+  }
 }
 function renderResults(cands) {
   $("results").innerHTML = cands.length ? cands.map((c, i) => {
