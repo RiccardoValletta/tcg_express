@@ -269,8 +269,37 @@ tr.cs-new { animation: cs-flash 1s var(--ease) both; }
 }
 
 @media (max-width: 640px) {
-  .top { padding: 10px 14px; }
-  .cs-scan { flex-direction: column; text-align: center; }
+  .top { padding: 10px 14px; gap: 8px; }
+  .brand { font-size: 18px; }
+  .who { width: 100%; flex-wrap: wrap; gap: 6px; }
+  .who label { display: flex; align-items: center; gap: 6px; }
+  .who .pill, .who button { white-space: nowrap; }
+  .card { padding: 18px 16px; }
+  .card h2 { font-size: 20px; }
+  .search { flex-wrap: wrap; }
+  .search input { flex: 1 1 100%; }
+  .search #suggest { flex: 1 1 auto; }
+  .results { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .result { padding: 6px; }
+  .result::before { inset: 6px 6px auto 6px; }
+  .result .t { font-size: 12px; }
+  .result.indeck::after { content: "✓"; top: 10px; right: 10px; padding: 1px 6px; }
+  .result button { padding: 4px 6px; font-size: 12px; }
+  table.deck td, table.deck th { padding: 6px 6px; }
+  table.deck img { width: 30px; }
+  .opts { gap: 12px; }
+  .totals { grid-template-columns: 1fr 1fr; }
+  .totals .stat.save { grid-column: 1 / -1; }
+  table { font-size: 12px; }
+  td, th { padding: 6px 4px; }
+  th { font-size: 10px; letter-spacing: .03em; }
+  table.prices td img { display: none; }
+  table.prices .chip { display: block; width: max-content; margin: 2px 0 0 auto; }
+  .seller .sh { padding: 8px 10px; }
+  .feeline { flex-direction: column; }
+  .stat .v { font-size: 20px; }
+  .stat.save .v { font-size: 22px; }
+  .cs-scan { flex-direction: column; text-align: center; padding-left: 4px; }
   .stepper li { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
