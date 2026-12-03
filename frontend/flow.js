@@ -52,6 +52,16 @@ async function refreshPlan() {
     $("plan").className = "pill" + (p.plan === "pro" ? " pro" : "");
     $("goPro").classList.toggle("hidden", p.plan === "pro" || !p.subscription_available);
     S.feeMode = !!p.pay_per_report;
+    // Dev overrides (DEV_TOKENS / DEV_PRO) are testing shortcuts: label them so free tokens never look paid.
+    let dev = $("devBadge");
+    if (p.dev && !dev) { dev = document.createElement("span"); dev.id = "devBadge"; dev.className = "pill warn"; $("mode").after(dev); }
+    if (dev) {
+      dev.classList.toggle("hidden", !p.dev);
+      if (p.dev) {
+        dev.textContent = "DEV: " + [p.dev.pro ? "Pro forced" : "", p.dev.tokens ? `tokens topped up to ${p.dev.tokens}` : ""].filter(Boolean).join(" · ");
+        dev.title = "DEV_TOKENS / DEV_PRO are set on the server: testing shortcuts, not real payments";
+      }
+    }
     $("payStep").classList.toggle("hidden", !S.feeMode);
     document.querySelectorAll("#stepper li[data-step='4']").forEach((li) => { li.textContent = S.feeMode ? "4 · Summary" : "3 · Buy"; });
     if (S.feeMode) $("costHint").textContent = "Legacy fee mode (PAY_PER_REPORT=true): research is free, you pay to unlock the optimized basket.";

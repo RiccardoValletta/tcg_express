@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 14:28
+- **Last updated:** 14:46
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -39,6 +39,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 14:46 feat/jaime-J-23-dev-overrides — DEV_TOKENS / DEV_PRO testing shortcuts with a DEV badge; new env names in .env.example (files: backend/app/services/credits.py, backend/app/services/billing.py, frontend/flow.js, backend/tests/test_dev_overrides.py, backend/tests/conftest.py, .env.example, TASKS.md)
 - 14:28 feat/jaime-J-22-token-page — demo page matches D-14: token balance + top-ups, no fee/pay step, links public after research; open deck reports carry the price summary; run.py --mock signup tokens (files: frontend/flow.js, frontend/flow.html, backend/app/services/billing.py, backend/tests/test_billing.py, run.py, TASKS.md, JUDGING_LOG.md)
 - 14:10 integration/checkpoint-1 — synced main: merged PR #1 (R-02 C1 sign-off) + PR #7 (B-06/B-07 average + best listing), PR #6 builder rules without the source lock (D-15); tag checkpoint-1 (files: contracts/README.md, backend/app/contracts.py, contracts/schemas/, TASKS.md, JUDGING_LOG.md)
 - 14:09 feat/jaime-J-20-tokens — J-20 token business model (D-14): subscription window spent before purchased tokens, unused window expires, failed work free; `/v1/credits` shows the window; live CREEM subscription verified; `MOCK_PAYMENTS` switch (files: backend/app/services/credits.py, backend/app/services/billing.py, backend/app/api/routes.py, backend/tests/test_tokens.py, backend/tests/conftest.py, run.py, .env.example, TASKS.md, JUDGING_LOG.md)

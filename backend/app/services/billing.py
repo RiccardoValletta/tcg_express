@@ -123,11 +123,26 @@ def fee_config() -> dict:
 
 
 # ---------- plans ----------
+def dev_pro() -> bool:
+    """DEV_PRO=true (testing only): every user is treated as a Pro subscriber, without a CREEM subscription."""
+    return _flag("DEV_PRO", False)
+
+
+def dev_overrides() -> dict | None:
+    """What the UI must label as not paid. None when no dev override is on."""
+    from app.services import credits
+    d = {"pro": dev_pro(), "tokens": credits.dev_tokens()}
+    return d if (d["pro"] or d["tokens"]) else None
+
+
 def plan(s: Session, user_id: str) -> dict:
+    if dev_pro():
+        return {"plan": "pro", "subscription": {"status": "dev_override", "current_period_end": None}, "dev": dev_overrides()}
     sub = s.get(Subscription, user_id)
     active = bool(sub and sub.status in ACTIVE_SUB_STATUSES)
     return {"plan": "pro" if active else "free",
-            "subscription": None if sub is None else {"status": sub.status, "current_period_end": sub.current_period_end}}
+            "subscription": None if sub is None else {"status": sub.status, "current_period_end": sub.current_period_end},
+            "dev": dev_overrides()}
 
 
 # ---------- fee engine ----------

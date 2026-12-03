@@ -19,6 +19,8 @@ to the window first. At settle the unused part of w expires (never becomes purch
 A failed job returns the window tokens and reimburses only the purchased part.
 """
 from __future__ import annotations
+import os
+import uuid
 
 from datetime import datetime, timedelta, timezone
 
@@ -66,7 +68,33 @@ def _sum(event: str):
     return func.coalesce(func.sum(case((CreditLedger.event_type == event, CreditLedger.amount), else_=0)), 0)
 
 
+def dev_tokens() -> int:
+    """DEV_TOKENS=N (testing only): every user is topped up to at least N available tokens. 0/unset = off."""
+    try:
+        return max(0, int(os.getenv("DEV_TOKENS") or 0))
+    except ValueError:
+        return 0
+
+
+def _dev_topup(s: Session, user_id: str, available: int) -> int:
+    """Grant the shortfall to DEV_TOKENS as a ledger row labeled as a dev top-up (never a payment)."""
+    n = dev_tokens()
+    if available >= n:
+        return 0
+    short = n - available
+    _append(s, user_id=user_id, event_type="grant", amount=short, idempotency_key=f"dev-topup:{user_id}:{uuid.uuid4()}",
+            note="DEV_TOKENS top-up (testing only, not a payment)")
+    return short
+
+
 def balance(s: Session, user_id: str) -> dict:
+    out = _raw_balance(s, user_id)
+    if dev_tokens() and (added := _dev_topup(s, user_id, out["available"])):
+        out["available"] += added
+    return out
+
+
+def _raw_balance(s: Session, user_id: str) -> dict:
     row = s.execute(
         select(_sum("grant"), _sum("reserve"), _sum("consume"), _sum("release"), _sum("refund"))
         .where(CreditLedger.user_id == user_id)
