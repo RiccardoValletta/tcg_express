@@ -100,6 +100,8 @@ plus a per-card research page. Both are free (D-10): no payment gate on C2 or C2
     reference, when there are at least 3 of them (revised 16:51: a single extreme asking price can't move a median, while
     with 3–5 listings it inflates a mean or a standard deviation enough to hide itself). Fewer than 3 → no outlier check,
     and the notes say so. `normalize.effective_reference`.
+    Below a **$5 median** only the high side (> 3×) is checked (17:04 fix by Bassel): honest listings of a cheap common often
+    differ 3–4× (live Charmander 23¢ / 99¢ / $1.00), so the low cutoff would drop the genuine cheapest offer.
 
 ## C2b `CardResearchPage` (Bassel → per-card research page; B-18, PROPOSED 15:34)
 `GET /v1/research/{research_job_id}/cards/{card_id}` (owner-scoped, free like C2). `AugmentedItem.research_page_url`
@@ -145,6 +147,8 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 17:04: D-15 median fallback refined (fix by Bassel): below a $5 median only the > 3× side is checked, so a
+  cheap card's genuine cheapest offer isn't dropped. No payload change.
 - 2026-12-03 16:51: D-15 revised (fix after the freeze, proposed by Riccardo, needs Bassel's approval): without a catalog
   reference the 0.3×/3× outlier check uses the median of ≥ 3 comparable listings instead of being skipped. No payload change.
 - 2026-12-03 15:34: C2b `CardResearchPage` defined (B-18, Bassel; PROPOSED, needs Jaime + Riccardo): model, fixture, schema,

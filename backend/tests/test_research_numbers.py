@@ -11,6 +11,7 @@ from app.services.normalize import average_asking_price, best_qualifying_listing
 FX = json.loads((Path(__file__).resolve().parents[2] / "contracts" / "fixtures" / "augmented_basket.demo.json")
                 .read_text(encoding="utf-8"))
 ITEMS = {it["card_id"]: it for it in FX["items"]}
+FX_DEMO = json.loads((Path(__file__).resolve().parents[1] / "fixtures" / "demo_fixtures.json").read_text(encoding="utf-8"))["cards"]
 
 
 def _li(lid, price, **kw):
@@ -103,3 +104,53 @@ def test_inputs_are_not_mutated():
     average_asking_price(ls, "USD", reference_minor=1100)
     best_qualifying_listing(ls, 1, "USD", reference_minor=1100)
     assert ls == before
+
+
+# ---------------------------------------------------------------- median fallback for cheap cards (fix after #56)
+def test_cheap_card_keeps_its_genuine_cheapest_offer_without_reference():
+    """Live Charmander prices (23c PokePursuit with 11 in stock, 99c, $1.00), no catalog reference: the median is 99c.
+    A 0.3x low cutoff would drop the real 23c offer; under a $5 median only the high side is checked."""
+    from app.services.normalize import effective_reference
+    ls = [_li("pokepursuit", 23, quantity_available=11), _li("b", 99), _li("c", 100)]
+    assert effective_reference(ls, "USD", None, None) == (99, "median_high_only")
+    got = average_asking_price(ls, "USD")
+    assert got["comparable_listing_count"] == 3 and got["excluded_listing_count"] == 0
+    assert got["average_asking_price_minor"] == 74
+    best, covers = best_qualifying_listing(ls, 4, "USD")
+    assert best["listing_id"] == "pokepursuit" and covers is True
+
+
+def test_cheap_card_still_drops_an_inflated_listing():
+    ls = [_li("a", 50), _li("b", 60), _li("c", 70), _li("silly", 5000)]   # $50 for a 60c card
+    got = average_asking_price(ls, "USD")
+    assert got["excluded_listing_count"] == 1 and got["average_asking_price_minor"] == 60
+    assert any("median of the listings found" in n for n in got["notes"])
+
+
+def test_expensive_card_without_reference_keeps_both_sides():
+    from app.services.normalize import effective_reference
+    ls = [_li("fake", 6620), _li("x", 30000), _li("y", 31000)]           # $66.20 for a ~$300 card
+    assert effective_reference(ls, "USD", None, None) == (30000, "median")
+    assert best_qualifying_listing(ls, 1, "USD")[0]["listing_id"] == "x"
+    assert average_asking_price(ls, "USD")["excluded_listing_count"] == 1
+
+
+def test_c2_and_research_page_agree_for_a_cheap_card_without_reference():
+    from types import SimpleNamespace
+    from app.agent.augmented import build_augmented_basket, build_card_research_page
+    card = {**FX_DEMO["sv3pt5-4"]["card"], "reference_prices": []}
+    offer = lambda oid, p, q: {"offer_id": oid, "card_id": "sv3pt5-4", "source": "shop.example",  # noqa: E731
+                               "seller_key": f"shop.example:{oid}", "seller_name": oid, "url": f"https://shop.example/{oid}",
+                               "external_id": f"https://shop.example/{oid}", "price_minor": p, "currency": "USD",
+                               "shipping_minor": None, "shipping_scope": "unknown", "quantity": q, "condition": "NM",
+                               "observed_at": "2026-12-03T12:00:00Z", "match_confidence": 1.0, "match_reasons": [],
+                               "caveats": [], "mocked": False}
+    report = {"cards": {"sv3pt5-4": {"card": card, "quantity": 4}}, "data_label": "live",
+              "offers": [offer("pp", 23, 11), offer("b", 99, 3), offer("c", 100, 3)]}
+    job = SimpleNamespace(id="job-cheap-0001", input={"items": [{"catalog_id": "sv3pt5-4", "quantity": 4}]},
+                          constraints={"currency": "USD"}, finished_at=None)
+    item = build_augmented_basket(job, report)["items"][0]
+    assert item["best_listing"]["listing_id"] == "pp" and item["research"]["excluded_listing_count"] == 0
+    assert any("low prices aren't" in n for n in item["research"]["notes"])
+    page = build_card_research_page(job, report, "sv3pt5-4")
+    assert page["exclusions"] == [] and page["best_listing"]["listing_id"] == "pp"

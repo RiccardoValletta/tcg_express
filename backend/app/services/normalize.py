@@ -121,9 +121,12 @@ def landed_unit_cost(o: dict, shipping_estimate_minor: int | None = None) -> int
 MIN_MATCH = 0.6
 OUTLIER_LOW, OUTLIER_HIGH = 0.3, 3.0  # × reference price: outside = suspected wrong item
 MEDIAN_MIN_LISTINGS = 3  # no catalog reference: the median of at least this many listings is the reference
+MEDIAN_LOW_SIDE_MIN_MINOR = 500  # below a $5 median, honest listings of the same common often differ 3-4x
+                                 # (bulk vs single): only the high side (> 3x) is checked there
 
 
-def _exclusion(li: dict, currency: str, conditions: list[str] | None, reference_minor: int | None) -> str | None:
+def _exclusion(li: dict, currency: str, conditions: list[str] | None, reference_minor: int | None,
+               low_side: bool = True) -> str | None:
     """Why a listing is not comparable (None = it qualifies). Same filter for the average and the best listing."""
     if li.get("unit_price_minor") is None:
         return "no_price"
@@ -135,7 +138,8 @@ def _exclusion(li: dict, currency: str, conditions: list[str] | None, reference_
         return "sold_out"
     if conditions and li.get("condition") is not None and li["condition"] not in conditions:
         return "condition_not_allowed"
-    if reference_minor and not (OUTLIER_LOW * reference_minor <= li["unit_price_minor"] <= OUTLIER_HIGH * reference_minor):
+    if reference_minor and (li["unit_price_minor"] > OUTLIER_HIGH * reference_minor
+                            or (low_side and li["unit_price_minor"] < OUTLIER_LOW * reference_minor)):
         return "price_outlier"
     return None
 
@@ -155,7 +159,15 @@ def effective_reference(listings: list[dict], currency: str, conditions: list[st
     if n < MEDIAN_MIN_LISTINGS:
         return None, None
     mid = n // 2
-    return (prices[mid] if n % 2 else (prices[mid - 1] + prices[mid] + 1) // 2), "median"
+    median = prices[mid] if n % 2 else (prices[mid - 1] + prices[mid] + 1) // 2
+    # cheap cards: a 3-4x spread between honest listings is normal, so a low cutoff would drop genuine offers
+    # (live Charmander: 23c, 99c, $1.00 -> the real 23c listing). Keep only the high side (inflated averages).
+    return median, ("median" if median >= MEDIAN_LOW_SIDE_MIN_MINOR else "median_high_only")
+
+
+def low_side_check(basis: str | None) -> bool:
+    """Whether the 0.3x low cutoff applies for this reference basis (see effective_reference)."""
+    return basis != "median_high_only"
 
 
 _NOTES = {
@@ -179,17 +191,18 @@ def average_asking_price(listings: list[dict], currency: str, conditions: list[s
     excluded_listing_count, conditions_included, notes. Unknown condition counts as comparable and is noted.
     """
     reference_minor, basis = effective_reference(listings, currency, conditions, reference_minor)
+    low = low_side_check(basis)
     reasons: dict[str, int] = {}
     comparable = []
     for li in listings:
-        why = _exclusion(li, currency, conditions, reference_minor)
+        why = _exclusion(li, currency, conditions, reference_minor, low)
         if why:
             reasons[why] = reasons.get(why, 0) + 1
         else:
             comparable.append(li)
     n = len(comparable)
     total = sum(li["unit_price_minor"] for li in comparable)
-    notes = [(_MEDIAN_OUTLIER_NOTE if k == "price_outlier" and basis == "median" else _NOTES[k]).format(n=v)
+    notes = [(_MEDIAN_OUTLIER_NOTE if k == "price_outlier" and basis in ("median", "median_high_only") else _NOTES[k]).format(n=v)
              for k, v in sorted(reasons.items())]
     unknown_cond = sum(1 for li in comparable if li.get("condition") is None)
     if unknown_cond:
@@ -210,8 +223,9 @@ def best_qualifying_listing(listings: list[dict], quantity: int, currency: str, 
     """B-07: lowest unit price (shipping kept separate) among qualifying listings whose KNOWN stock covers
     `quantity`; else the lowest qualifying overall with covers=False. (None, None) when nothing qualifies.
     Ties: known shipping first, then lower shipping, then listing_id (deterministic)."""
-    reference_minor, _ = effective_reference(listings, currency, conditions, reference_minor)
-    ok = [li for li in listings if _exclusion(li, currency, conditions, reference_minor) is None]
+    reference_minor, basis = effective_reference(listings, currency, conditions, reference_minor)
+    low = low_side_check(basis)
+    ok = [li for li in listings if _exclusion(li, currency, conditions, reference_minor, low) is None]
     if not ok:
         return None, None
 

@@ -12,7 +12,8 @@ from typing import get_args
 
 from .. import contracts as C
 from ..api.canonical import basket_item_from_candidate
-from ..services.normalize import MIN_MATCH, _exclusion, average_asking_price, best_qualifying_listing, effective_reference
+from ..services.normalize import (MIN_MATCH, _exclusion, average_asking_price, best_qualifying_listing,
+                                  effective_reference, low_side_check)
 
 CURRENCIES = set(get_args(C.Currency))
 CONDITIONS = set(get_args(C.Condition))
@@ -114,7 +115,11 @@ def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditio
         notes.insert(0, f"{not_listings} offer(s) left out: no confirmed price, not clearly this exact card, "
                         "or a currency we can't show.")
     if ref is None and listings:
-        if effective_reference(listings, currency, conditions, None)[1] == "median":
+        basis = effective_reference(listings, currency, conditions, None)[1]
+        if basis == "median_high_only":
+            notes.append(f"No catalog reference price in {currency}: prices over 3× the median of the listings found "
+                         "are treated as suspected wrong items (low prices aren't, because cheap cards vary a lot).")
+        elif basis == "median":
             notes.append(f"No catalog reference price in {currency}: prices over 3× or under 0.3× the median of the "
                          "listings found are treated as suspected wrong items.")
         else:
@@ -233,9 +238,10 @@ def build_card_research_page(job, report: dict, card_id: str) -> dict:
     if dupes > 0:
         reasons["duplicate"] = dupes
     comparable = []
-    ref, _ = effective_reference(item["listings"], cur, conditions, ref)  # same reference as the C2 numbers
+    ref, basis = effective_reference(item["listings"], cur, conditions, ref)  # same reference as the C2 numbers
+    low = low_side_check(basis)
     for li in item["listings"]:
-        why = _exclusion(li, cur, conditions, ref)
+        why = _exclusion(li, cur, conditions, ref, low)
         if why:
             reasons[why] = reasons.get(why, 0) + 1
         else:
