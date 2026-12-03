@@ -28,6 +28,14 @@ from app.db import init_db  # noqa: E402
 init_db()
 
 
+@pytest.fixture(autouse=True)
+def _synthetic_fixtures_only(monkeypatch, tmp_path):
+    """Tests run on the synthetic demo fixtures, whether or not a captured live replay (replay_deck.json, B-10a)
+    exists in the checkout. Replay behavior is tested explicitly in test_replay.py."""
+    from app.agent import runner
+    monkeypatch.setattr(runner, "REPLAY", tmp_path / "no_replay.json")
+
+
 @pytest.fixture()
 def client(monkeypatch):
     from fastapi.testclient import TestClient
