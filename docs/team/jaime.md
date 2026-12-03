@@ -24,11 +24,12 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
-- **Task board:** pick work from `TASKS.md` (J- rows). Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture, and **J-18** rework the CREEM offer (D-10: the free summary and its links are no longer behind the fee).
-- Verify live: one real paid unlock and one real Pro subscription through `creem listen` (needs the server restarted with `PAY_PER_REPORT=true`).
-- **Objective 2:** one CREEM test checkout selling **one paid deck optimization** (one-time product). Server-side verified webhook unlocks **that job's report exactly once**. Full wallet/packs, metering, subscriptions are deferred. Suggested: reuse the existing exactly-once webhook path; send `job_id` in checkout `metadata`/`request_id`; report stays locked (`402 payment_required`) until paid. Propose the API change to Riccardo (contract owner) first.
-- **Objective 3:** basket + card/shipping totals + difference vs baseline; keep `tests/test_optimizer.py` (brute force) green.
+- **J-20 done** on `feat/jaime-J-20-tokens` (PR pending Riccardo's review: routes/conftest). Business model D-14: signup tokens → CREEM token packs or CREEM subscription with a rolling 5 h token window.
+- Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture; J-19 (more CREEM value, P1).
+- Demo machine `.env`: `PAY_PER_REPORT=false` (set here 14:05), `SIGNUP_BONUS_CREDITS` > 0 (e.g. 20) so new users get tokens.
 ## Done
+- J-20 token model: window-first reservation, expiry of unused window, failed jobs free, `GET /v1/credits` window; live subscription verified (window 60 → 0, then purchased tokens, then 402). New env: `MOCK_PAYMENTS`, `WINDOW_TOKENS`, `WINDOW_HOURS`.
+- J-18 per-card source unlock: built + verified live 13:55, then superseded by D-14 (PR #4 closed, branch kept).
 - 13:11 Task board + contracts: `TASKS.md` (R/B/J tasks reconciled with the code, gates, decision log, handoff notes), `AGENTS.md` protocol, `contracts/` v1 (C1–C5 models, fixtures, JSON Schemas, 14 contract tests). J-01 (CREEM can't charge for cards), J-02 done.
 - Branch `feat/jaime-demo-flow`: new page `/app/flow.html` (deck search + list with quantities → best prices table with delivery row and manual vs ours savings → embedded CREEM checkout / simulated pay → summary with seller buy links, Pro upsell). Browser-checked end to end in mock mode (headless Chrome, no console errors).
 - **Pay-per-optimization backend** (contract 11:19 + plans): free deck research with job-only allowance; locked preview (`report.preview`: per-card market vs best unit price, items, delivery, our total vs baseline, savings, fee quote; no sellers/URLs); `POST /v1/billing/checkout {job_id}` (CREEM `custom_price` = quoted fee); webhook unlocks once (`unlocked` / `duplicate_unlock`); Pro subscription `POST /v1/billing/subscribe`, `GET /v1/billing/plan`, `subscription.*` events; fee engine `FEE_MODEL=flat|percent_of_savings`; free unlock shows basket links only (`FREE_UNLOCK_SHOWS_LINKS`), Pro sees every offer. 8 tests. CREEM test products created (IDs in `.env`).
@@ -39,6 +40,8 @@
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
 - 14:10 integration/checkpoint-1 — synced main: merged PR #1 (R-02 C1 sign-off) + PR #7 (B-06/B-07 average + best listing), PR #6 builder rules without the source lock (D-15); tag checkpoint-1 (files: contracts/README.md, backend/app/contracts.py, contracts/schemas/, TASKS.md, JUDGING_LOG.md)
+- 14:09 feat/jaime-J-20-tokens — J-20 token business model (D-14): subscription window spent before purchased tokens, unused window expires, failed work free; `/v1/credits` shows the window; live CREEM subscription verified; `MOCK_PAYMENTS` switch (files: backend/app/services/credits.py, backend/app/services/billing.py, backend/app/api/routes.py, backend/tests/test_tokens.py, backend/tests/conftest.py, run.py, .env.example, TASKS.md, JUDGING_LOG.md)
+- 14:00 — D-14 decided with the team; claimed J-20; J-18 superseded, PR #4 closed (files: TASKS.md)
 - 13:53 feat/jaime-J-20-page-identity — J-21 (was J-20) mobile layout fixes for the new theme (CSS only) + rebased on main (files: frontend/theme.css, TASKS.md)
 - 13:46 feat/jaime-J-20-page-identity — page identity v1: holo-foil theme (light/dark) + waiting animations in new files, flow.js untouched (files: frontend/theme.css, frontend/motion.js, frontend/flow.html, TASKS.md, JUDGING_LOG.md)
 - 13:24 — decisions recorded: D-10 (free summary with links; Jaime reworks CREEM, J-18), D-12 interim (local demo catalog until Riccardo's search engine), D-13 card identity (name + unique id + manufacturer/seller aliases); C2b per-card research page placeholder for Bassel (B-18); branch-per-feature rule in AGENTS.md (files: backend/app/contracts.py, contracts/, backend/tests/test_contracts.py, TASKS.md, AGENTS.md, JUDGING_LOG.md)
@@ -59,6 +62,8 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Riccardo (**review**, J-20 touches your files): `api/routes.py` (`create_research`: subscribers reserve via `credits.reserve_with_window`; `GET /v1/credits` adds `plan`, `window`, `spendable`; billing routes use `billing.mock_payments()`), `tests/conftest.py` (pins `MOCK_PAYMENTS`, `WINDOW_*`). Contract update for `docs/contracts.md` (D-14): `GET /v1/credits` → `{available, reserved, spent, plan: free|pro, window: null|{limit, used, remaining, hours, next_free_at}, spendable, packs}`; research for subscribers spends the window first; the per-optimization unlock section is retired (PAY_PER_REPORT off). UI: token balance + window, "Buy tokens", "Subscribe"; drop the pay-to-unlock step.
+- [obsolete 14:00, D-14] All earlier requests about the pay-per-optimization unlock, the per-card unlock and C2 `source_locked` fields.
 - [open] To Riccardo: sign off contract C1 incl. card identity D-13 (TASKS.md R-02). D-10 decided by Jaime 13:24; D-12 decided as interim (local demo catalog until your search engine): please update the owned-dirs lists in `CLAUDE.md`/project brief. Please add `TASKS.md` + `contracts/README.md` to the session-start reading list in `CLAUDE.md` (owner-only file); `AGENTS.md` already says it.
 - [open] To Bassel: define the per-card research page contract C2b (TASKS.md B-18, placeholder `AugmentedItem.research_page_url`); your deliverable = card list + best-source link per card + per-card research page, all free (D-10).
 - [open] To Bassel: sign off contract C2 (TASKS.md B-01): average = mean of comparable asking prices, best listing = lowest qualifying unit price covering the quantity. Your next eligible tasks: B-01, B-05a, then B-06/B-07.
