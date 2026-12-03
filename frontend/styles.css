@@ -83,3 +83,17 @@ a.brand:hover img.logo-train { filter: brightness(1.12) saturate(1.1); }
   background: linear-gradient(180deg, #0f2a6b 0%, #1f5fd6 70%, #1aa98a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 @media (prefers-color-scheme: dark) { .brand-name { background-image: linear-gradient(180deg, #ffffff 0%, #cfe6ff 60%, #7fe3c4 100%); } }
 @media (max-width: 640px) { .brand-name { font-size: 16px; } }
+
+/* J-38: the name in the card-art lettering (white, slanted, streak-cut, icy glow) on a small aurora-night badge,
+   so white reads on the light header too */
+a.brand { padding: 4px 14px 4px 4px; border-radius: 12px;
+  background: radial-gradient(120% 140% at 80% -20%, rgba(60, 220, 170, .45), transparent 55%), linear-gradient(135deg, #0b1a4a, #163a8f);
+  box-shadow: inset 0 0 0 1px rgba(170, 210, 255, .35), 0 4px 14px rgba(11, 26, 74, .25); }
+img.logo-train { box-shadow: 0 0 0 1.5px rgba(235, 245, 255, .85); }
+.brand-name, .brand-name:visited { text-transform: lowercase; font-size: 20px; transform: skewX(-14deg); line-height: 1;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f8ff 50%, #bcd9ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask: linear-gradient(180deg, #000 0 60%, transparent 60% 65%, #000 65%);
+          mask: linear-gradient(180deg, #000 0 60%, transparent 60% 65%, #000 65%);
+  filter: drop-shadow(0 0 5px rgba(120, 190, 255, .8)); }
+header .brand + .tag, .brand + .tag { margin-left: 10px; margin-right: auto; }
+@media (prefers-color-scheme: dark) { .brand-name { background-image: linear-gradient(180deg, #ffffff 0%, #f2f8ff 50%, #bcd9ff 100%); } }

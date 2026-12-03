@@ -516,3 +516,11 @@ details.cs-log { margin-top: 10px; }
 .pk-foil b.ae-word { background: linear-gradient(180deg, #ffffff 0%, #eaf4ff 45%, #9cc7ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 6px rgba(120, 190, 255, .75)) drop-shadow(0 2px 2px rgba(8, 22, 70, .6)); }
 .pk-crimp { background: repeating-linear-gradient(90deg, #dfeaf7 0 4px, #ffffff 4px 6px, #a9c3e4 6px 10px); }
+
+/* J-38: card back lettering: "tcg" above the train, "express" below, in headlight gold with a navy outline */
+.pk-back .ae-word { position: absolute; left: 0; right: 0; text-align: center; transform: skewX(-14deg); z-index: 1;
+  background: none; -webkit-text-fill-color: #ffd54a; color: #ffd54a; -webkit-mask: none; mask: none; filter: none;
+  text-shadow: -1.5px -1.5px 0 #0b1a4a, 1.5px -1.5px 0 #0b1a4a, -1.5px 1.5px 0 #0b1a4a, 1.5px 1.5px 0 #0b1a4a,
+               0 0 8px rgba(255, 213, 74, .75), 0 2px 6px rgba(0, 0, 0, .6); }
+.pk-back .ae-top { top: 8px; bottom: auto; font-size: 28px; letter-spacing: .02em; }
+.pk-back .ae-bot { bottom: 9px; font-size: 18px; }

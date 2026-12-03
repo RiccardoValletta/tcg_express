@@ -178,7 +178,7 @@
     return { cards, chase: { ...chase, hit: true } };
   }
   const faceHtml = (c) => `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
-  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><b class="ae-word">tcg express</b></div>
+  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><b class="ae-word ae-top">tcg</b><b class="ae-word ae-bot">express</b></div>
     <div class="pk-face">${faceHtml(c)}</div></div></div>`;
 
   let scan = null, timers = [];
