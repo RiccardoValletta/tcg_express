@@ -61,3 +61,15 @@ def test_deck_page_has_browser_pager_and_deck_panel(client):
     js = client.get("/app/flow.js").text
     assert "/v1/cards/chase?limit=60" in js and "Type a card name above" in js  # fallbacks, never a bare "No card found"
     assert "PAGE_SIZE = 15" in js and "/v1/cards/cached" in js and 'class="trash"' in js and ">Remove<" not in js
+
+
+def test_landing_cards_add_to_deck(client):
+    """J-32: landing cards link to the deck builder with ?add=<id>; flow.js adds that card once and cleans the URL."""
+    js = client.get("/app/landing.js").text
+    assert "flow.html?add=" in js and 'sessionStorage.setItem("cs_add"' in js
+    assert 'class="fan-link"' in client.get("/app/landing.html").text
+    flow = client.get("/app/flow.js").text
+    assert 'params.get("add")' in flow and "/v1/cards/${encodeURIComponent(addId)}" in flow
+    # the fallback lookup used when sessionStorage is empty returns the fields the deck needs
+    r = client.get("/v1/cards/sv3pt5-199", headers={"X-Demo-User": "landing"})
+    assert r.status_code == 200 and r.json()["card_id"] == "sv3pt5-199" and r.json()["name"]

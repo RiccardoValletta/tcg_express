@@ -429,6 +429,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Across all 23 recorded pages, only hyped.cards is flagged. Unit test `test_research_cases.py::test_listing_whose_image_is_another_card_is_not_this_card`; full `pytest -q` green. On the replay, card A's ranking leads with eBay $299.99, and C2's best offer is tier1games $325 (stock stated; the cheaper ones don't state stock). Deck saving re-checked: optimal basket $41.14 = baseline, **$0 saving**, because each card's cheapest offer is at a different seller in this data.
 - **Pitch evidence** — "We don't trust a listing title alone: if the photo is a different card, it's out."
 
+### 2026-12-03 16:16 Helsinki — Landing-page cards add straight to the deck (J-32)
+
+- **Decision and reason** — The landing page showed chase cards that did nothing when clicked. Now every card (the top-chase grid and the three hero cards) opens the deck builder with that card already in the deck, so a judge goes from "that card looks great" to research in two clicks. Added after the 16:00 freeze with the approval of Jaime (owner of `main` until the final freeze).
+- **Judging criteria** — Demo (shorter path into the flow), creativity (collector-first entry).
+- **Where it lives** — `frontend/landing.html|js|css` (card links `flow.html?add=<id>`), `frontend/flow.js` (boot adds the card once and cleans the URL; fallback lookup `GET /v1/cards/{card_id}`); branch `fix/jaime-J-32-landing-add`.
+- **Deployment** — Local.
+- **Verification** — `tests/test_landing.py::test_landing_cards_add_to_deck`; full `pytest -q` green. Headless Chrome, live mode: grid card added, reload doesn't duplicate it, hero card adds Charizard ex 199, direct `?add=` link adds through the lookup. Identity only; no prices shown.
+- **Pitch evidence** — n/a (demo usability).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

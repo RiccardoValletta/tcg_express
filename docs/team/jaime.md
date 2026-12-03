@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 16:06
+- **Last updated:** 16:16
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -29,6 +29,7 @@
 - Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture; J-19 (more CREEM value, P1).
 - Demo machine `.env`: `PAY_PER_REPORT=false` (set here 14:05), `SIGNUP_BONUS_CREDITS` > 0 (e.g. 20) so new users get tokens.
 ## Done
+- J-32 landing cards add to the deck: click any chase or hero card → deck builder with that card in the deck.
 - J-26 landing page: fanned chase-card hero + "Find your cards" → build a deck; "Top chase cards" grid (`GET /v1/cards/chase`, rarity-based, offline-safe). PR pending Riccardo (his dirs).
 - J-20 token model: window-first reservation, expiry of unused window, failed jobs free, `GET /v1/credits` window; live subscription verified (window 60 → 0, then purchased tokens, then 402). New env: `MOCK_PAYMENTS`, `WINDOW_TOKENS`, `WINDOW_HOURS`.
 - J-18 per-card source unlock: built + verified live 13:55, then superseded by D-14 (PR #4 closed, branch kept).
@@ -41,6 +42,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 16:16 fix/jaime-J-32-landing-add — landing-page cards (grid + hero fan) are links that open the deck builder with that card added; `?add=<id>` cleaned after use, id lookup fallback; after the freeze with Jaime's approval (files: frontend/landing.html, frontend/landing.js, frontend/landing.css, frontend/flow.js, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 16:06 fix/jaime-J-30-browser-fallback — deck browser falls back to the chase list when `/v1/cards/cached` is missing (server started before J-30) or empty, else invites a search instead of "No card found" (files: frontend/flow.js, backend/tests/test_landing.py)
 - 16:02 feat/jaime-J-30-deck-browser — deck builder: pre-filled card browser (cached cards, filter-as-you-type, 15 per page) on the left, deck panel on the right, trash icon instead of "Remove"; after the freeze with Jaime's approval (files: frontend/flow.html, frontend/flow.js, frontend/flow.css, backend/app/api/routes.py, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 15:56 fix/jaime-J-29-pack-real-cards — pack no longer covers the cards as they come out; packs hold only real cards (deck + cached chase list), no CSS energy art (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)

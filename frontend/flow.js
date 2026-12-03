@@ -541,5 +541,19 @@ $("modalClose").onclick = () => $("modal").classList.add("hidden");
       renderDeck(); return waitForUnlock();
     }
   }
+  // J-32: "?add=<catalog_id>" from a landing-page card: add it once, then clean the URL so a reload doesn't add it again.
+  const addId = params.get("add");
+  if (addId) {
+    history.replaceState(null, "", location.pathname);
+    let card = null;
+    try { card = JSON.parse(sessionStorage.getItem("cs_add") || "null"); sessionStorage.removeItem("cs_add"); } catch { /* none */ }
+    if (card && card.catalog_id === addId) { addCard(card); return; }
+    renderDeck();
+    return api(`/v1/cards/${encodeURIComponent(addId)}`).then((c) => { // C1 CanonicalCard → the deck's card shape
+      if (c && c.card_id === addId) addCard({ catalog_id: c.card_id, game: "pokemon", name: c.name, set_name: c.set_name,
+        set_code: c.set_id, collector_number: c.number, printed_total: c.printed_total, rarity: c.rarity,
+        language: c.language, release_date: null, image_url: c.image_url, reference_prices: [] });
+    }).catch(() => {});
+  }
   renderDeck();
 })();
