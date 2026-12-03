@@ -35,3 +35,10 @@ def test_pack_has_tcg_express_back_and_suspense_before_the_hit(client):
     assert "pk-peek" not in js and "pk-peek" not in css  # no glow before the reveal (J-33b)
     assert "@keyframes pk-tease" in css and 'url("img/card-back-arctic.webp")' in css and 'url("img/pack-arctic.webp")' in css
     assert ".pk-card.pk-tease { animation: none !important; }" in css
+
+
+def test_tcg_in_capitals_and_white_card_back_lettering(client):
+    """J-39: TCG in capitals on the pack and the card back; back lettering white with the navy outline."""
+    css = client.get("/app/theme.css").text
+    assert ".pk-foil .ae-word span, .pk-back .ae-top { text-transform: uppercase; }" in css
+    assert "-webkit-text-fill-color: #ffffff" in css.split("J-39")[1]

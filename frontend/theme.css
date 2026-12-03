@@ -524,3 +524,9 @@ details.cs-log { margin-top: 10px; }
                0 0 8px rgba(255, 213, 74, .75), 0 2px 6px rgba(0, 0, 0, .6); }
 .pk-back .ae-top { top: 8px; bottom: auto; font-size: 28px; letter-spacing: .02em; }
 .pk-back .ae-bot { bottom: 9px; font-size: 18px; }
+
+/* J-39: "TCG" in capitals on the pack and the card back; card-back lettering filled white, navy outline kept */
+.pk-foil .ae-word span, .pk-back .ae-top { text-transform: uppercase; }
+.pk-back .ae-word { -webkit-text-fill-color: #ffffff; color: #ffffff;
+  text-shadow: -1.5px -1.5px 0 #0b1a4a, 1.5px -1.5px 0 #0b1a4a, -1.5px 1.5px 0 #0b1a4a, 1.5px 1.5px 0 #0b1a4a,
+               0 0 8px rgba(140, 200, 255, .7), 0 2px 6px rgba(0, 0, 0, .6); }
