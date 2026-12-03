@@ -23,6 +23,8 @@ curl -s -H "$H" -XPOST localhost:8000/v1/research -H 'content-type: application/
   -d '{"mode":"card","items":[{"catalog_id":"sv3pt5-199"}],"max_credits":12,"idempotency_key":"demo-0001"}'
 curl -s -H "$H" localhost:8000/v1/research/<job_id>
 ```
+One-command launcher (Jaime): `python run.py` (live), `--mock`, `--creem` (also runs `creem listen`), `--test`, `--reload`, `--open`.
+
 Sponsor smoke test (stdlib only, never prints secrets): `python3 scripts/sponsor_check.py all`.
 
 ## How it works

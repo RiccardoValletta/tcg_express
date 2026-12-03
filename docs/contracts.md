@@ -82,6 +82,18 @@ Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; 
 - `POST /v1/billing/mock-pay/{checkout_id}`: only when `USE_MOCKS=true`.
 - `POST /v1/webhooks/creem`: raw body, header `creem-signature` (hex HMAC-SHA256). → `{outcome: granted|duplicate|duplicate_checkout|ignored|rejected_*}`
 
+## Pay-per-optimization unlock (accepted 11:19; backend: Jaime, UI: Riccardo)
+Flow: deck → research (free, bounded) → **locked preview** → pay one optimization (CREEM) → verified webhook → **basket unlocked once**.
+- `POST /v1/research {mode:"deck", ...}`: deck jobs no longer need credits (`PAY_PER_REPORT=true`); `max_credits` still caps research actions. Response unchanged + `locked: true`. (Card mode is unchanged.)
+- `GET /v1/research/{id}` while locked → same shape, but `report` is a preview: `{locked: true, mode, data_label, stop_reason, metrics, limitations,
+  preview: {cards: n, offers_found: n, sellers: n, basket_total_minor, baseline_total_minor, savings_minor, currency}}`. **No basket lines, sellers or URLs** until unlocked. Totals are the real computed values (nothing invented).
+- `POST /v1/billing/checkout {job_id}` → `{checkout_id, checkout_url, mocked}` for the single product `CREEM_PRODUCT_OPTIMIZATION` (one-time, €1.99 test mode). Errors: `404 not_found` (not owner), `409 not_ready` (job not succeeded), `409 already_unlocked`. The old `{pack}` body stays accepted for the wallet path (deferred).
+- Webhook `checkout.completed` whose checkout session has a `job_id` → unlock that job exactly once (key `unlock:<job_id>`, plus the existing unique event id). The redirect never unlocks.
+- After unlock, `GET /v1/research/{id}` returns the full `Report` with `locked: false` and `unlocked_at`.
+- Mock mode: `POST /v1/billing/mock-pay/{checkout_id}` goes through the same unlock path.
+- Data model: `research_jobs.unlocked_at` (nullable), `checkout_sessions.job_id` (nullable). Env: `CREEM_PRODUCT_OPTIMIZATION`, `PAY_PER_REPORT`.
+- Tests (Jaime): unlock once on duplicate/resend; another user can't buy or read; locked report has no URLs.
+
 ## Shared data types
 ```ts
 type CardCandidate = { catalog_id: string; game: "pokemon"; name: string; set_name: string|null; set_code: string|null;
@@ -130,6 +142,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 11:19: accepted Jaime's pay-per-optimization contract (checkout takes `job_id`; basket locked until the verified webhook). Affects: Jaime (backend), Riccardo (UI), Bassel (none).
 - 11:01: added `GET /v1/research-latest`. Affects: nobody (additive).
 - 10:58: frontend served at `/app/`; `/v1/billing/return` now redirects to the app. Affects: Jaime (CREEM success_url flow).
 - 10:10: v0 contract. Affects: everyone.

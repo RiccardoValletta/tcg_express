@@ -119,6 +119,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Deck choice researched via Keenable search (CBR ranking, deck guides). All printings checked in pokemontcg.io (sv3-125, sv3-164, sv3pt5-4/16/17; sv3pt5-5 checked earlier). Replay run: six cards resolved exactly, 36/40 credits, optimal basket $23.64 vs $38.53 baseline (synthetic prices). `pytest -q` green. Not verified with live offers yet.
 - **Pitch evidence** — "New to the game? One click gives you the most recommended beginner deck, and the cheapest way to buy it."
 
+### 2026-12-03 11:19 Helsinki — Pay per optimization: contract accepted; shipping estimate in the UI
+
+- **Decision and reason** — (1) The contract for objective 2 is accepted: research is free and bounded, the user sees a locked preview with the real computed totals and saving, and pays €1.99 (CREEM test mode) to unlock that one basket. The unlock happens once and only after the verified webhook. This matches the spec's "free preliminary results may identify potential savings before payment", without revealing the seller links before payment. (2) The deck UI now asks for unknown shipping to be priced at a **labeled $4.99 estimate** instead of excluding the offer, so more real offers count. Every line using it shows "shipping estimated".
+- **Judging criteria** — Business logic (pay for the result you saw a preview of), CREEM integration (payment unlocks one specific report), demo.
+- **Where it lives** — `docs/contracts.md` → "Pay-per-optimization unlock"; `frontend/app.js` (deck request constraints).
+- **Deployment** — Local.
+- **Verification** — Contract only; the backend (Jaime) and the UI (Riccardo) are not built yet. The shipping-estimate change is a constraint value already covered by `test_unknown_shipping_never_zero`.
+- **Pitch evidence** — "You see what you'd save before you pay; €1.99 unlocks the exact basket."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
