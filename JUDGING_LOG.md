@@ -101,6 +101,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — One real test-mode checkout paid with 4111…; one `payment_events` row (`checkout.completed`, verified, granted); checkout session `completed`; balance 50. Live duplicate replay not yet run. The product is still the 50-credit pack, not the per-optimization unlock.
 - **Pitch evidence** — "Credits only appear after CREEM's signed webhook is verified on our server; the redirect alone grants nothing."
 
+### 2026-12-03 11:08 Helsinki — CREEM test-mode API verified from the demo machine
+
+- **Decision and reason** — Configured the demo machine with Jaime's CREEM test-mode credentials (in the local `.env`, not in git or this log), to run the real checkout from the local app.
+- **Judging criteria** — CREEM + Keenable integration (real CREEM calls instead of the simulated checkout).
+- **Where it lives** — `scripts/sponsor_check.py creem`; checkout via `POST /v1/billing/checkout` → `backend/app/integrations/creem.py`.
+- **Deployment** — Local (Riccardo's machine), CREEM test mode.
+- **Verification** — `python3 scripts/sponsor_check.py creem`: list products ✓ (200, 1 product), create checkout ✓ (200, checkout URL returned), webhook secret present. **Not yet verified:** a completed test payment and its webhook reaching the local backend.
+- **Pitch evidence** — n/a yet.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
