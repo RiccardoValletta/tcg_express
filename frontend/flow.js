@@ -89,64 +89,96 @@ async function refreshTokens() {
     S.mocked = h.use_mocks;
     $("mode").textContent = h.use_mocks ? "demo data · simulated payments" : "live · CREEM test mode";
     $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted");
-    if (h.use_mocks) { await loadDemoCatalog(); search(); }
+    if (h.use_mocks) await loadDemoCatalog(); else await loadBrowse();
+    search(true);
   } catch { $("mode").textContent = "API offline"; }
   await refreshPlan();
 })();
 
-// ---------- step 1: search + deck ----------
+// ---------- step 1: card browser + deck (J-30) ----------
+// The browser opens pre-filled: demo mode = the replay card set; live = every card whose art is cached locally
+// (GET /v1/cards/cached). Typing filters that list instantly; in live mode the full catalog search is merged in
+// below the local matches, so cards without cached art are still findable. 15 cards per page.
+const PAGE_SIZE = 15;  // 3 rows of 5 on a laptop screen
 let qTimer = null;
-$("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(search, 300); });
-// Demo mode: the local card set is loaded once and filtered here (name, set, number), no API call per keystroke.
-let demoCatalog = null;
+$("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => search(true), 250); });
+let browseCards = null;
+let demoCatalog = null;  // kept for the beginner-deck code path (mock mode)
 async function loadDemoCatalog() {
   try { demoCatalog = (await api("/v1/cards/demo-catalog")).cards; } catch { demoCatalog = null; }
+  browseCards = demoCatalog;
 }
-function filterDemo(q) {
+async function loadBrowse() {
+  try { browseCards = (await api("/v1/cards/cached")).cards || []; } catch { browseCards = null; }
+}
+function filterCards(list, q) {
   const terms = q.toLowerCase().replace(/[#/]/g, " ").split(/\s+/).filter(Boolean);
-  return demoCatalog.filter((c) => {
+  if (!terms.length) return list;
+  return list.filter((c) => {
     const hay = `${c.name} ${c.set_name || ""} ${c.set_code || ""} ${c.collector_number || ""} ${c.rarity || ""}`.toLowerCase();
     const words = hay.split(/\s+/);
     return terms.every((t) => (/^\d+$/.test(t) ? words.includes(t) : hay.includes(t)));
   });
 }
-async function search() {
+const filterDemo = (q) => filterCards(demoCatalog || [], q);
+async function search(newQuery = false) {
   const q = $("q").value.trim();
-  if (demoCatalog) {
-    const cands = q ? filterDemo(q) : demoCatalog;
-    renderResults(cands);
-    return setStatus($("qStatus"), `${cands.length} of ${demoCatalog.length} demo cards`);
+  if (newQuery) S.page = 0;
+  const local = browseCards ? filterCards(browseCards, q) : [];
+  const label = S.mocked ? "demo cards" : "cards ready";
+  if (browseCards) {
+    renderResults(local);
+    setStatus($("qStatus"), q ? `${local.length} of ${browseCards.length} ${label}` : `${browseCards.length} ${label}`);
   }
+  if (S.mocked || q.length < 2) {
+    if (!browseCards && q.length < 2) { renderResults([]); setStatus($("qStatus"), ""); }
+    return;
+  }
+  // live: merge the full catalog search below the local matches
   const seq = ++S.searchSeq;  // R-06a: only the latest query may render (a slow older answer is dropped)
-  if (q.length < 2) { $("results").innerHTML = ""; setStatus($("qStatus"), ""); return; }
   const key = q.toLowerCase();
-  if (!S.searchCache[key]) setStatus($("qStatus"), "Searching…", "busy");
+  if (!S.searchCache[key] && !local.length) setStatus($("qStatus"), "Searching…", "busy");
   try {
     const r = S.searchCache[key] || await api("/v1/cards/search?q=" + encodeURIComponent(q));
     S.searchCache[key] = r;
     if (seq !== S.searchSeq) return;
-    renderResults(r.candidates || []);
-    setStatus($("qStatus"), `${(r.candidates || []).length} cards` + (r.mocked ? " · demo catalog" : ""));
+    const seen = new Set(local.map((c) => c.catalog_id));
+    const merged = local.concat((r.candidates || []).filter((c) => !seen.has(c.catalog_id)));
+    renderResults(merged);
+    setStatus($("qStatus"), `${merged.length} cards` + (r.mocked ? " · demo catalog" : ""));
   } catch (e) {
     if (seq !== S.searchSeq) return;
-    setStatus($("qStatus"), e.status === 429 ? "Too many searches: wait a moment" : "Search failed: " + e.message, "err");
+    if (!local.length) setStatus($("qStatus"), e.status === 429 ? "Too many searches: wait a moment" : "Search failed: " + e.message, "err");
   }
 }
 function renderResults(cands) {
-  $("results").innerHTML = cands.length ? cands.map((c, i) => {
+  S.lastCands = cands;
+  const pages = Math.max(1, Math.ceil(cands.length / PAGE_SIZE));
+  S.page = Math.min(Math.max(S.page || 0, 0), pages - 1);
+  const start = S.page * PAGE_SIZE, shown = cands.slice(start, start + PAGE_SIZE);
+  $("results").innerHTML = shown.length ? shown.map((c, j) => {
     const inDeck = S.items.find((it) => it.card.catalog_id === c.catalog_id);
     return `<div class="result ${inDeck ? "indeck" : ""}">
       ${cardImg(c.catalog_id, c.image_url, 'loading="lazy"')}
       <div class="t">${esc(c.name)}</div>
       <div class="s">${esc(c.set_name || "")} #${esc(c.collector_number || "")}${c.printed_total ? "/" + c.printed_total : ""}</div>
-      <button data-i="${i}" class="${inDeck ? "" : "primary"} small">${inDeck ? "+1 more" : "Add"}</button></div>`;
+      <button data-i="${start + j}" class="${inDeck ? "" : "primary"} small">${inDeck ? "+1 more" : "Add"}</button></div>`;
   }).join("") : `<p class="hint">No card found.</p>`;
   $("results").querySelectorAll("button").forEach((b) => b.onclick = () => addCard(cands[+b.dataset.i]));
+  $("pager").classList.toggle("hidden", pages <= 1);
+  $("pgText").textContent = `Page ${S.page + 1} of ${pages}`;
+  $("pgPrev").disabled = S.page === 0;
+  $("pgNext").disabled = S.page >= pages - 1;
 }
+const turnPage = (d) => { S.page = (S.page || 0) + d; renderResults(S.lastCands || []); $("results").scrollIntoView({ block: "nearest" }); };
+$("pgPrev").onclick = () => turnPage(-1);
+$("pgNext").onclick = () => turnPage(1);
+const rerenderResults = () => { if (S.lastCands) renderResults(S.lastCands); };
+const TRASH_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
 function addCard(card) {
   const it = S.items.find((x) => x.card.catalog_id === card.catalog_id);
   if (it) it.quantity = Math.min(it.quantity + 1, 60); else S.items.push({ card, quantity: 1 });
-  renderDeck(); search();
+  renderDeck(); rerenderResults();
 }
 function renderDeck() {
   const n = S.items.reduce((a, it) => a + it.quantity, 0);
@@ -156,15 +188,15 @@ function renderDeck() {
       <td><b>${esc(it.card.name)}</b> <span class="hint">${esc(it.card.set_name || "")} #${esc(it.card.collector_number || "")}</span></td>
       <td class="n"><span class="qty"><button data-i="${i}" data-d="-1">−</button>
         <input data-i="${i}" value="${it.quantity}" inputmode="numeric"><button data-i="${i}" data-d="1">+</button></span></td>
-      <td class="n"><button class="ghost small" data-rm="${i}">Remove</button></td></tr>`).join("")
-    : `<tr><td colspan="4" class="hint">No cards yet: search above and click “Add”.</td></tr>`;
+      <td class="n"><button class="trash" data-rm="${i}" title="Remove ${esc(it.card.name)}" aria-label="Remove ${esc(it.card.name)}">${TRASH_SVG}</button></td></tr>`).join("")
+    : `<tr><td colspan="4" class="hint">No cards yet: click “Add” on a card.</td></tr>`;
   $("deck").querySelectorAll("button[data-d]").forEach((b) => b.onclick = () => {
     const it = S.items[+b.dataset.i]; it.quantity = Math.max(1, Math.min(60, it.quantity + +b.dataset.d)); renderDeck();
   });
   $("deck").querySelectorAll("input").forEach((inp) => inp.onchange = () => {
     const v = parseInt(inp.value, 10); S.items[+inp.dataset.i].quantity = Math.max(1, Math.min(60, isNaN(v) ? 1 : v)); renderDeck();
   });
-  $("deck").querySelectorAll("button[data-rm]").forEach((b) => b.onclick = () => { S.items.splice(+b.dataset.rm, 1); renderDeck(); search(); });
+  $("deck").querySelectorAll("button[data-rm]").forEach((b) => b.onclick = () => { S.items.splice(+b.dataset.rm, 1); renderDeck(); rerenderResults(); });
   $("toResearch").disabled = !S.items.length;
   autoDepth();
   save();

@@ -411,6 +411,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome, replay mode: frames at the unpacking moment show the cards above the pack. A pack held 6 real cards (deck + 1 cached filler, no repeats), 0 broken images, no console errors.
 - **Pitch evidence** — n/a (presentation).
 
+### 2026-12-03 16:02 Helsinki — Deck builder opens with a browsable card list (J-30)
+
+- **Decision and reason** — The deck page used to start empty. It now opens with every card whose art is stored locally (~1,075: demo cards, chase cards, newest sets) as "Add" tiles, 15 per page; typing filters the list instantly, and the deck sits in a panel on the right. Judges can build a deck in a few clicks, and the page works offline. Added after the 16:00 freeze with the approval of Jaime (owner of `main` until the final freeze).
+- **Judging criteria** — Demo (faster, more visual deck building; works without network), technical execution (local catalog + image cache, paginated client-side filter).
+- **Where it lives** — Deck step in `frontend/flow.html|js|css`; `GET /v1/cards/cached` in `backend/app/api/routes.py`; tests in `backend/tests/test_landing.py`; branch `feat/jaime-J-30-deck-browser`.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` 187 passed. Headless Chrome click-through in live and replay mode (add, pages, trash, filter, research start). Card list is identity only; no prices are shown before research.
+- **Pitch evidence** — n/a (demo usability).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

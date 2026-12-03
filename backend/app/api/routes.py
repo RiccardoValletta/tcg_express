@@ -116,6 +116,24 @@ def chase_cards(limit: int = Query(24, ge=1, le=60), per_set: int = Query(3, ge=
             "note": "Ranked by rarity tier and release date; no prices or popularity data are implied."}
 
 
+@router.get("/cards/cached", dependencies=[Depends(rate_limit("card_cached", 600, 3600))])
+def cached_cards(limit: int = Query(2000, ge=1, le=5000)):
+    """Deck builder browser (J-30, Jaime): every card whose art is already in our image cache, so the first page of
+    the deck builder is pre-filled and works offline. Order: demo cards, top chase rarities, then newest sets.
+    Public; identity only (no prices)."""
+    d = card_search._db()
+    if d is None or not card_images.CACHE_DIR.is_dir():
+        return {"cards": [], "total": 0, "source": None}
+    have = {p.stem for p in card_images.CACHE_DIR.iterdir() if p.suffix in card_images.EXT_TYPE and p.stat().st_size > 0}
+    demo = {cid: i for i, cid in enumerate(card_images.DEMO_IDS)}
+    tier = {r: t for t, rs in enumerate(card_images.CHASE_TIERS) for r in rs}
+    newest = [c for c in card_images._newest_first(d["cards"]) if c["catalog_id"] in have]
+    order = sorted(range(len(newest)), key=lambda i: (demo.get(newest[i]["catalog_id"], len(demo)),
+                                                       tier.get(newest[i].get("rarity"), len(tier)), i))
+    cards = [{**newest[i], "image": f"/v1/cards/{newest[i]['catalog_id']}/image"} for i in order[:limit]]
+    return {"cards": cards, "total": len(newest), "source": "local_catalog"}
+
+
 @router.get("/cards/demo-catalog")
 def demo_catalog(_u: User = Depends(current_user)):
     """The local demo card set (every card that has replay offers). Only in fixture mode; the UI filters it locally,

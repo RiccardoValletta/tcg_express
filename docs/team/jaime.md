@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 15:56
+- **Last updated:** 16:02
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -41,6 +41,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 16:02 feat/jaime-J-30-deck-browser — deck builder: pre-filled card browser (cached cards, filter-as-you-type, 15 per page) on the left, deck panel on the right, trash icon instead of "Remove"; after the freeze with Jaime's approval (files: frontend/flow.html, frontend/flow.js, frontend/flow.css, backend/app/api/routes.py, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 15:56 fix/jaime-J-29-pack-real-cards — pack no longer covers the cards as they come out; packs hold only real cards (deck + cached chase list), no CSS energy art (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 15:53 fix/jaime-logo-home — logo (top left) links to the landing page on every page (files: frontend/landing.html, frontend/flow.html, frontend/card.html, frontend/index.html, frontend/styles.css, backend/tests/test_landing.py)
 - 15:51 fix/jaime-J-28-creem-reconcile — CREEM reconciliation: paid checkouts whose webhook never arrived are granted on the next balance read (exactly once); token-pack checkout returns to the deck page so the popup closes; recovered 2 lost test payments (files: backend/app/integrations/creem.py, backend/app/services/billing.py, backend/app/api/routes.py, backend/tests/test_reconcile.py, TASKS.md, JUDGING_LOG.md)
