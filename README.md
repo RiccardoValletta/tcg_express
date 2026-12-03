@@ -56,3 +56,5 @@ Decisions: `docs/decisions.md` · Contracts: `docs/contracts.md` · Checklist: `
 - PokemonTCG/pokemon-tcg-data (GitHub): local card database (names, sets, numbers, image links), built by `scripts/build_card_db.py`
 - TCGdex (api.tcgdex.net, assets.tcgdex.net): fallback source for card images (card art © The Pokémon Company; cached for display, not redistributed)
 - FastAPI, SQLAlchemy, httpx, Pydantic, PyJWT
+- Unbounded typeface (Google Fonts, SIL Open Font License), self-hosted in `frontend/fonts/` for the pack lettering
+- Arctic Express hackathon key art (aurora, snow and train): cropped into `frontend/img/` for the research animation's pack and card back

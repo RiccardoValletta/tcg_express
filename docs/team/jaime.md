@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 16:52
+- **Last updated:** 16:58
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -29,6 +29,7 @@
 - Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture; J-19 (more CREEM value, P1).
 - Demo machine `.env`: `PAY_PER_REPORT=false` (set here 14:05), `SIGNUP_BONUS_CREDITS` > 0 (e.g. 20) so new users get tokens.
 ## Done
+- J-34 Arctic Express pack: aurora/snow wrapper with the event-style wordmark, train card back.
 - J-33 pack animation: TCG Express card back; suspense before the hit (hover + tremble + peek).
 - J-32 landing cards add to the deck: click any chase or hero card → deck builder with that card in the deck.
 - J-26 landing page: fanned chase-card hero + "Find your cards" → build a deck; "Top chase cards" grid (`GET /v1/cards/chase`, rarity-based, offline-safe). PR pending Riccardo (his dirs).
@@ -43,6 +44,8 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 16:58 feat/jaime-J-34-arctic-pack — pack + card back in the Arctic Express winter style (event GIF crops: aurora/snow wrapper, train card back; Unbounded lettering, self-hosted); README Credits (files: frontend/motion.js, frontend/theme.css, frontend/img/, frontend/fonts/, backend/tests/test_pack_pool.py, README.md, TASKS.md, JUDGING_LOG.md)
+- 16:58 fix/jaime-J-33c-test — main was red after #58 (my test matched a comment); fixed in PR #59 (files: backend/tests/test_pack_pool.py)
 - 16:52 fix/jaime-J-33b-pack-timing — pack reveal: shorter wait before the hit, no glow until the hit is revealed (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:51 fix/jaime-J-35-best-price-note — a best price above the average is explained ("cheapest with N+ in stock", cheaper listings state less or no stock) (files: backend/app/services/billing.py, frontend/flow.js, backend/tests/test_price_comparison.py, TASKS.md, JUDGING_LOG.md)
 - 16:47 fix/jaime-J-33-pack-suspense — pack animation bug fix: TCG Express card back + wrapper name; slower deal; the card over the hit hovers, trembles and peeks before the reveal (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
@@ -85,6 +88,7 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Riccardo (FYI, J-34): new assets `frontend/img/{pack-arctic,card-back-arctic}.webp`, `frontend/fonts/unbounded-900-latin.woff2`; J-34 CSS block in `theme.css`; 2 README Credits lines appended.
 - [open] To Riccardo (FYI, J-33 touched your `frontend/motion.js` + `theme.css`): pack animation only: new card back markup `.pk-back > .pk-emblem`, wrapper text "TCG Express", new classes `pk-tease`, `pk-peek`, `pk-slowmove`, `pk-whip`; start/stop logic unchanged.
 - [open] To Riccardo (FYI, J-31): new public read-only route `GET /v1/cards/pack-pool?set_id=` in `routes.py` (commons/uncommons/basic energy of a set for the research animation; warms the image cache once per set in a background thread).
 - [open] To Riccardo (**review**, J-26 adds files in your dirs): new `frontend/landing.{html,css,js}`, `GET /v1/cards/chase` in `api/routes.py`, root `/` now redirects to `/app/landing.html` in `main.py`. Contract addition: `GET /v1/cards/chase?limit=24&per_set=3` (public) → `{cards: (CardCandidate & {image, cached, chase_tier})[], basis: "rarity", source, note}`.

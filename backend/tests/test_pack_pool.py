@@ -30,8 +30,8 @@ def test_pack_has_tcg_express_back_and_suspense_before_the_hit(client):
     reduced motion turns those animations off."""
     js = client.get("/app/motion.js").text
     css = client.get("/app/theme.css").text
-    assert '<b>TCG</b><small>EXPRESS</small>' in js and "<b>TCG Express</b>" in js and "<span>CS</span>" not in js
+    assert '<b class="ae-word">tcg express</b>' in js and "<span>tcg</span> express" in js and "<span>CS</span>" not in js
     assert 'classList.add("pk-tease")' in js and js.index('classList.add("pk-tease")') < js.index('hit.classList.add("shine")')
     assert "pk-peek" not in js and "pk-peek" not in css  # no glow before the reveal (J-33b)
-    assert "@keyframes pk-tease" in css and ".pk-emblem" in css
+    assert "@keyframes pk-tease" in css and 'url("img/card-back-arctic.webp")' in css and 'url("img/pack-arctic.webp")' in css
     assert ".pk-card.pk-tease { animation: none !important; }" in css
