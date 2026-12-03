@@ -17,7 +17,7 @@ from .api.routes import router
 from .config import settings
 from .db import init_db
 
-app = FastAPI(title="CardScout API", version="0.1.0",
+app = FastAPI(title="TCG Express API", version="0.1.0",
               description="Buyer-side purchasing intelligence for trading cards. Contract: docs/contracts.md")
 app.add_middleware(CORSMiddleware, allow_origins=settings.frontend_origins, allow_credentials=False,
                    allow_methods=["*"], allow_headers=["*"])
