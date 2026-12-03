@@ -324,6 +324,10 @@ def cancel_research(job_id: str, s: Session = Depends(get_session), u: User = De
 # ---------- credits & billing ----------
 @router.get("/credits")
 def get_credits(s: Session = Depends(get_session), u: User = Depends(current_user)):
+    # J-28: a paid checkout whose webhook never arrived is granted here (same exactly-once path as the webhook).
+    for obj in billing.reconcile_candidates(s, u.id):
+        process_creem_event(s, {"id": f"reconcile:{obj.get('id')}", "eventType": "checkout.completed", "object": obj},
+                            verified=True)
     pl = billing.plan(s, u.id)
     w = billing.window_config()
     window = credits.window_status(s, u.id, w["limit"], w["hours"]) if pl["plan"] == "pro" else None
@@ -350,7 +354,7 @@ def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_ses
     if not product_id:
         _err(503, "billing_not_configured", f"{CREDIT_PACKS[body.pack]['env']} is not set")
     res = creem.create_checkout(product_id, request_id=cs.id,
-                                success_url=f"{settings.public_base_url}/v1/billing/return",
+                                success_url=_success_url("credits", ui=body.ui),
                                 metadata={"user_id": u.id, "checkout_session_id": cs.id, "pack": body.pack})
     cs.provider_checkout_id = res["provider_checkout_id"]
     return {"checkout_id": cs.id, "checkout_url": res["checkout_url"], "mocked": False}

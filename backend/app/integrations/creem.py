@@ -54,8 +54,14 @@ def create_checkout(product_id: str, request_id: str, success_url: str, metadata
 
 
 def get_checkout(provider_checkout_id: str) -> dict:
-    """For reconciliation: GET /v1/checkouts?checkout_id=... (verify param name in API ref before relying on it)."""
-    raise NotImplementedError("reconciliation: confirm GET checkout contract in docs first")
+    """Reconciliation (J-28): GET /v1/checkouts?checkout_id=... on the test API, server-side with our key.
+    Verified live 2026-12-03 15:50: returns {id, status: "completed", request_id, mode: "test",
+    order: {id, status: "paid", amount, currency}, product, metadata}."""
+    with _client() as c:
+        r = c.get("/v1/checkouts", params={"checkout_id": provider_checkout_id})
+        if r.status_code >= 400:
+            raise RuntimeError(f"creem get checkout {r.status_code}: {r.text[:300]}")
+        return r.json()
 
 
 def verify_signature(raw_body: bytes, signature_header: str | None, secret: str | None = None) -> bool:
