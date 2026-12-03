@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CardScout: card research</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="flow.css">
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    .rp-head { display: flex; gap: 16px; align-items: center; margin: 12px 0; }
+    .rp-head .cardart { width: 120px; border-radius: 8px; }
+    .bestbox { margin: 12px 0; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, #d9d6ee); }
+    tr.bestrow td { font-weight: 600; }
+    #rp table { width: 100%; }
+  </style>
+</head>
+<body>
+<!-- B-13: one card's research page (C2b CardResearchPage). ?job=<id>&card=<card_id>; no params or ?sample=1 = example file. -->
+<header class="top">
+  <div class="brand"><span class="logo">◆</span> CardScout <span class="tag">Card research</span></div>
+  <div class="who"><a href="flow.html" class="ghost small">← Back to your deck</a></div>
+</header>
+<main>
+  <section class="card">
+    <p id="rpStatus" class="status">Loading…</p>
+    <div id="rp"></div>
+  </section>
+</main>
+<script src="card.js"></script>
+</body>
+</html>

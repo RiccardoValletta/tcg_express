@@ -366,6 +366,14 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — Local; PR pending Riccardo's approval (his directories).
 - **Verification** — `pytest -q` 172 passed (3 new). Headless Chrome at 1280 px and 420 px: hero fan, button → `flow.html` (200), 24 chase cards, all served from the local image cache (works offline once the R-11a preload ran).
 - **Pitch evidence** — n/a (first screen of the demo).
+### 2026-12-03 15:40 Helsinki — Per-card research page: where every number comes from
+
+- **Decision and reason** — Each card in the summary now links to its own research page: the average asking price and how many listings it uses, the best offer with its buy link, every listing found (price, condition, stock, shipping, when it was seen), what was left out and why, and the evidence behind each value (source page, Keenable fetch or demo data, retrieval time). Built on Bassel's C2b contract.
+- **Judging criteria** — CREEM + Keenable integration (the Keenable evidence is visible per value), business logic (explains the numbers), demo.
+- **Where it lives** — Summary → card name → `/app/card.html?job=…&card=…` → `GET /v1/research/{job}/cards/{card}` (B-12, Bassel) → `frontend/card.js`.
+- **Deployment** — Local.
+- **Verification** — `frontend/tests/research_page.test.js` on the contract sample (all sections, labels, escaping); `pytest -q` 170 passed; page and sample served by the app. **Not yet with live data**: the B-12 endpoint isn't merged; until then the page says it isn't available, and `card.html` without parameters shows the labeled sample. Not checked in a browser.
+- **Pitch evidence** — "Click any card to see every listing we found and the exact page each price came from."
 
 ## Judge presentation
 

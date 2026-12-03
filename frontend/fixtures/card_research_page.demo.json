@@ -1,0 +1,232 @@
+{
+  "contract_version": "1",
+  "research_job_id": "job_demo_001",
+  "card": {
+    "card_id": "sv3pt5-4",
+    "card_id_issuer": "pokemontcg.io",
+    "identifiers": [
+      {
+        "kind": "manufacturer",
+        "issuer": "pokemon",
+        "value": "MEW 004/165",
+        "url": null
+      }
+    ],
+    "game": "pokemon",
+    "name": "Charmander",
+    "set_id": "sv3pt5",
+    "set_name": "151",
+    "number": "4",
+    "printed_total": 165,
+    "variant": null,
+    "language": "en",
+    "rarity": "Common",
+    "image_url": "https://images.pokemontcg.io/sv3pt5/4.png",
+    "quantity": 4
+  },
+  "currency": "USD",
+  "researched_at": "2026-12-03T08:00:00Z",
+  "data_label": "fixture",
+  "research": {
+    "status": "complete",
+    "price_basis": "asking",
+    "average_asking_price_minor": 27,
+    "comparable_listing_count": 3,
+    "excluded_listing_count": 0,
+    "conditions_included": [
+      "NM"
+    ],
+    "currency": "USD",
+    "researched_at": "2026-12-03T08:00:00Z",
+    "notes": [
+      "DEMO FIXTURE: synthetic *.example shops and illustrative eBay ids, not live prices"
+    ]
+  },
+  "best_listing": {
+    "listing_id": "fx-sv3pt5-4-shopa",
+    "card_id": "sv3pt5-4",
+    "vendor_id": "shopa.example:ShopA",
+    "vendor_name": "ShopA",
+    "source": "shopa.example",
+    "listing_url": "https://shopa.example/products/sv3pt5-4",
+    "vendor_product_id": null,
+    "match_confidence": 1.0,
+    "match_reasons": [
+      "collector_number",
+      "printed_total"
+    ],
+    "unit_price_minor": 25,
+    "currency": "USD",
+    "condition": "NM",
+    "quantity_available": 4,
+    "shipping_minor": 399,
+    "shipping_scope": "per_order",
+    "availability": "in_stock",
+    "observed_at": "2026-12-03T08:00:00Z",
+    "page_acquired_at": "2026-12-03T08:00:00Z",
+    "mocked": true
+  },
+  "best_listing_covers_quantity": true,
+  "listings": [
+    {
+      "listing_id": "fx-sv3pt5-4-shopa",
+      "card_id": "sv3pt5-4",
+      "vendor_id": "shopa.example:ShopA",
+      "vendor_name": "ShopA",
+      "source": "shopa.example",
+      "listing_url": "https://shopa.example/products/sv3pt5-4",
+      "vendor_product_id": null,
+      "match_confidence": 1.0,
+      "match_reasons": [
+        "collector_number",
+        "printed_total"
+      ],
+      "unit_price_minor": 25,
+      "currency": "USD",
+      "condition": "NM",
+      "quantity_available": 4,
+      "shipping_minor": 399,
+      "shipping_scope": "per_order",
+      "availability": "in_stock",
+      "observed_at": "2026-12-03T08:00:00Z",
+      "page_acquired_at": "2026-12-03T08:00:00Z",
+      "mocked": true
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-shopb",
+      "card_id": "sv3pt5-4",
+      "vendor_id": "shopb.example:ShopB",
+      "vendor_name": "ShopB",
+      "source": "shopb.example",
+      "listing_url": "https://shopb.example/products/sv3pt5-4",
+      "vendor_product_id": null,
+      "match_confidence": 1.0,
+      "match_reasons": [
+        "collector_number",
+        "printed_total"
+      ],
+      "unit_price_minor": 35,
+      "currency": "USD",
+      "condition": "NM",
+      "quantity_available": 4,
+      "shipping_minor": 99,
+      "shipping_scope": "per_order",
+      "availability": "in_stock",
+      "observed_at": "2026-12-03T08:00:00Z",
+      "page_acquired_at": "2026-12-03T08:00:00Z",
+      "mocked": true
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-ebay",
+      "card_id": "sv3pt5-4",
+      "vendor_id": "ebay:ebay_seller1",
+      "vendor_name": "ebay_seller1",
+      "source": "ebay",
+      "listing_url": "https://ebay.com/itm/90673616499",
+      "vendor_product_id": "90673616499",
+      "match_confidence": 1.0,
+      "match_reasons": [
+        "collector_number",
+        "printed_total"
+      ],
+      "unit_price_minor": 20,
+      "currency": "USD",
+      "condition": "NM",
+      "quantity_available": 2,
+      "shipping_minor": 125,
+      "shipping_scope": "per_item",
+      "availability": "in_stock",
+      "observed_at": "2026-12-03T08:00:00Z",
+      "page_acquired_at": "2026-12-03T08:00:00Z",
+      "mocked": true
+    }
+  ],
+  "exclusions": [],
+  "evidence": [
+    {
+      "listing_id": "fx-sv3pt5-4-shopa",
+      "field": "price",
+      "value": "0.25",
+      "url": "https://shopa.example/products/sv3pt5-4",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-shopa",
+      "field": "shipping",
+      "value": "3.99",
+      "url": "https://shopa.example/products/sv3pt5-4",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-shopa",
+      "field": "condition",
+      "value": "NM",
+      "url": "https://shopa.example/products/sv3pt5-4",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-shopb",
+      "field": "price",
+      "value": "0.35",
+      "url": "https://shopb.example/products/sv3pt5-4",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-shopb",
+      "field": "shipping",
+      "value": "0.99",
+      "url": "https://shopb.example/products/sv3pt5-4",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-shopb",
+      "field": "condition",
+      "value": "NM",
+      "url": "https://shopb.example/products/sv3pt5-4",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-ebay",
+      "field": "price",
+      "value": "0.20",
+      "url": "https://ebay.com/itm/90673616499",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-ebay",
+      "field": "shipping",
+      "value": "1.25",
+      "url": "https://ebay.com/itm/90673616499",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    },
+    {
+      "listing_id": "fx-sv3pt5-4-ebay",
+      "field": "condition",
+      "value": "NM",
+      "url": "https://ebay.com/itm/90673616499",
+      "source_type": "fixture",
+      "retrieved_at": "2026-12-03T08:00:00Z",
+      "confidence": 0.8
+    }
+  ],
+  "explanation": {
+    "average": "Mean of 3 asking prices in USD (25¢, 35¢, 20¢) from listings that are clearly this card, in stock and in an allowed condition. Asking prices, not completed sales.",
+    "best_listing": "ShopA at 25¢ is the cheapest listing whose stated stock (4) covers the 4 copies you want. eBay at 20¢ is cheaper but has only 2 in stock. Shipping is shown separately."
+  }
+}

@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 15:35
+- **Last updated:** 15:40
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -26,6 +26,7 @@
 - Task board (`TASKS.md`, R- rows), in order: R-05a search endpoint tests → R-06a search loading state → R-04b live partial search → R-03a TCGdex fallback; then R-05b (card detail) and R-08 (deck page sends C1, needs Bassel's B-01).
 - Housekeeping from Jaime's requests: owned-dirs + reading list in `CLAUDE.md`/project brief (D-12), log Jaime's API additions in `docs/contracts.md`, review Jaime's edits to `routes.py`/`schemas.py`/`conftest.py`.
 ## Done
+- 15:40 B-13 (from Bassel): per-card research page `/app/card.html` (C2b), linked from the summary.
 - 15:23 R-09: search + deck validation tests (ambiguous printings, variants, catalog down, duplicate add, latency).
 - 15:16 R-05b: `GET /v1/cards/{card_id}` → CanonicalCard.
 - 15:14 R-06a: "Searching…" indicator + stale search answers dropped (Node test of the real flow.js).
@@ -37,6 +38,7 @@
 - 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 15:40 feat/riccardo-B-13-research-page — per-card research page rendering C2b, sample-file fallback labeled, summary links (files: frontend/card.html, frontend/card.js, frontend/fixtures/card_research_page.demo.json, frontend/flow.js, frontend/tests/research_page.test.js, TASKS.md, JUDGING_LOG.md)
 - 15:35 — R-12 not possible: pokemontcg.io closed new registrations (API deprecated); PR #30 closed unmerged (files: TASKS.md)
 - 15:23 feat/riccardo-R-09-search-basket-validation — validation tests for search + deck list; shared Node harness for frontend tests (files: backend/tests/test_search_validation.py, frontend/tests/harness.js, frontend/tests/deck_add.test.js, frontend/tests/search_race.test.js, TASKS.md)
 - 15:16 feat/riccardo-R-05b-card-detail — card detail endpoint returning a C1 CanonicalCard (files: backend/app/api/routes.py, backend/tests/test_card_detail.py, docs/contracts.md, TASKS.md)
