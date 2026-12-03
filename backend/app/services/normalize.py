@@ -52,9 +52,24 @@ def _norm(s: str | None) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower().replace("é", "e")).strip()
 
 
+_LANG_NAMES = {"english": "en", "japanese": "ja", "korean": "ko", "chinese": "zh", "german": "de", "french": "fr",
+               "italian": "it", "spanish": "es", "portuguese": "pt"}
+
+
+def _lang(v: str | None) -> str | None:
+    v = (v or "").strip().lower()
+    return _LANG_NAMES.get(v, v[:2]) if v else None
+
+
 def match_card(card: dict, ex: dict) -> tuple[float, list[str]]:
     """Exact-identity confidence in [0,1] + reasons. Collector number mismatch => 0 (different printing)."""
     reasons: list[str] = []
+    # Language is part of identity: e.g. Japanese 151 (SV2a) shares names and the /165 total with English 151.
+    want_lang = _lang(card.get("language")) or "en"
+    got_lang = _lang(ex.get("language"))
+    text = f"{ex.get('card_name') or ''} {ex.get('set_name') or ''}".lower()
+    if (got_lang and got_lang != want_lang) or (want_lang != "ja" and ("japanese" in text or "sv2a" in text)):
+        return 0.0, ["language_mismatch"]
     want_num = (card.get("collector_number") or "").lstrip("0").lower()
     got_num_raw = (ex.get("collector_number") or "")
     got_num = got_num_raw.split("/")[0].strip().lstrip("#").lstrip("0").lower()

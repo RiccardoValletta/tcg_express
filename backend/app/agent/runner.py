@@ -125,7 +125,10 @@ def _research(ctx: Ctx, user_id: str, mode: str, budget: int, items: list[dict],
         cid = it["catalog_id"]
         card, mocked, note = _call(ctx, lambda cid=cid: tools.resolve_card(cid),
                                    (lambda cid=cid: ctx.fixtures[cid]["card"]) if cid in ctx.fixtures else None)
-        cards[cid] = policy.CardState(card=card, quantity=int(it.get("quantity", 1)))
+        cards[cid] = policy.CardState(
+            card=card, quantity=int(it.get("quantity", 1)), currency=(cons.get("currency") or "USD"),
+            estimate_shipping=(cons.get("shipping_unknown") == "estimate"
+                               and cons.get("shipping_estimate_minor") is not None))
         ctx.event("resolve_card", "done", note or f"{tools.card_label(card)}", "initial_discovery", 0, mocked,
                   {"catalog_id": cid})
     used, n_actions, stop = 0, 0, None
