@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 16:02
+- **Last updated:** 16:09
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
@@ -43,6 +43,7 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 - 12:24 Live yield: card 4 ranked offers (eBay + shops); demo deck complete optimal basket, 0 mocked; Japanese printings rejected.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 16:09 fix/bassel-c2-paid-access — bug fix (Riccardo's repro): with PAY_PER_REPORT=true a paid free-plan unlock (level `basket`) got 402 on /augmented and /cards/{card}; both now follow the report gate (only an unpaid preview is locked; links-hidden fee config stays locked) (files: backend/app/api/routes.py, backend/tests/test_augmented.py)
 - 16:02 fix/bassel-image-identity — bug fix (Riccardo's find): a listing whose product image is another card's catalog image is identity-unconfirmed (`normalize.image_identity_conflict`, `image_shows_other_card:<set>/<n>`); card A replay re-captured live (11 live, 0 mocked): hyped.cards $115 excluded, C2 best tier1games $325; deck saving re-checked: still $0 (cheapest offers at different sellers) (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/fixtures/replay_deck.json, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 15:54 fix/bassel-ranking-reference — card mode passes the catalog market price to `rank_offers` (Jaime's request): card A's $66.20 eBay listing now flagged `price_far_below_market` and ranked last (files: backend/app/agent/runner.py)
 - 15:46 feat/bassel-B-12-research-page — B-12 verified live (3 pages valid, = C2, Keenable evidence); explanation text: $ money format, readable eBay seller (files: backend/app/agent/augmented.py, JUDGING_LOG.md)
