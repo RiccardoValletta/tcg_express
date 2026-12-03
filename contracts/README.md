@@ -67,8 +67,11 @@ A card is **a name plus a unique identifier** (TASKS.md D-13):
 `BasketItem` = `{card_id, card_id_issuer, identifiers[], game:"pokemon", name, set_id, set_name, number, printed_total,
 variant|null, language:"en", rarity, image_url, quantity 1..60}`.
 Unique `card_id` per basket (merge quantities). Mapping from today's `CardCandidate`: `catalog_id→card_id`
-(`card_id_issuer:"pokemontcg.io"`), `set_code→set_id`, `collector_number→number`, rest 1:1; `variant` is new (null until
-the catalog exposes printings).
+(`card_id_issuer:"pokemontcg.io"`), `collector_number→number`, rest 1:1; `variant` is new (null until the catalog
+exposes printings). `set_id` is always the **catalog** set id (`sv3pt5`): live pokemontcg.io puts the printed code
+(`MEW`) in `set_code`, so the producer takes the set id from the catalog id and adds the printed code as a
+`manufacturer` alias (`"MEW 006/165"`); no alias when the printed code is unknown. Producer:
+`backend/app/api/canonical.py` (`basket_item_from_candidate`, `canonical_basket`), tested in `tests/test_canonical.py`.
 
 ## C2 `AugmentedBasket` (Bassel → UI + Jaime)
 `{contract_version, basket_id, research_job_id, currency, researched_at, data_label, items:[AugmentedItem]}`;
@@ -85,6 +88,15 @@ plus a per-card research page. Both are free (D-10): no payment gate on C2 or C2
 - `Listing = {listing_id, card_id, vendor_id, vendor_name, source, listing_url, vendor_product_id|null, match_confidence,
   match_reasons[], unit_price_minor, currency, condition, quantity_available|null, shipping_minor|null, shipping_scope,
   availability, observed_at, page_acquired_at, mocked}`.
+- **Builder rules (D-15; B-06/B-07 implement them in `services/normalize.py`, B-09 applies them):**
+  - A runner offer with no confirmed price (`price_minor: null`, e.g. the price wasn't found on the page) or with
+    `match_confidence` below 0.6 is not a `Listing`; it counts in `excluded_listing_count`.
+  - eBay offers without a seller name get `vendor_id = "ebay:item:<item id>"`, so `vendor_id` is never null.
+  - The average includes listings with unknown condition (most eBay pages state none) and says so in `notes`.
+  - Listings priced below 0.3× or above 3× the catalog reference price (same currency) are suspected wrong items:
+    left out of the average **and** not eligible as `best_listing`, counted in `excluded_listing_count`, but still
+    shown in `listings` with their price and a note.
+  - **No reference price** in the job's currency → the outlier check is skipped (nothing is excluded as an outlier).
 
 ## C2b `CardResearchPage` (Bassel → per-card page): **defined by Bassel** (TASKS.md B-18)
 What one card's research page shows (listings, evidence, how the average and best listing were chosen) is Bassel's
@@ -123,6 +135,10 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 14:10: C2 builder rules (D-15, Bassel; reviewed with Jaime + Riccardo): unpriced/unmatched offers excluded,
+  eBay `vendor_id` fallback, unknown condition in the average, reference outliers (<0.3× / >3×) out of the average
+  and best_listing, no reference → no outlier check. No model change. The earlier source-lock proposal is dropped
+  (D-14: tokens only, sellers and links visible once researched). Bassel signs off C2 (B-01).
 - 2026-12-03 13:24: v1 revised (still proposed). Card identity = name + unique id: `card_id_issuer` + `identifiers[]`
   (manufacturer/seller/marketplace/catalog aliases); `Listing.vendor_product_id`, `match_confidence`, `match_reasons`;
   `AugmentedItem.research_page_url` + C2b placeholder owned by Bassel. Decisions D-10, D-12, D-13 (Jaime, team).

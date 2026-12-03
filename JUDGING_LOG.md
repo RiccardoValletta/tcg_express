@@ -245,14 +245,36 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome in mock mode (`USE_MOCKS=true`, `PAY_PER_REPORT=true`), light and dark: every step rendered, scanner shown during research, unlock burst fired, no console errors. **Demo data and simulated payments.** Not yet checked: the live CREEM iframe loader and a slow live search.
 - **Pitch evidence** — n/a (presentation quality).
 
+### 2026-12-03 13:37 Helsinki — Card and basket hand-off (C1) signed off, with a real producer
+
+- **Decision and reason** — Riccardo signed off the format the deck page hands to research (C1), including the card identity rule (name + unique id + aliases). While checking it against real catalog output we found the live catalog returns the printed set code ("MEW") where the demo catalog returns the set id ("sv3pt5"). The producer now always uses the catalog set id and keeps the printed code as an alias ("MEW 006/165"), so live and demo cards get the same identity.
+- **Judging criteria** — Technical execution (typed, tested module boundary; exact card identity end to end).
+- **Where it lives** — `backend/app/api/canonical.py`, `contracts/README.md` (C1 + changelog), `TASKS.md` R-02 / G1.
+- **Deployment** — n/a.
+- **Verification** — `tests/test_canonical.py` (5 tests: all 10 demo cards validate, demo deck equals the C1 fixture, live vs demo catalog shape give the same identity, no invented alias, repeat add merges); `pytest -q` 85 passed. Not yet used by `POST /v1/research` (that is R-08).
+- **Pitch evidence** — n/a.
+
+
 ### 2026-12-03 13:58 Helsinki — Fair average and best offer per card (B-06, B-07)
 
 - **Decision and reason** — Each card in the free summary gets an average asking price and a best offer, computed by fixed rules in code, so the numbers can be explained and audited. Only comparable listings count: same currency (no hidden conversion), clearly this exact card, not sold out, an allowed condition. Listings priced below 0.3× or above 3× the catalog reference are treated as suspected wrong items: they stay visible but never set the average or win best offer. The best offer must have enough known stock for the requested quantity; otherwise it's flagged as not covering it. Unit price and shipping stay separate.
 - **Judging criteria** — Business logic (a buyer sees a fair reference price and the cheapest offer that can actually fill the order), technical execution (pure functions, tested against the shared contract fixture).
+- **Where it lives** — `backend/app/services/normalize.py` (`average_asking_price`, `best_qualifying_listing`); rules in `contracts/README.md` → C2 (D-14, proposed in PR #6).
+
 - **Where it lives** — `backend/app/services/normalize.py` (`average_asking_price`, `best_qualifying_listing`); rules in `contracts/README.md` → C2 (D-15, proposed in PR #6).
 - **Deployment** — Local; branch `feat/bassel-B-06-07-average-best` → PR.
 - **Verification** — `backend/tests/test_research_numbers.py`: 12 tests. They reproduce the C2 fixture averages (27¢, 33¢, $7.50) and best listings exactly (4× Charmander → ShopA 25¢, not eBay 20¢ with 2 in stock). The live $66.20 Charizard case can't be best. Not yet wired into the API (B-09).
 - **Pitch evidence** — "The cheapest listing isn't always the best offer: we pick the cheapest one that can actually fill your order, and we don't let a suspicious price fake the average."
+
+### 2026-12-03 14:10 Helsinki — Checkpoint 1: main re-synced with every open contract and research PR
+
+- **Decision and reason** — Three branches were open against the shared contracts, so we merged them together and tagged a checkpoint to branch from again. Merged: Riccardo's C1 sign-off with a real card→basket producer (PR #1); Bassel's fair average and best offer per card (PR #7); and Bassel's research rules from PR #6 (unpriced or unmatched offers excluded, eBay item-id fallback, unknown condition noted, price outliers excluded but shown), **without** the per-card source lock, which belonged to the superseded J-18 (D-14 tokens: research results are not hidden).
+- **Judging criteria** — Technical execution (typed hand-offs signed off, research numbers tested), business logic (honest averages: asking prices only, outliers explained).
+- **Where it lives** — `backend/app/api/canonical.py`, `backend/app/services/normalize.py` (`average_asking_price`, `best_qualifying_listing`), `backend/app/contracts.py`, `contracts/README.md` → C2 builder rules, `TASKS.md` D-15. Tag `checkpoint-1`.
+- **Deployment** — n/a.
+- **Verification** — `pytest -q` on the integrated tree (see the checkpoint commit). Fixture mode only; no live sponsor calls in the suite.
+- **Pitch evidence** — n/a.
+
 
 ## Judge presentation
 
