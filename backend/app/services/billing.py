@@ -131,6 +131,13 @@ def subscription_product_id() -> str:
     return os.getenv("CREEM_PRODUCT_SUBSCRIPTION", "")
 
 
+def mock_payments() -> bool:
+    """Simulated checkouts (mock-pay route). Defaults to USE_MOCKS; MOCK_PAYMENTS=false keeps fixture research
+    but sends real CREEM test-mode checkouts (run.py --mock --creem): test the payment on known data."""
+    from ..config import settings
+    return _flag("MOCK_PAYMENTS", settings.use_mocks)
+
+
 def pay_per_card() -> bool:
     return _flag("PAY_PER_CARD", False)
 

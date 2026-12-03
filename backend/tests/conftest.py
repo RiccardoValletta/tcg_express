@@ -15,6 +15,7 @@ os.environ["FREE_DAILY_SEARCHES"] = "1000"
 os.environ["PAY_PER_REPORT"] = "false"  # tests opt in per test (test_billing.py)
 os.environ["CREEM_PRODUCT_OPTIMIZATION"] = ""
 os.environ["CREEM_PRODUCT_SUBSCRIPTION"] = ""
+os.environ["MOCK_PAYMENTS"] = "true"  # .env may set false for run.py --mock --creem
 os.environ["PAY_PER_CARD"] = "false"  # test_card_unlock.py opts in
 os.environ["CREEM_PRODUCT_CARD_UNLOCK"] = ""
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

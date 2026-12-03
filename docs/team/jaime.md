@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 13:39
+- **Last updated:** 13:57
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -24,7 +24,7 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
-- **J-18 done on branch `feat/jaime-J-18-creem-offer`** (PR pending review by Riccardo: routes/schemas/conftest). Next: verify one real paid card unlock (`PAY_PER_CARD=true python3 run.py --creem`, card 4111…), then **J-03** checkout quote, then **J-19** (more value for CREEM, P1).
+- **J-18 done on branch `feat/jaime-J-18-creem-offer`** (PR pending review by Riccardo: routes/schemas/conftest). Real paid card unlock verified live 13:55. Next: **J-03** checkout quote, then **J-19** (more value for CREEM, P1).
 - **Task board:** pick work from `TASKS.md` (J- rows). Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture.
 - Verify live: one real paid unlock and one real Pro subscription through `creem listen` (needs the server restarted with `PAY_PER_CARD=true`).
 - **Objective 2:** one CREEM test checkout selling **one paid deck optimization** (one-time product). Server-side verified webhook unlocks **that job's report exactly once**. Full wallet/packs, metering, subscriptions are deferred. Suggested: reuse the existing exactly-once webhook path; send `job_id` in checkout `metadata`/`request_id`; report stays locked (`402 payment_required`) until paid. Propose the API change to Riccardo (contract owner) first.
@@ -40,6 +40,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 13:57 feat/jaime-J-18-creem-offer — live paid card unlock verified (flow page → CREEM test checkout → signed webhook → `unlocked`, 3 sources shown); `MOCK_PAYMENTS` switch + `run.py --mock --creem` = replay research with real CREEM payments (files: backend/app/services/billing.py, backend/app/api/routes.py, run.py, backend/tests/test_card_unlock.py, backend/tests/conftest.py, .env.example, TASKS.md, JUDGING_LOG.md)
 - 13:39 feat/jaime-J-18-creem-offer — J-18: per-card source unlock (D-10 revised: prices free, seller + link paid per card via CREEM or Pro); events/offers/basket/ranking redacted for locked cards; live CREEM product + checkouts (files: backend/app/services/billing.py, backend/app/api/routes.py, backend/app/api/schemas.py, backend/tests/test_card_unlock.py, backend/tests/conftest.py, .env.example, TASKS.md, JUDGING_LOG.md)
 - 13:29 — claimed J-18, revised D-10, added J-19 (files: TASKS.md)
 - 13:24 — decisions recorded: D-10 (free summary with links; Jaime reworks CREEM, J-18), D-12 interim (local demo catalog until Riccardo's search engine), D-13 card identity (name + unique id + manufacturer/seller aliases); C2b per-card research page placeholder for Bassel (B-18); branch-per-feature rule in AGENTS.md (files: backend/app/contracts.py, contracts/, backend/tests/test_contracts.py, TASKS.md, AGENTS.md, JUDGING_LOG.md)

@@ -193,3 +193,27 @@ def test_pro_sees_every_source(client):
     assert r.status_code == 409 and r.json()["error"] == "already_unlocked"
     plan = client.get("/v1/billing/plan", headers=H("ppc_hal")).json()
     assert plan["pay_per_card"] is True and plan["card_fee"]["waived"] is True
+
+
+def test_real_creem_checkout_on_replay_data(client, monkeypatch):
+    """run.py --mock --creem: fixture research, but a real CREEM test checkout (no mock-pay shortcut)."""
+    from app.integrations import creem
+
+    calls = []
+    monkeypatch.setenv("MOCK_PAYMENTS", "false")
+    monkeypatch.setenv("CREEM_PRODUCT_CARD_UNLOCK", "prod_card_test")
+    monkeypatch.setattr(creem, "create_checkout", lambda *a, **kw: calls.append((a, kw)) or
+                        {"provider_checkout_id": "ch_real", "checkout_url": "https://checkout.creem.io/ch_real"})
+    jid = _job(client, "ppc_ivy")
+    c = client.post("/v1/billing/checkout", headers=H("ppc_ivy"), json={"job_id": jid, "card_ids": ["sv3pt5-4"]}).json()
+    assert c["mocked"] is False and c["checkout_url"].startswith("https://checkout.creem.io/")
+    (args, kw), = calls
+    assert args[0] == "prod_card_test" and kw["custom_price"] == 100 and kw["request_id"] == c["checkout_id"]
+    assert kw["metadata"]["kind"] == "card_unlock" and kw["metadata"]["job_id"] == jid
+    assert client.post(f"/v1/billing/mock-pay/{c['checkout_id']}").status_code == 404  # only the webhook unlocks
+    ev = {"id": "evt_ppc_real", "eventType": "checkout.completed",
+          "object": {"id": "ch_real", "request_id": c["checkout_id"], "product": {"id": "prod_card_test"},
+                     "order": {"id": "o_real", "status": "paid"}}}
+    raw, hd = _signed(ev)
+    assert client.post("/v1/webhooks/creem", content=raw, headers=hd).json()["outcome"] == "unlocked"
+    assert _report(client, "ppc_ivy", jid)["report"]["access"]["unlocked_cards"] == ["sv3pt5-4"]

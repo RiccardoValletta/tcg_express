@@ -216,7 +216,7 @@ def cancel_research(job_id: str, s: Session = Depends(get_session), u: User = De
 def get_credits(s: Session = Depends(get_session), u: User = Depends(current_user)):
     return {**credits.balance(s, u.id), "packs": [
         {"pack": k, "credits": v["credits"], "price_minor": v["price_minor"], "currency": v["currency"],
-         "available": bool(settings.creem_product_id(k)) or settings.use_mocks} for k, v in CREDIT_PACKS.items()]}
+         "available": bool(settings.creem_product_id(k)) or billing.mock_payments()} for k, v in CREDIT_PACKS.items()]}
 
 
 @router.post("/billing/checkout", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
@@ -228,10 +228,10 @@ def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_ses
     if body.pack not in CREDIT_PACKS:
         _err(400, "unknown_pack", "unknown credit pack")
     product_id = settings.creem_product_id(body.pack)
-    cs = CheckoutSession(user_id=u.id, pack=body.pack, product_id=product_id or "mock", mocked=settings.use_mocks)
+    cs = CheckoutSession(user_id=u.id, pack=body.pack, product_id=product_id or "mock", mocked=billing.mock_payments())
     s.add(cs)
     s.flush()
-    if settings.use_mocks:
+    if billing.mock_payments():
         # Mock checkout points at our own route; credits are granted only via the (mock-signed) webhook path.
         return {"checkout_id": cs.id, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}", "mocked": True}
     if not product_id:
@@ -260,15 +260,15 @@ def _optimization_checkout(s: Session, u: User, job_id: str, ui: str | None = No
     except billing.BillingError as e:
         _billing_error(e)
     fee, product_id = q["fee"], q["product_id"]
-    if not settings.use_mocks and not product_id:
+    if not billing.mock_payments() and not product_id:
         _err(503, "billing_not_configured", "CREEM_PRODUCT_OPTIMIZATION is not set")
     cs = CheckoutSession(user_id=u.id, pack=billing.KIND_OPTIMIZATION, product_id=product_id or "mock",
-                         mocked=settings.use_mocks)
+                         mocked=billing.mock_payments())
     s.add(cs)
     s.flush()
     billing.record_optimization_checkout(s, cs, job_id, fee)
-    out = {"checkout_id": cs.id, "job_id": job_id, "fee": fee, "mocked": settings.use_mocks}
-    if settings.use_mocks:
+    out = {"checkout_id": cs.id, "job_id": job_id, "fee": fee, "mocked": billing.mock_payments()}
+    if billing.mock_payments():
         return {**out, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}"}
     res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("optimization", job_id, ui),
                                 metadata={"user_id": u.id, "checkout_session_id": cs.id, "job_id": job_id,
@@ -287,15 +287,15 @@ def _card_unlock_checkout(s: Session, u: User, job_id: str, card_ids: list[str] 
     except billing.BillingError as e:
         _billing_error(e)
     fee, product_id, cards = q["fee"], q["product_id"], q["card_ids"]
-    if not settings.use_mocks and not product_id:
+    if not billing.mock_payments() and not product_id:
         _err(503, "billing_not_configured", "CREEM_PRODUCT_CARD_UNLOCK is not set")
     cs = CheckoutSession(user_id=u.id, pack=billing.KIND_CARD_UNLOCK, product_id=product_id or "mock",
-                         mocked=settings.use_mocks)
+                         mocked=billing.mock_payments())
     s.add(cs)
     s.flush()
     billing.record_card_checkout(s, cs, job_id, cards, fee)
-    out = {"checkout_id": cs.id, "job_id": job_id, "card_ids": cards, "fee": fee, "mocked": settings.use_mocks}
-    if settings.use_mocks:
+    out = {"checkout_id": cs.id, "job_id": job_id, "card_ids": cards, "fee": fee, "mocked": billing.mock_payments()}
+    if billing.mock_payments():
         return {**out, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}"}
     res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("optimization", job_id, ui),
                                 metadata={"user_id": u.id, "checkout_session_id": cs.id, "job_id": job_id,
@@ -312,7 +312,7 @@ def billing_plan(s: Session = Depends(get_session), u: User = Depends(current_us
     return {**billing.plan(s, u.id), "pay_per_report": billing.pay_per_report(), "pay_per_card": billing.pay_per_card(),
             "card_fee": billing.quote_card_fee(1, billing.plan(s, u.id)["plan"]),
             "fee": {k: cfg[k] for k in ("model", "flat_minor", "percent", "min_minor", "max_minor", "currency")},
-            "subscription_available": bool(billing.subscription_product_id()) or settings.use_mocks}
+            "subscription_available": bool(billing.subscription_product_id()) or billing.mock_payments()}
 
 
 @router.post("/billing/subscribe", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
@@ -322,13 +322,13 @@ def billing_subscribe(ui: str | None = Query(None, pattern="^(app|flow)$"), s: S
     if billing.plan(s, u.id)["plan"] == "pro":
         _err(409, "already_subscribed", "you already have an active Pro plan")
     product_id = billing.subscription_product_id()
-    if not settings.use_mocks and not product_id:
+    if not billing.mock_payments() and not product_id:
         _err(503, "billing_not_configured", "CREEM_PRODUCT_SUBSCRIPTION is not set")
     cs = CheckoutSession(user_id=u.id, pack=billing.KIND_SUBSCRIPTION, product_id=product_id or "mock",
-                         mocked=settings.use_mocks)
+                         mocked=billing.mock_payments())
     s.add(cs)
     s.flush()
-    if settings.use_mocks:
+    if billing.mock_payments():
         return {"checkout_id": cs.id, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}", "mocked": True}
     res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("subscription", ui=ui),
                                 metadata={"user_id": u.id, "checkout_session_id": cs.id, "kind": billing.KIND_SUBSCRIPTION})
@@ -350,7 +350,7 @@ def billing_return(kind: str | None = Query(None, pattern="^(optimization|subscr
 
 @router.post("/billing/mock-pay/{checkout_id}")
 def mock_pay(checkout_id: str, s: Session = Depends(get_session)):
-    if not settings.use_mocks:
+    if not billing.mock_payments():
         _err(404, "not_found", "mock payments are disabled")
     cs = s.get(CheckoutSession, checkout_id)
     if cs is None or not cs.mocked:

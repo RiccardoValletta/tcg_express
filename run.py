@@ -4,6 +4,7 @@
   python run.py                 # live mode per .env: venv + deps (if needed) -> API + web app on :8000
   python run.py --mock          # offline replay (USE_MOCKS=true, separate SQLite DB, mock checkout)
   python run.py --creem         # also start `creem listen` to forward CREEM test webhooks to this server
+  python run.py --mock --creem  # replay data, but REAL CREEM test checkouts + webhook (MOCK_PAYMENTS=false)
   python run.py --test          # run the backend test suite and exit
   python run.py --port 8001 --open --reload
 
@@ -148,12 +149,16 @@ def main() -> int:
             env["FREE_DAILY_SEARCHES"] = "1000"  # search-as-you-type on the demo catalog
         if not (os.environ.get("DATABASE_URL") or dotenv.get("DATABASE_URL")):
             env["DATABASE_URL"] = "sqlite:///./cardscout_mock.db"  # keep replay data out of the live DB
+        if args.creem:  # replay research, real CREEM test-mode payments through the signed webhook
+            env["MOCK_PAYMENTS"] = "false"
     else:
         env.setdefault("USE_MOCKS", dotenv.get("USE_MOCKS") or "false")
     url = f"http://{'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host}:{args.port}"
     if not (os.environ.get("PUBLIC_BASE_URL") or dotenv.get("PUBLIC_BASE_URL")):
         env["PUBLIC_BASE_URL"] = url  # CREEM success_url + mock checkout links point back here
     status_line(dotenv, args.mock)
+    if args.mock and args.creem:
+        say("payments: REAL CREEM test mode (MOCK_PAYMENTS=false): pay with card 4111 1111 1111 1111")
 
     popen_kw: dict = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {}
     cmd = [str(py), "-m", "uvicorn", "app.main:app", "--host", args.host, "--port", str(args.port)]
@@ -167,9 +172,7 @@ def main() -> int:
             return 1
         say(f"web app: {url}/   ·   new demo flow: {url}/app/flow.html   ·   API docs: {url}/docs")
         if args.creem:
-            if args.mock:
-                say("--creem ignored in --mock mode (mock checkout needs no webhook)")
-            elif not (creem := shutil.which("creem")):
+            if not (creem := shutil.which("creem")):
                 say("CREEM CLI not found: npm install -g @creem_io/cli, then `creem login` (test key)")
             else:
                 say("starting `creem listen`; if it prints a NEW signing secret, put it in .env as "
