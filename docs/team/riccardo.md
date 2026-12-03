@@ -27,8 +27,10 @@
 - Local UI done (`frontend/`, at `/app/`): test with live data once Bassel/Jaime land; record the video at 16:30.
 - Update `docs/contracts.md` for Jaime's paid-unlock endpoint once agreed; wire the replay (Objective 4).
 ## Done
+- 14:00 R-10: local card database (20,776 English cards, 282 KB) + instant partial search for `/v1/cards/search` and `/v1/deck/parse`; replaces R-04b.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 14:00 feat/riccardo-R-10-local-card-db — local card database from pokemontcg-data (API deprecated, offline 2027-03-01): instant offline partial search, no upstream quota; new data file + build script (files: scripts/build_card_db.py, backend/fixtures/cards_en.json.gz, backend/app/api/card_search.py, backend/app/api/routes.py, backend/tests/test_card_search.py, docs/contracts.md, README.md, TASKS.md)
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
 - 12:21 — demo = Jaime's flow page: beginner-deck button, open timeline with reason codes + Keenable tags, / → flow (files: frontend/flow.*, backend/app/main.py)
 - 12:19 — live lookup: set-code map, parallel + cached deck check (75 s → 7 s), release DB lock before network calls (files: backend/app/api/routes.py, deps.py, services/deck_parser.py)
@@ -44,5 +46,6 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Bassel: optional: when pokemontcg.io fails in `resolve_card`, use `app.api.card_search.get(card_id)` for the card identity (same shape, `reference_prices: []`) instead of the fixture fallback. The API goes offline 2027-03-01.
 - [open] To Jaime: implement the backend of the accepted "Pay-per-optimization unlock" contract (docs/contracts.md); tell me when it's on main and I'll switch the UI.
 - [open] To Bassel: make `runner._fixtures()` prefer `backend/fixtures/replay_deck.json` (your captured live offers) over `demo_fixtures.json` when it exists, so the fallback replays real captured data (Objective 4).

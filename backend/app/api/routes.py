@@ -18,7 +18,7 @@ from ..integrations import catalog, creem
 from ..models.orm import CacheEntry, CheckoutSession, JobEvent, PaymentEvent, Report, ResearchJob, User
 from ..services import billing, credits
 from ..services.deck_parser import SET_CODES, parse_deck
-from . import schemas
+from . import card_search, schemas
 from .deps import current_user, rate_limit
 
 router = APIRouter(prefix="/v1")
@@ -49,13 +49,18 @@ def _fixture_candidates(name: str) -> list[dict]:
     return [c["card"] for c in fx.values() if name.lower() in c["card"]["name"].lower()]
 
 
-@router.get("/cards/search", dependencies=[Depends(rate_limit("search", settings.free_daily_searches, 3600))])
-def search_cards(q: str = Query(min_length=2, max_length=120), s: Session = Depends(get_session),
+@router.get("/cards/search", dependencies=[Depends(rate_limit("search_local", 600, 3600))])
+def search_cards(request: Request, q: str = Query(min_length=2, max_length=120), s: Session = Depends(get_session),
                  _u: User = Depends(current_user)):
     parsed = catalog.parse_free_text(q)
     key = "cards:" + json.dumps(parsed, sort_keys=True).lower()
     if settings.use_mocks:
         return {"query": parsed, "candidates": _fixture_candidates(parsed["name"]), "cached": False, "mocked": True}
+    if card_search.available():  # R-10: local card database, instant, no upstream quota (identity only, no prices)
+        r = card_search.search(q)
+        return {"query": r["query"], "candidates": r["candidates"], "cached": False, "mocked": False,
+                "source": "local_catalog", "catalog_built_at": card_search.meta().get("built_at")}
+    rate_limit("search", settings.free_daily_searches, 3600)(request)  # upstream API: keep the strict free quota
     try:
         cands, cached = _cached(s, key, lambda: catalog.search_cards(parsed["name"], parsed["set"], parsed["number"]))
         return {"query": parsed, "candidates": cands, "cached": cached, "mocked": False}
@@ -90,6 +95,11 @@ def deck_parse(body: schemas.DeckParseRequest, _u: User = Depends(current_user))
     results: dict[int, tuple[list, str | None]] = {}
     if settings.use_mocks:
         results = {i: (_fixture_candidates(it["name"]), None) for i, it in enumerate(items)}
+    elif card_search.available():  # R-10: local card database (no network, no cache needed)
+        def local(it):
+            return (card_search.search_parts(it["name"], key_of(it)[0], it["number"], limit=5)
+                    or card_search.search_parts(it["name"], None, it["number"], limit=5))
+        results = {i: (local(it), None) for i, it in enumerate(items)}
     else:
         # 1) cache read (short transaction), 2) catalog lookups in parallel with no DB lock held, 3) cache write
         cached: dict[int, list] = {}

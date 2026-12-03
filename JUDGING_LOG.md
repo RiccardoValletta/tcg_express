@@ -227,6 +227,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q`: 68 passed, including 3 new tests (rankable-only target with source balancing, per-host cap, language mismatch). Live card job `sv3pt5-199`, budget 12: 8 extractions, **4 ranked** (was 1), 4 excluded (3 unknown shipping, 1 currency). Live demo deck, budget 40: 22 live steps, 0 mocked, both Japanese eBay listings rejected (`language_mismatch`), **complete optimal basket $41.14, savings $0** (each card's cheapest offer is at a different seller, so grouping can't save here). **Open:** one eBay offer for Charizard ex 199/165 at $66.20, far below the usual price and with many copies available, ranked first. The anomaly check that would investigate it didn't run because the budget was used up. Deck savings need shops that sell several of the cards.
 - **Pitch evidence** — "The agent only counts evidence a buyer could actually use, so every credit goes toward a usable offer."
 
+### 2026-12-03 14:00 Helsinki — Local card database: instant search over every English Pokémon card
+
+- **Decision and reason** — Card search called pokemontcg.io on every keystroke: it failed 2 of 3 calls this morning, a free quota blocked search-as-you-type, and its README says the API goes offline on 2027-03-01. We now ship its public data files as a local database (20,776 English cards, 177 sets, 282 KB compressed) and search it in memory. Identity only (name, set, number, rarity, official image link): prices still come from Keenable research. Card ids are unchanged, so research, billing and the C1 contract don't change.
+- **Judging criteria** — Demo (search can't fail or rate-limit on stage, any card, instant), technical execution (offline, tested search with partial names, printed set codes and numbers).
+- **Where it lives** — Deck page search → `GET /v1/cards/search`, beginner deck → `POST /v1/deck/parse` → `backend/app/api/card_search.py`; data `backend/fixtures/cards_en.json.gz` built by `scripts/build_card_db.py`.
+- **Deployment** — Local.
+- **Verification** — `tests/test_card_search.py` (4 tests: completeness, partial names/ranking, endpoint in live mode with no upstream call and a 1-search quota, beginner deck 6/6 exact); `pytest -q` 87 passed; ~40 ms per query. Demo/replay mode still searches only the 10 cards that have replay offers. Not yet checked in a browser.
+- **Pitch evidence** — "Type three letters and pick from every English Pokémon card ever printed, instantly, even offline."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
