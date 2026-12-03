@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py` (+ `backend/fixtures/replay_deck.json`)
-- **Last updated:** 16:48
+- **Last updated:** 17:04
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + token budget (reserved by the API, D-14).
@@ -29,6 +29,7 @@
 - Not working on the demo (Riccardo/Jaime own it). `.env`: `DEV_TOKENS`/`DEV_PRO` cleared 16:12.
 
 ## Done
+- 17:04 Fix: the no-reference median outlier check no longer drops a cheap card's genuine cheapest offer.
 - 16:48 Fix: shipping is checked against the page like price; unbacked or conditional 'free' shipping becomes unknown, never 0.
 - 16:42 Fix: off-topic search results (other cards, catch-all listings, non-card pages) are dropped before any token is spent reading them.
 - 16:15 Fix: a paid unlock (`PAY_PER_REPORT=true`, level `basket`) no longer gets 402 on C2 / the research page (Riccardo's repro, PR #47).
@@ -48,6 +49,7 @@
 
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 17:04 fix/bassel-median-min-price — follow-up to #56 (merged without my review): the median outlier fallback dropped genuine cheap offers (live Charmander 23¢/99¢/$1.00 → the real 23¢ excluded); below a $5 median only the > 3× side is checked now; C2 + research page consistent; 4 tests (files: backend/app/services/normalize.py, backend/app/agent/augmented.py, backend/tests/test_research_numbers.py, contracts/README.md, JUDGING_LOG.md)
 - 16:48 fix/bassel-shipping-audit — shipping audit of all 24 recorded pages: every extracted value matched its page; added code checks like the price check (amount on page, 'free' backed by the page, 'free over $X' not applied below $X) → unbacked shipping becomes unknown, never 0 (files: backend/app/integrations/llm.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 16:42 fix/bassel-keenable-topic-stock — bug fix: search results that don't name this card (+ number or set) are dropped before reading (`normalize.candidate_topic_problem`); live check over 10 demo cards: 2 of 278 dropped (Pidgeotto 017 for Pidgey 016, a 'Choose your card' listing), no real listing lost. Stock: policy/C2/basket already exclude sold-out; ranking doesn't → request to Jaime (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 16:18 fix/bassel-brief-tidy — brief brought up to date after the freeze: Now/Done/Next/Requests rewritten, stale items closed (files: docs/team/bassel.md)

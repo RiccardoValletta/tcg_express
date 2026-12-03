@@ -546,6 +546,14 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Where it lives** — `run.py` (`creem_listener`, `creem_cli_key_matches`), `docs/sponsors.md` → CREEM → "Working local setup".
 - **Deployment** — Local, CREEM test mode; fixed endpoint "CardScout run.py listener" in the team store.
 - **Verification** — The secrets of the two old listener endpoints were compared with `.env` (without printing them): neither matched. The CLI key equals `CREEM_API_KEY`, and both products exist in that store. `run.py --creem` started on the fixed endpoint with the secret loaded from CREEM, and the listener attached. **Not yet verified live:** a paid checkout through the fixed endpoint, a declined card and a manual resend. Exactly-once and declined cases are covered by tests with simulated signed events.
+
+### 2026-12-03 17:04 Helsinki — Bug fix: the median outlier check no longer drops genuine cheap offers
+
+- **Decision and reason** — #56 made the outlier check use the median of the listings found when a card has no catalog price. That fixed inflated averages for expensive cards ($300, $310, $1,200), but for cheap cards it removed real offers. With Charmander's live prices (23¢ at PokePursuit with 11 in stock, 99¢, $1.00) the median is 99¢, so the genuine 23¢ offer was excluded as a "wrong item" and the best offer jumped to 99¢. Honest listings of a common often differ 3–4×. Now, below a $5 median, only the high side (> 3×) is checked; above $5, both sides are, as #56 intended. With a catalog price nothing changes.
+- **Judging criteria** — Business logic (the cheapest real offer isn't hidden from the buyer), technical execution.
+- **Where it lives** — `backend/app/services/normalize.py` (`effective_reference`, `low_side_check`, `_exclusion`), `backend/app/agent/augmented.py`; rule in `contracts/README.md` → C2 (D-15).
+- **Deployment** — Local; branch `fix/bassel-median-min-price` → PR.
+- **Verification** — `test_research_numbers.py`, 4 new tests: Charmander keeps 23¢ as best; a cheap card still drops a $50 listing; an expensive card keeps both sides; C2 and the research page agree. They fail on the previous `main` and pass now; #56's tests still pass; full `pytest -q` green. The demo numbers are unchanged (the demo cards have a catalog price).
 - **Pitch evidence** — n/a.
 
 ## Judge presentation
