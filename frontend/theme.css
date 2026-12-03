@@ -480,3 +480,39 @@ details.cs-log { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .pk-card.pk-tease { animation: none !important; }
 }
+
+/* ===== J-34: Arctic Express winter theme for the pack and the card back =====
+   Art: crops of the Arctic Express event GIF (aurora, snow, the train); lettering: Unbounded (OFL), self-hosted,
+   slanted and cut with horizontal speed streaks like the event wordmark. */
+@font-face { font-family: "AE Display"; src: url("fonts/unbounded-900-latin.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+.ae-word { font-family: "AE Display", "Arial Black", system-ui, sans-serif; font-weight: 900; text-transform: lowercase; letter-spacing: -.02em;
+  display: inline-block; transform: skewX(-14deg); line-height: .9;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf4ff 45%, #9cc7ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 6px, #000 6px 9px, transparent 9px 9.6px);
+          mask: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 6px, #000 6px 9px, transparent 9px 9.6px);
+  filter: drop-shadow(0 0 6px rgba(120, 190, 255, .75)) drop-shadow(0 2px 2px rgba(8, 22, 70, .6)); }
+
+/* card back: the train under the aurora, in an icy frame */
+.pk-back { background: #0b1a4a url("img/card-back-arctic.webp") center 40% / cover no-repeat; border: 4px solid #eef6ff;
+  box-shadow: inset 0 0 0 1px rgba(120, 180, 255, .6), 0 10px 24px rgba(10, 25, 80, .4); display: block; padding: 0; }
+.pk-back::before { content: ""; position: absolute; inset: 0; border-radius: 5px; inset: 0;
+  background: linear-gradient(180deg, rgba(8, 20, 60, 0) 60%, rgba(8, 20, 60, .55) 100%); box-shadow: none; }
+.pk-back::after { content: none; }
+.pk-back .ae-word { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 15px; transform: skewX(-14deg); }
+
+/* the pack: aurora night over snow, with the wordmark on the horizon */
+.pk-foil { background: #0b1a4a url("img/pack-arctic.webp") center / cover no-repeat; justify-content: flex-start; gap: 0; padding-top: 50px;
+  box-shadow: 0 18px 40px rgba(10, 30, 90, .5), inset 0 0 0 2px rgba(235, 245, 255, .55); }
+.pk-foil::before {                      /* icy foil sheen instead of the rainbow */
+  mix-blend-mode: screen; opacity: .45;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 9px, rgba(220, 240, 255, .12) 9px 10px),
+              linear-gradient(115deg, transparent 20%, rgba(140, 255, 220, .35) 38%, rgba(190, 220, 255, .45) 50%, transparent 66%);
+  background-size: 100% 100%, 260% 260%; }
+.pk-foil .ae-word { position: relative; z-index: 2; font-size: 22px; text-align: center; margin-top: 6px; }
+.pk-foil .ae-word span { display: block; font-size: 36px; }
+.pk-foil .ae-tag { position: relative; z-index: 2; font-family: "AE Display", system-ui, sans-serif; font-weight: 900; font-size: 9px; letter-spacing: .04em;
+  text-transform: lowercase; color: #eaf4ff; transform: skewX(-14deg); text-shadow: 0 0 6px rgba(120, 190, 255, .9); opacity: .95; }
+.pk-foil .ae-sub { margin-top: auto; margin-bottom: 14px; font-size: 8px; color: #0b1a4a; text-shadow: 0 0 4px #fff; }
+.pk-foil b.ae-word { background: linear-gradient(180deg, #ffffff 0%, #eaf4ff 45%, #9cc7ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 6px rgba(120, 190, 255, .75)) drop-shadow(0 2px 2px rgba(8, 22, 70, .6)); }
+.pk-crimp { background: repeating-linear-gradient(90deg, #dfeaf7 0 4px, #ffffff 4px 6px, #a9c3e4 6px 10px); }

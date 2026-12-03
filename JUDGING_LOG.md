@@ -522,6 +522,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — New test `test_best_above_cheaper_listings_explains_the_stock_rule`; full `pytest -q` green. Headless Chrome in replay mode (**demo data**): only the Charizard ex row shows the chip, with "Cheaper listings (from $4.80 each) state less stock or don't say". No console errors.
 - **Pitch evidence** — n/a.
 
+### 2026-12-03 16:58 Helsinki — Research pack in the Arctic Express winter style (J-34)
+
+- **Decision and reason** — The pack animation now matches the event: the wrapper is the aurora night over snow from the Arctic Express key art, lettered "tcg express" in a slanted, streak-cut wide face like the event wordmark, and every card back shows the event's green train under the aurora. Presentation only, at Jaime's request after the freeze.
+- **Judging criteria** — Demo, creativity (the wait during live research ties the product to the event's theme).
+- **Where it lives** — Deck page step 2 → `frontend/motion.js`, `frontend/theme.css` (J-34 block), `frontend/img/pack-arctic.webp`, `frontend/img/card-back-arctic.webp`, `frontend/fonts/unbounded-900-latin.woff2` (OFL); credited in README.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` green. Headless Chrome (replay mode) and Firefox: pack, train backs and the hit render, font loaded. Crops leave out the sponsor logos and event text. Decorative only; no data shown.
+- **Pitch evidence** — n/a (presentation).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

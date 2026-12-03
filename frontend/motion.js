@@ -178,7 +178,7 @@
     return { cards, chase: { ...chase, hit: true } };
   }
   const faceHtml = (c) => `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
-  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><div class="pk-emblem"><i>◆</i><b>TCG</b><small>EXPRESS</small></div></div>
+  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><b class="ae-word">tcg express</b></div>
     <div class="pk-face">${faceHtml(c)}</div></div></div>`;
 
   let scan = null, timers = [];
@@ -196,7 +196,7 @@
     const n = order.length, k = Math.min(n - 2, 2 + Math.floor(Math.random() * 3));  // cards cut from back to front
     const inPack = [...order.slice(k), ...order.slice(0, k)];     // as they sit in the pack: the cut block at the back
     stage.innerHTML = `<div class="pk-burst"></div>
-      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><i></i><i></i><i></i><b>TCG Express</b><small>BOOSTER PACK</small></div><div class="pk-crimp"></div></div>
+      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><i></i><i></i><i></i><small class="ae-tag">booster pack</small><b class="ae-word"><span>tcg</span> express</b><small class="ae-tag ae-sub">pokémon · 10 cards</small></div><div class="pk-crimp"></div></div>
       ${inPack.map((c) => cardHtml(c, c.chase ? "pk-chase" : "").replace('class="pk-card', `data-i="${order.indexOf(c)}" class="pk-card`)).join("")}`;
     const pack = stage.querySelector(".pk-pack");
     const els = [];                                               // els[i] = card revealed i-th
