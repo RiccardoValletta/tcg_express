@@ -157,7 +157,7 @@
             }
           ],
           "default": null,
-          "description": "per-card research page for this job (content defined by Bassel, contract C2b); null until it exists",
+          "description": "per-card research page for this job (C2b CardResearchPage): /v1/research/{job_id}/cards/{card_id}",
           "title": "Research Page Url"
         },
         "set_id": {
