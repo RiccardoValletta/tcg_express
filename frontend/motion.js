@@ -178,7 +178,7 @@
     return { cards, chase: { ...chase, hit: true } };
   }
   const faceHtml = (c) => `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
-  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><span>CS</span></div>
+  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><div class="pk-emblem"><i>◆</i><b>TCG</b><small>EXPRESS</small></div></div>
     <div class="pk-face">${faceHtml(c)}</div></div></div>`;
 
   let scan = null, timers = [];
@@ -196,7 +196,7 @@
     const n = order.length, k = Math.min(n - 2, 2 + Math.floor(Math.random() * 3));  // cards cut from back to front
     const inPack = [...order.slice(k), ...order.slice(0, k)];     // as they sit in the pack: the cut block at the back
     stage.innerHTML = `<div class="pk-burst"></div>
-      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><i></i><i></i><i></i><b>CardScout</b><small>BOOSTER · DECK SCOUT</small></div><div class="pk-crimp"></div></div>
+      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><i></i><i></i><i></i><b>TCG Express</b><small>BOOSTER PACK</small></div><div class="pk-crimp"></div></div>
       ${inPack.map((c) => cardHtml(c, c.chase ? "pk-chase" : "").replace('class="pk-card', `data-i="${order.indexOf(c)}" class="pk-card`)).join("")}`;
     const pack = stage.querySelector(".pk-pack");
     const els = [];                                               // els[i] = card revealed i-th
@@ -223,13 +223,24 @@
     later(4450, () => els.forEach((el, i) => set(el, stackX + i * 0.6, -i * 1.2)));                 // squared up: front = first reveal
     later(5000, () => els.forEach((el) => el.classList.add("flip")));                               // turn the stack face up
     let t = 5750;
-    els.slice(0, n - 1).forEach((el, i) => {                      // peel the front card: left, then onto the pile
-      later(t, () => { el.style.zIndex = 100 + i; set(el, stackX - 70, -22, -10); });
-      later(t + 230, () => set(el, pileX + i * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
-      t += 600;
-    });
     const hit = els[n - 1];
-    later(t + 350, () => { stage.classList.add("pk-hitting"); hit.style.zIndex = 300; set(hit, 0, -8, 0, 1.12); });
+    els.slice(0, n - 2).forEach((el, i) => {                      // peel the front card: left, then onto the pile
+      later(t, () => { el.style.zIndex = 100 + i; set(el, stackX - 70, -22, -10); });
+      later(t + 300, () => set(el, pileX + i * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
+      t += 820;
+    });
+    // J-33 suspense: the last card covering the hit lifts, hovers and trembles over it, slowly slides a little to
+    // let the hit's glow peek out, holds, and only then is whipped onto the pile.
+    const cover = els[n - 2], ci = n - 2;
+    if (cover) {
+      t += 250;
+      later(t, () => { cover.style.zIndex = 100 + ci; cover.classList.add("pk-tease"); set(cover, stackX + 4, -20, -1, 1.05); });
+      later(t + 1700, () => { cover.classList.add("pk-slowmove"); hit.classList.add("pk-peek"); set(cover, stackX - 30, -16, -5, 1.05); });
+      later(t + 3000, () => { cover.classList.remove("pk-tease", "pk-slowmove"); cover.classList.add("pk-whip"); set(cover, stackX - 80, -26, -12); });
+      later(t + 3220, () => set(cover, pileX + ci * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
+      t += 3400;
+    }
+    later(t + 350, () => { hit.classList.remove("pk-peek"); stage.classList.add("pk-hitting"); hit.style.zIndex = 300; set(hit, 0, -8, 0, 1.12); });
     later(t + 850, () => { hit.classList.add("shine"); stage.querySelector(".pk-burst").classList.add("go"); });
     later(t + 3600, () => { stage.classList.remove("pk-hitting"); els.forEach((el, i) => {   // off they go, next pack
       el.classList.add("gone");

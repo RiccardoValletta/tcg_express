@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 16:21
+- **Last updated:** 16:47
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -29,6 +29,7 @@
 - Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture; J-19 (more CREEM value, P1).
 - Demo machine `.env`: `PAY_PER_REPORT=false` (set here 14:05), `SIGNUP_BONUS_CREDITS` > 0 (e.g. 20) so new users get tokens.
 ## Done
+- J-33 pack animation: TCG Express card back; suspense before the hit (hover + tremble + peek).
 - J-32 landing cards add to the deck: click any chase or hero card → deck builder with that card in the deck.
 - J-26 landing page: fanned chase-card hero + "Find your cards" → build a deck; "Top chase cards" grid (`GET /v1/cards/chase`, rarity-based, offline-safe). PR pending Riccardo (his dirs).
 - J-20 token model: window-first reservation, expiry of unused window, failed jobs free, `GET /v1/credits` window; live subscription verified (window 60 → 0, then purchased tokens, then 402). New env: `MOCK_PAYMENTS`, `WINDOW_TOKENS`, `WINDOW_HOURS`.
@@ -42,6 +43,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 16:47 fix/jaime-J-33-pack-suspense — pack animation bug fix: TCG Express card back + wrapper name; slower deal; the card over the hit hovers, trembles and peeks before the reveal (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:21 fix/jaime-J-31-realistic-pack — suspense opening: face-down stack, back 2–4 cards cut to the front, stack turned face up, each card peeled onto a loose pile on the right, hit drawn to the centre with the pile dimmed (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 16:16 fix/jaime-J-32-landing-add — landing-page cards (grid + hero fan) are links that open the deck builder with that card added; `?add=<id>` cleaned after use, id lookup fallback; after the freeze with Jaime's approval (files: frontend/landing.html, frontend/landing.js, frontend/landing.css, frontend/flow.js, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 16:14 fix/jaime-J-31-realistic-pack — pack library: each loop assembles a new pack from per-set pools (incl. rare/hit slot) over the deck's sets + 12 recent sets; deck cards rotated in as 1–2 guests, least-recently-shown first, no repeats, only loaded art (files: frontend/motion.js, backend/app/api/routes.py, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
@@ -80,6 +82,7 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Riccardo (FYI, J-33 touched your `frontend/motion.js` + `theme.css`): pack animation only: new card back markup `.pk-back > .pk-emblem`, wrapper text "TCG Express", new classes `pk-tease`, `pk-peek`, `pk-slowmove`, `pk-whip`; start/stop logic unchanged.
 - [open] To Riccardo (FYI, J-31): new public read-only route `GET /v1/cards/pack-pool?set_id=` in `routes.py` (commons/uncommons/basic energy of a set for the research animation; warms the image cache once per set in a background thread).
 - [open] To Riccardo (**review**, J-26 adds files in your dirs): new `frontend/landing.{html,css,js}`, `GET /v1/cards/chase` in `api/routes.py`, root `/` now redirects to `/app/landing.html` in `main.py`. Contract addition: `GET /v1/cards/chase?limit=24&per_set=3` (public) → `{cards: (CardCandidate & {image, cached, chase_tier})[], basis: "rarity", source, note}`.
 - [open] To Riccardo (**review**, J-24 touches your files): `frontend/flow.js` / `flow.html` / `theme.css`: price table and summary use `report.preview.comparison` (D-16), "Cards not found" section, seller names in headings, sources not used marked with the reason. Preview gains `comparison`, `not_found` and per-line `research_avg_unit_minor`, `research_best_unit_minor`, `best_covers_quantity`, `comparable_listings`, `best_line_minor`, `stock_note` (additive).

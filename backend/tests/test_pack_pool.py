@@ -23,3 +23,15 @@ def test_unknown_set_falls_back_and_bad_input_is_rejected(client, monkeypatch):
     monkeypatch.setattr(card_images, "prefetch", lambda ids, **kw: None)
     assert client.get("/v1/cards/pack-pool?set_id=nosuchset").json()["set_id"] == "sv3pt5"
     assert client.get("/v1/cards/pack-pool?set_id=../etc").status_code == 422
+
+
+def test_pack_has_tcg_express_back_and_suspense_before_the_hit(client):
+    """J-33: TCG Express card back; the card covering the hit hovers/trembles and peeks before the reveal;
+    reduced motion turns those animations off."""
+    js = client.get("/app/motion.js").text
+    css = client.get("/app/theme.css").text
+    assert '<b>TCG</b><small>EXPRESS</small>' in js and "<b>TCG Express</b>" in js and "<span>CS</span>" not in js
+    assert 'classList.add("pk-tease")' in js and 'classList.add("pk-peek")' in js
+    assert js.index('classList.add("pk-tease")') < js.index('classList.add("pk-peek")') < js.index('"shine"')
+    assert "@keyframes pk-tease" in css and ".pk-emblem" in css
+    assert ".pk-card.pk-tease, .pk-card.pk-peek .pk-face { animation: none !important; }" in css

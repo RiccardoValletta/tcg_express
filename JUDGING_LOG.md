@@ -466,6 +466,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Live Keenable searches for all 10 demo cards (eBay + shops): 278 results, **2 dropped (both off-topic), no real listing lost**. Tests: `test_research_cases.py::test_off_topic_search_results_are_dropped_before_reading` (hotel, other card, catch-all, real listing shapes kept) and `::test_search_listings_applies_the_topic_check`. Full `pytest -q` green.
 - **Pitch evidence** — "The agent checks every search result is really the card before it spends anything reading it."
 
+### 2026-12-03 16:47 Helsinki — Pack animation: TCG Express card back and a real reveal (J-33, fix)
+
+- **Decision and reason** — Bug fix after the freeze. In the research animation the card covering the hit left as fast as every other card, so the reveal had no suspense, and the card backs still showed the old "CS" mark. The backs now carry the TCG Express name (foil frame, speed lines, emblem; a first version to iterate on), and the wrapper says "TCG Express". The deal is slower, and the last card over the hit lifts, hovers and trembles, slides aside just enough for the hit's glow to peek out, and only then flies off.
+- **Judging criteria** — Demo (the live research wait holds attention), creativity.
+- **Where it lives** — Deck page step 2 → `frontend/motion.js` (`playPack`), `frontend/theme.css` (J-33 block); branch `fix/jaime-J-33-pack-suspense`.
+- **Deployment** — Local.
+- **Verification** — `tests/test_pack_pool.py` (new test); full `pytest -q` green. Headless Chrome, replay mode: backs, tease, peek and hit frames captured in order. Headless Firefox: back, tease pose and peek glow render. Decorative only; start/stop and reduced-motion rules unchanged.
+- **Pitch evidence** — n/a (presentation).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
