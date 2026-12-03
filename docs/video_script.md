@@ -6,7 +6,7 @@
 ## Before recording (15 min)
 1. `git pull` on the recording machine; `.env` has the live keys (Keenable, Anthropic, CREEM **test**), `USE_MOCKS=false`, **`PAY_PER_REPORT` empty** (token model, J-22) and **`DEV_TOKENS` / `DEV_PRO` empty** (otherwise a DEV badge shows).
 2. Start with CREEM webhooks forwarded: `python run.py --creem`. Wait ~3–5 min so the 1,000 card images load (or `python3 scripts/prefetch_card_images.py --top 1000`).
-3. Use a fresh user name (top right), e.g. `judge-demo`, so the token balance starts clean.
+3. Start as a fresh user so the token balance starts clean: open `http://localhost:8000/app/flow.html?user=judge-demo` once (the nav no longer has a user box; the browser remembers it).
 4. Do one full **rehearsal run** right before recording: search → research → summary → card page. Check it finishes and the banner does **not** say "Demo data". If live research fails, record with the labeled replay instead and say "a recorded live run" (step 6 wording).
 5. Browser: 1080p window, zoom 110–125 %, bookmarks bar hidden, notifications off. Clipboard: `Charizard ex 199/165`, `4111 1111 1111 1111`.
 6. Price claims: say only what the screen shows. Don't use the replay's $115 Charizard ex 199/165 "best price" (its page image shows a different card; Bassel is excluding it).

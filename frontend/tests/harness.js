@@ -2,7 +2,7 @@
 // `pending` collects fetch calls so a test can answer them in any order. Used by *.test.js (run from pytest).
 const fs = require("fs"), path = require("path"), vm = require("vm");
 
-function loadFlow() {
+function loadFlow(opts = {}) {
   const els = {};
   const el = (id) => els[id] || (els[id] = {
     id, value: "", textContent: "", innerHTML: "", className: "", disabled: false, style: {}, dataset: {},
@@ -17,7 +17,7 @@ function loadFlow() {
     encodeURIComponent, JSON, Math, Date, Promise,
     crypto: { randomUUID: () => "00000000-0000-4000-8000-000000000000" },
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
-    location: { origin: "http://x", search: "", href: "http://x/app/flow.html", pathname: "/app/flow.html" },
+    location: { origin: "http://x", search: opts.search || "", href: "http://x/app/flow.html" + (opts.search || ""), pathname: "/app/flow.html" },
     document: { getElementById: el, addEventListener() {}, querySelectorAll: () => [], querySelector: () => null,
                 createElement: () => el("_tmp" + Math.random()), body: el("body") },
     fetch: (url) => new Promise((resolve) => pending.push({ url: String(url), resolve })),
@@ -27,7 +27,7 @@ function loadFlow() {
   const dir = path.join(__dirname, "..");
   for (const f of ["basket.js", "flow.js"]) vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx);
   pending.length = 0;  // ignore boot-time calls (health, plan, …)
-  return { ctx, el, pending, run: (code) => vm.runInContext(code, ctx), store };
+  return { ctx, el, els, pending, run: (code) => vm.runInContext(code, ctx), store };
 }
 
 module.exports = { loadFlow };

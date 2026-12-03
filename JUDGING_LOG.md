@@ -447,6 +447,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `tests/test_landing.py::test_landing_cards_add_to_deck`; full `pytest -q` green. Headless Chrome, live mode: grid card added, reload doesn't duplicate it, hero card adds Charizard ex 199, direct `?add=` link adds through the lookup. Identity only; no prices shown.
 - **Pitch evidence** — n/a (demo usability).
 
+### 2026-12-03 16:42 Helsinki — Fix: no developer elements in the judged UI
+
+- **Decision and reason** — Bug fix after the freeze: the deck page's navigation bar showed a DEV badge when testing shortcuts were set (`DEV_TOKENS`/`DEV_PRO`) and a "User" box (the dev login shortcut). Judges should see only the product. Both are gone from the UI; the backend shortcuts still work and `GET /v1/billing/plan` still reports them. A fresh demo user is set with `flow.html?user=<name>` (remembered in the browser). The "live · CREEM test mode" / "demo data" label stays: it is the required honesty label.
+- **Judging criteria** — Demo (clean, product-only UI), honesty (data labels kept).
+- **Where it lives** — `frontend/flow.html` (nav), `frontend/flow.js` (`?user=`, badge removed).
+- **Deployment** — Local.
+- **Verification** — `frontend/tests/nav_no_dev.test.js` (no dev markup in the nav; with the server reporting `dev: {pro, tokens}` no DEV element appears; `?user=` sets the user; unsafe names ignored; fails on the old code); real server with `DEV_*` empty and set: nav markup has no dev elements, backend reports Pro + 500 tokens when set; `pytest -q` 193 passed. Not checked visually in a browser.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
