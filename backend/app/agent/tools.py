@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from ..integrations import catalog, keenable, llm
 from ..services.normalize import external_id_of, match_card, safe_public_url, source_of
@@ -16,7 +17,12 @@ PRICE_GUIDE_HOSTS = {
     "collectsherpa.com", "mydextcg.com", "tcgvisor.com", "tcgvault.io", "omnicollectibles.social",
     "pkmncards.com", "bulbapedia.bulbagarden.net", "serebii.net", "pokemon.com", "pokemontcg.io",
 }
-NO_LISTING_HOSTS = {"tcgplayer.com", "cardmarket.com", "reddit.com", "youtube.com", "facebook.com", "pinterest.com"}
+NO_LISTING_HOSTS = {"tcgplayer.com", "cardmarket.com", "reddit.com", "youtube.com", "facebook.com", "pinterest.com",
+                    "cards.keenable.ai"}
+# Destination is US/USD: shops on these suffixes price in other currencies and get excluded by ranking anyway.
+FOREIGN_SUFFIXES = (".co.uk", ".uk", ".de", ".nl", ".fr", ".it", ".es", ".eu", ".com.au", ".au", ".ca", ".jp",
+                    ".se", ".fi", ".dk", ".pl", ".at", ".ch", ".be", ".ie", ".nz")
+US_EBAY_HOSTS = {"ebay.com", "www.ebay.com"}
 
 
 def card_label(card: dict) -> str:
@@ -39,17 +45,22 @@ def search_listings(card: dict, variant: str) -> list[dict]:
     ident = f'"{card["name"]}" {num}{"/" + str(tot) if tot else ""} {card.get("set_name") or ""}'
     if variant == "ebay":
         q = f"{ident} site:ebay.com"
+        results = keenable.search(q, max_results=15, snippet_max_length=500)
     else:
-        excl = " ".join(f"-site:{h}" for h in sorted(PRICE_GUIDE_HOSTS | NO_LISTING_HOSTS | {"ebay.com"}))
-        q = f"{ident} buy in stock {excl}"
-    results = keenable.search(q, max_results=15, snippet_max_length=500)
+        # Phrased like the page we want (a US shop's product page priced in USD); non-shop and foreign hosts excluded.
+        q = f"{ident} single card for sale USD in stock add to cart"
+        results = keenable.search(q, max_results=15, snippet_max_length=500,
+                                  exclude_domains=sorted(PRICE_GUIDE_HOSTS | NO_LISTING_HOSTS | {"ebay.com"})
+                                  + list(FOREIGN_SUFFIXES))
     out = []
     for r in results:
         url = r.get("url") or ""
         host = _host(url)
         if not safe_public_url(url) or host in PRICE_GUIDE_HOSTS or host in NO_LISTING_HOSTS:
             continue
-        if host == "ebay" and "/itm/" not in url:
+        if host.endswith(FOREIGN_SUFFIXES):
+            continue
+        if host == "ebay" and ("/itm/" not in url or (urlsplit(url).hostname or "").lower() not in US_EBAY_HOSTS):
             continue
         out.append({"url": url, "title": r.get("title"), "snippet": r.get("snippet"),
                     "acquired_at": r.get("acquired_at"), "source": host, "query_variant": variant})

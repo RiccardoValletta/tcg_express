@@ -55,10 +55,20 @@ def _post(kind: str, body: dict, max_retries: int = 2) -> dict:
     raise KeenableError(429, "rate limited")  # pragma: no cover
 
 
-def search(query: str, max_results: int = 10, snippet_max_length: int = 400, mode: str = "pro") -> list[dict[str, Any]]:
-    """Ranked results: [{title, url, snippet|None, acquired_at|None, published_at|None}]."""
-    data = _post("search", {"query": query, "max_results": max_results,
-                            "snippet_max_length": snippet_max_length, "mode": mode})
+def search(query: str, max_results: int = 10, snippet_max_length: int = 400, mode: str = "pro",
+           exclude_domains: list[str] | None = None, query_time: str | None = None) -> list[dict[str, Any]]:
+    """Ranked results: [{title, url, snippet|None, acquired_at|None, published_at|None}].
+
+    exclude_domains: hosts (or public suffixes like ".co.uk") never returned.
+    query_time: search the web as it stood at that moment (Keenable time machine); None = now.
+    """
+    body: dict[str, Any] = {"query": query, "max_results": max_results,
+                            "snippet_max_length": snippet_max_length, "mode": mode}
+    if exclude_domains:
+        body["exclude_domains"] = sorted(set(exclude_domains))
+    if query_time:
+        body["query_time"] = query_time
+    data = _post("search", body)
     return [
         {
             "title": r.get("title"),

@@ -63,3 +63,47 @@ def test_prompt_injection_cannot_add_actions_or_prices():
     a = policy.next_action({"sv3pt5-199": st}, "card")
     assert isinstance(a, policy.Stop) or a.name in ACTION_COSTS
     assert not hasattr(tools, "purchase_card")
+
+
+def _offer(oid, cur="USD", ship=99, qty=1, price=30000):
+    return {"offer_id": oid, "price_minor": price, "currency": cur, "shipping_minor": ship, "quantity": qty,
+            "match_confidence": 1.0, "seller_reputation": None}
+
+
+def test_policy_counts_only_rankable_offers_and_balances_sources():
+    st = policy.CardState(card=CARD, searches_done={"ebay", "shops"})
+    # five offers that the ranking would exclude (foreign currency, unknown shipping, out of stock)
+    st.offers = [_offer("a", cur="EUR"), _offer("b", cur="GBP"), _offer("c", ship=None), _offer("d", ship=None),
+                 _offer("e", qty=0)]
+    st.extracted_urls = {"https://s1.com/p/1"}
+    st.candidates = [
+        {"url": "https://s1.com/p/1", "source": "s1.com", "query_variant": "shops", "snippet": "$300"},
+        {"url": "https://s2.com/p/2", "source": "s2.com", "query_variant": "shops", "snippet": "$250"},
+        {"url": "https://ebay.com/itm/111111111111", "source": "ebay", "query_variant": "ebay", "snippet": "$14 proxy"},
+        {"url": "https://ebay.com/itm/222222222222", "source": "ebay", "query_variant": "ebay", "snippet": "$310"},
+    ]
+    a = policy.next_action({"sv3pt5-199": st}, "card")
+    # still extracting (0 rankable), from the source family with fewer reads, skipping the off-target listing
+    assert a.name == "extract_listing" and a.args["candidate"]["url"] == "https://ebay.com/itm/222222222222"
+    # unknown shipping counts once the job prices it with a labeled estimate
+    st.estimate_shipping = True
+    assert sum(policy.rankable(o, st) for o in st.offers) == 2
+
+
+def test_policy_caps_pages_per_shop_host():
+    st = policy.CardState(card=CARD, searches_done={"ebay", "shops"})
+    st.extracted_urls = {"https://s1.com/p/1", "https://s1.com/p/2"}
+    st.candidates = [{"url": f"https://s1.com/p/{i}", "source": "s1.com", "query_variant": "shops", "snippet": "$300"}
+                     for i in (1, 2, 3)]
+    a = policy.next_action({"sv3pt5-199": st}, "card")
+    assert isinstance(a, policy.Stop) or a.name != "extract_listing"
+
+
+def test_match_card_rejects_other_language_printings():
+    deck_card = {"catalog_id": "sv3pt5-6", "name": "Charizard ex", "set_name": "151", "collector_number": "6",
+                 "printed_total": 165, "language": "English"}
+    jp = {"card_name": "Charizard ex", "set_name": "Pokemon 151", "collector_number": "006/165", "language": "ja"}
+    assert match_card(deck_card, jp) == (0.0, ["language_mismatch"])
+    # language not extracted, but the listing names the Japanese set code
+    assert match_card(deck_card, {**jp, "language": None, "set_name": "SV2a 151"})[0] == 0.0
+    assert match_card(deck_card, {**jp, "language": "en", "set_name": "Scarlet & Violet 151"})[0] == 1.0
