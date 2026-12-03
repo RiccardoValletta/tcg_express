@@ -49,6 +49,7 @@ async function refreshPlan() {
     S.mocked = h.use_mocks;
     $("mode").textContent = h.use_mocks ? "demo data · simulated payments" : "live · CREEM test mode";
     $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted");
+    if (h.use_mocks) { await loadDemoCatalog(); search(); }
   } catch { $("mode").textContent = "API offline"; }
   await refreshPlan();
 })();
@@ -56,8 +57,26 @@ async function refreshPlan() {
 // ---------- step 1: search + deck ----------
 let qTimer = null;
 $("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(search, 300); });
+// Demo mode: the local card set is loaded once and filtered here (name, set, number), no API call per keystroke.
+let demoCatalog = null;
+async function loadDemoCatalog() {
+  try { demoCatalog = (await api("/v1/cards/demo-catalog")).cards; } catch { demoCatalog = null; }
+}
+function filterDemo(q) {
+  const terms = q.toLowerCase().replace(/[#/]/g, " ").split(/\s+/).filter(Boolean);
+  return demoCatalog.filter((c) => {
+    const hay = `${c.name} ${c.set_name || ""} ${c.set_code || ""} ${c.collector_number || ""} ${c.rarity || ""}`.toLowerCase();
+    const words = hay.split(/\s+/);
+    return terms.every((t) => (/^\d+$/.test(t) ? words.includes(t) : hay.includes(t)));
+  });
+}
 async function search() {
   const q = $("q").value.trim();
+  if (demoCatalog) {
+    const cands = q ? filterDemo(q) : demoCatalog;
+    renderResults(cands);
+    return setStatus($("qStatus"), `${cands.length} of ${demoCatalog.length} demo cards`);
+  }
   if (q.length < 2) { $("results").innerHTML = ""; setStatus($("qStatus"), ""); return; }
   try {
     const r = S.searchCache[q.toLowerCase()] || await api("/v1/cards/search?q=" + encodeURIComponent(q));
@@ -100,10 +119,14 @@ function renderDeck() {
   });
   $("deck").querySelectorAll("button[data-rm]").forEach((b) => b.onclick = () => { S.items.splice(+b.dataset.rm, 1); renderDeck(); search(); });
   $("toResearch").disabled = !S.items.length;
+  autoDepth();
   save();
 }
+// Research depth follows the deck size (~6 research actions per distinct card) until the user moves the slider.
+let depthTouched = false;
 const depthText = () => { $("depthText").textContent = `${$("depth").value} credits · more sources checked`; };
-$("depth").oninput = depthText; depthText();
+const autoDepth = () => { if (!depthTouched) { $("depth").value = Math.min(100, Math.max(20, 6 * S.items.length)); depthText(); } };
+$("depth").oninput = () => { depthTouched = true; depthText(); }; depthText();
 
 const CONDS = { "": null, NM: ["NM"], LP: ["NM", "LP"], MP: ["NM", "LP", "MP"] };
 

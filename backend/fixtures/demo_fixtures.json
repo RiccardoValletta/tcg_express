@@ -4,7 +4,8 @@
   "label": "DEMO FIXTURE \u2014 not live data",
   "sv3pt5-199": "URLs observed via Keenable on 2026-12-03. Values observed live: ebay itm/335980554558 ($289.99, free shipping, BjornShopTCG 100%/3625) and ccgcastle ($399.75, 5 in stock). All other prices/shipping/sellers are ILLUSTRATIVE.",
   "deck": "synthetic offers on *.example hosts for the offline deck demo",
-  "starter_deck": "sv3-125, sv3-164, sv3pt5-16, sv3pt5-17: synthetic offers on *.example hosts for the offline beginner-deck demo (identities verified in pokemontcg.io)"
+  "starter_deck": "sv3-125, sv3-164, sv3pt5-16, sv3pt5-17: synthetic offers on *.example hosts for the offline beginner-deck demo (identities verified in pokemontcg.io)",
+  "demo_catalog": "sv3pt5-25 Pikachu, sv3pt5-151 Mew ex: synthetic offers on *.example hosts + illustrative eBay ids, added for the 10-card offline demo catalog (identities and images from pokemontcg.io)"
  },
  "cards": {
   "sv3pt5-199": {
@@ -1000,6 +1001,238 @@
       "notes": ""
      },
      "page_text": "Pidgeotto 17/165 $0.25 shipping 1.25"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-25": {
+   "card": {
+    "catalog_id": "sv3pt5-25",
+    "game": "pokemon",
+    "name": "Pikachu",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "25",
+    "printed_total": 165,
+    "rarity": "Common",
+    "language": "en",
+    "release_date": null,
+    "image_url": "https://images.pokemontcg.io/sv3pt5/25.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/9700700025",
+      "title": "Pikachu 25/165",
+      "snippet": "$0.15",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-25",
+      "title": "Pikachu 25/165",
+      "snippet": "$0.25",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-25",
+      "title": "Pikachu 25/165",
+      "snippet": "$0.35",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-25": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pikachu",
+      "set_name": "151",
+      "collector_number": "25/165",
+      "price": "0.25",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 8,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pikachu 25/165 $0.25 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-25": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pikachu",
+      "set_name": "151",
+      "collector_number": "25/165",
+      "price": "0.35",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 5,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pikachu 25/165 $0.35 shipping 0.99"
+    },
+    "https://ebay.com/itm/9700700025": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pikachu",
+      "set_name": "151",
+      "collector_number": "25/165",
+      "price": "0.15",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 3,
+      "seller_name": "ebay_seller7",
+      "seller_feedback_pct": 99.2,
+      "seller_feedback_count": 1500,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pikachu 25/165 $0.15 shipping 1.25"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-151": {
+   "card": {
+    "catalog_id": "sv3pt5-151",
+    "game": "pokemon",
+    "name": "Mew ex",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "151",
+    "printed_total": 165,
+    "rarity": "Double Rare",
+    "language": "en",
+    "release_date": null,
+    "image_url": "https://images.pokemontcg.io/sv3pt5/151.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/9700700151",
+      "title": "Mew ex 151/165",
+      "snippet": "$4.20",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-151",
+      "title": "Mew ex 151/165",
+      "snippet": "$5.50",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-151",
+      "title": "Mew ex 151/165",
+      "snippet": "$4.75",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-151": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Mew ex",
+      "set_name": "151",
+      "collector_number": "151/165",
+      "price": "5.50",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Mew ex 151/165 $5.50 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-151": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Mew ex",
+      "set_name": "151",
+      "collector_number": "151/165",
+      "price": "4.75",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Mew ex 151/165 $4.75 shipping 0.99"
+    },
+    "https://ebay.com/itm/9700700151": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Mew ex",
+      "set_name": "151",
+      "collector_number": "151/165",
+      "price": "4.20",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": "ebay_seller8",
+      "seller_feedback_pct": 100.0,
+      "seller_feedback_count": 320,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Mew ex 151/165 $4.20 shipping 1.25"
     }
    },
    "sellers": {},

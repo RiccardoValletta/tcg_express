@@ -165,3 +165,8 @@ def test_free_unlock_can_hide_links(client, monkeypatch):
     client.post(f"/v1/billing/mock-pay/{cid}")
     rep = client.get(f"/v1/research/{jid}", headers=H("ppr_gus")).json()["report"]
     assert rep["locked"] is False and not _urls(rep["basket"]) and not _urls(rep["offers"])
+
+
+def test_demo_catalog_lists_every_replay_card(client):
+    cards = client.get("/v1/cards/demo-catalog", headers=H("ppr_cat")).json()["cards"]
+    assert len(cards) >= 10 and {"sv3pt5-25", "sv3pt5-151", "sv3pt5-6"} <= {c["catalog_id"] for c in cards}

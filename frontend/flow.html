@@ -32,7 +32,7 @@
     <h2>Build your deck</h2>
     <p class="hint">Search a card, add it, set the quantity. Destination: <b>United States (USD)</b>.</p>
     <div class="search">
-      <input id="q" type="search" placeholder="Search by card name, e.g. Charmander, Charizard, Pidgey" autocomplete="off">
+      <input id="q" type="search" placeholder="Search cards: name, set or number, e.g. Charizard, Pikachu, 151 #6" autocomplete="off">
       <span id="qStatus" class="status"></span>
     </div>
     <div id="results" class="results"></div>
@@ -47,7 +47,7 @@
           <option value="">Any</option><option value="NM">Near Mint</option>
           <option value="LP">Lightly Played or better</option><option value="MP">Moderately Played or better</option>
         </select></label>
-      <label>Research depth <input id="depth" type="range" min="10" max="60" step="5" value="40">
+      <label>Research depth <input id="depth" type="range" min="10" max="100" step="5" value="20">
         <span id="depthText" class="hint"></span></label>
     </div>
     <div class="row"><button id="toResearch" class="primary" disabled>Find the best prices →</button>

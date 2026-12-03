@@ -64,6 +64,15 @@ def search_cards(q: str = Query(min_length=2, max_length=120), s: Session = Depe
         _err(502, "catalog_unavailable", str(e)[:200])
 
 
+@router.get("/cards/demo-catalog")
+def demo_catalog(_u: User = Depends(current_user)):
+    """The local demo card set (every card that has replay offers). Only in fixture mode; the UI filters it locally,
+    so search-as-you-type doesn't spend the free catalog-search quota. Live mode: use /v1/cards/search."""
+    if not settings.use_mocks:
+        _err(404, "not_found", "demo catalog is only available with USE_MOCKS=true")
+    return {"cards": [c["card"] for c in runner._fixtures().values()], "mocked": True}
+
+
 @router.post("/deck/parse")
 def deck_parse(body: schemas.DeckParseRequest, _u: User = Depends(current_user)):
     """Validate lines and list catalog candidates per line. The user confirms identities before paying."""

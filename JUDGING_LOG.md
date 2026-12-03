@@ -173,6 +173,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome run in mock mode (`USE_MOCKS=true`, `PAY_PER_REPORT=true`): search "charm"/"charizard" → 9-card deck → research succeeded (18/40 credits) → manual $27.79 vs ours $20.89, save $6.90, fee $1.99 → simulated payment → summary net saving $4.91 with 3 buy links → simulated Pro → 10 source rows; no console errors. **Demo data** (placeholder listings) and **simulated payments**. **Not verified:** a real CREEM payment inside the iframe (3-D Secure/popup behavior unknown); the "open in a new tab" fallback link is on the page.
 - **Pitch evidence** — "Manual search: $27.79. CardScout: $20.89. Pay $1.99, keep $4.91."
 
+### 2026-12-03 12:09 Helsinki — 10-card local demo catalog with instant search (branch `feat/jaime-demo-flow`)
+
+- **Decision and reason** — For a reliable offline demo the flow page needs a small, complete card set. The demo catalog now has 10 cards (Pikachu 151 #25 and Mew ex 151 #151 added, with synthetic `*.example` shop offers and illustrative eBay ids; identities and images from pokemontcg.io). In fixture mode the page loads the set once (`GET /v1/cards/demo-catalog`) and filters as you type (partial name, set, number, rarity), so typing doesn't spend the free catalog-search quota.
+- **Judging criteria** — Demo (fast, reliable deck building), business logic (the free-search quota stays meaningful for the live catalog).
+- **Where it lives** — `backend/fixtures/demo_fixtures.json`, `backend/app/api/routes.py` (`demo_catalog`), `frontend/flow.js` (`filterDemo`).
+- **Deployment** — Local only, branch not merged.
+- **Verification** — Headless Chrome, mock mode: "pik" → Pikachu, "chariz" → 3 Charizard ex, "151 #6", "obsidian", "double rare" all match; 10-card deck → research 59/60 credits → manual $299.04 vs ours $291.18 (save $7.86) → simulated pay → net $5.87, 2 sellers, 10 buy links; no console errors. **Demo data** only. `pytest -q` 65 passed.
+- **Pitch evidence** — n/a (demo reliability).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
