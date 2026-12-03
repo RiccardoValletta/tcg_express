@@ -96,7 +96,10 @@ plus a per-card research page. Both are free (D-10): no payment gate on C2 or C2
   - Listings priced below 0.3× or above 3× the catalog reference price (same currency) are suspected wrong items:
     left out of the average **and** not eligible as `best_listing`, counted in `excluded_listing_count`, but still
     shown in `listings` with their price and a note.
-  - **No reference price** in the job's currency → the outlier check is skipped (nothing is excluded as an outlier).
+  - **No reference price** in the job's currency → the **median** of the listings that pass every other filter is the
+    reference, when there are at least 3 of them (revised 16:51: a single extreme asking price can't move a median, while
+    with 3–5 listings it inflates a mean or a standard deviation enough to hide itself). Fewer than 3 → no outlier check,
+    and the notes say so. `normalize.effective_reference`.
 
 ## C2b `CardResearchPage` (Bassel → per-card research page; B-18, PROPOSED 15:34)
 `GET /v1/research/{research_job_id}/cards/{card_id}` (owner-scoped, free like C2). `AugmentedItem.research_page_url`
@@ -142,6 +145,8 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 16:51: D-15 revised (fix after the freeze, proposed by Riccardo, needs Bassel's approval): without a catalog
+  reference the 0.3×/3× outlier check uses the median of ≥ 3 comparable listings instead of being skipped. No payload change.
 - 2026-12-03 15:34: C2b `CardResearchPage` defined (B-18, Bassel; PROPOSED, needs Jaime + Riccardo): model, fixture, schema,
   `test_card_research_page_rules`; `research_page_url` documented as `/v1/research/{job_id}/cards/{card_id}`.
   Additive (new payload), no change to C1–C5.
