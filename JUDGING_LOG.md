@@ -80,7 +80,7 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Judging criteria** — Demo (runs from one command), CREEM + Keenable integration (pay step + live research timeline visible to judges).
 - **Where it lives** — `frontend/index.html`, `frontend/app.js`, `frontend/styles.css`; mount in `backend/app/main.py`; `/v1/billing/return` in `backend/app/api/routes.py`.
 - **Deployment** — Local only.
-- **Verification** — Ran the exact UI call sequence through the API in replay mode (`USE_MOCKS=true`). Deck parse picked Charizard ex #6 over #199 by collector number; the **simulated** payment granted 50 credits once; research succeeded with 25 events; basket optimal at $20.89 vs a $27.79 baseline (saving $6.90, **synthetic fixture prices**). 52 tests still pass. Not verified: in a real browser, against a real CREEM checkout, or against live Keenable data.
+- **Verification** — Ran the exact UI call sequence through the API in replay mode (`USE_MOCKS=true`). Deck parse picked Charizard ex #6 over #199 by collector number; the **simulated** payment granted 50 credits once; research succeeded with 25 events; basket optimal at $20.89 vs a $27.79 baseline (saving $6.90, **synthetic fixture prices**). 52 tests still pass. Browser check by Riccardo at 11:01: full replay flow works in the browser. Not verified: against a real CREEM checkout or live Keenable data.
 - **Pitch evidence** — The basket screen: seller-grouped totals, "You save", links to each listing, and a "Replay data" banner whenever data isn't live.
 
 ## Judge presentation
