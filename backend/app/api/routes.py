@@ -275,6 +275,26 @@ def get_augmented(job_id: str, s: Session = Depends(get_session), u: User = Depe
     return augmented.build_augmented_basket(job, report.body)
 
 
+@router.get("/research/{job_id}/cards/{card_id}")
+def get_card_research_page(job_id: str, card_id: str, s: Session = Depends(get_session),
+                           u: User = Depends(current_user)):
+    """C2b `CardResearchPage` (B-12, Bassel; builder in agent/augmented.py): one card's research for a finished job,
+    with every listing, exclusions by reason, evidence and an explanation. Same guards as /augmented."""
+    job = _owned_job(s, job_id, u)
+    if job.status in ("queued", "running"):
+        _err(409, "research_not_finished", "research is still running", job_status=job.status)
+    report = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none()
+    if report is None:
+        _err(409, "no_report", "this research job produced no report", job_status=job.status, job_error=job.error)
+    level = billing.access_level(s, job, u.id)
+    if level not in ("open", "full"):
+        _err(402, "report_locked", "unlock this report to see its sources", level=level)
+    try:
+        return augmented.build_card_research_page(job, report.body, card_id)
+    except KeyError:
+        _err(404, "not_found", "this card is not part of the research job", card_id=card_id)
+
+
 @router.get("/research-latest")
 def latest_research(mode: str = Query("deck", pattern="^(card|deck)$"), s: Session = Depends(get_session),
                     u: User = Depends(current_user)):
