@@ -396,3 +396,46 @@ details.cs-log { margin-top: 10px; }
   .pk-card, .pk-inner, .pk-pack, .pk-foil::after, .pk-chase.shine .pk-face, .pk-chase.shine .pk-face::before, .pk-chase.shine .pk-face::after,
   .cs-scan.cs-pack .cs-say .cs-line { animation: none !important; transition: none !important; }
 }
+
+/* ===== J-31: holographic booster wrapper + reverse-holo card ===== */
+.pk-pack { perspective: 700px; }
+.pk-foil {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, .28), transparent 35%, transparent 65%, rgba(255, 255, 255, .22)),
+    radial-gradient(120% 80% at 50% 110%, #ff4fa3 0%, transparent 55%),
+    linear-gradient(135deg, #1d1250, #4b2fd1 30%, #6d4aff 50%, #2b1b6b 100%);
+  transform-style: preserve-3d; animation: pk-sway 3.2s ease-in-out infinite;
+}
+.pk-foil::before {                      /* rainbow foil that shifts as the pack "tilts" */
+  content: ""; position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: .7; pointer-events: none;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .0) 0 7px, rgba(255, 255, 255, .16) 7px 8px),
+    linear-gradient(115deg, #ff4fa3, #ffb02e 18%, #fff36b 30%, #3fd6a6 45%, #4f8bff 60%, #b05cff 75%, #ff4fa3 100%);
+  background-size: 100% 100%, 260% 260%; animation: pk-foilshift 3.2s ease-in-out infinite;
+}
+.pk-foil b { position: relative; z-index: 2; font-size: 26px; background: linear-gradient(180deg, #fff, #ffe9a8); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45)); }
+.pk-foil small { position: relative; z-index: 2; }
+.pk-foil i { position: absolute; z-index: 2; width: 10px; height: 10px; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 1.5px, transparent 2px), linear-gradient(#fff, #fff) center / 1.5px 100% no-repeat, linear-gradient(90deg, #fff, #fff) center / 100% 1.5px no-repeat;
+  opacity: 0; animation: pk-glint 2.4s ease-in-out infinite; }
+.pk-foil i:nth-of-type(1) { left: 22%; top: 20%; }
+.pk-foil i:nth-of-type(2) { left: 74%; top: 38%; animation-delay: .8s; }
+.pk-foil i:nth-of-type(3) { left: 36%; top: 74%; animation-delay: 1.6s; }
+.pk-crimp { background: repeating-linear-gradient(90deg, #d9d4f2 0 4px, #ffffff 4px 6px, #b8b0e0 6px 10px); }
+@keyframes pk-sway { 0%, 100% { transform: rotateY(-9deg) rotateX(3deg); } 50% { transform: rotateY(9deg) rotateX(-3deg); } }
+@keyframes pk-foilshift { 0%, 100% { background-position: 0 0, 0% 30%; } 50% { background-position: 0 0, 100% 70%; } }
+@keyframes pk-glint { 0%, 70%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 80% { opacity: 1; transform: scale(1.4) rotate(45deg); } }
+
+/* reverse holo: a softer shimmer than the hit */
+.pk-rev .pk-face::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: color-dodge; opacity: .32;
+  background: linear-gradient(120deg, transparent 20%, #9fe3ff 35%, #ffb3f0 50%, #fff36b 62%, transparent 80%); background-size: 250% 250%;
+  animation: pk-holo 3s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-foil, .pk-foil::before, .pk-foil i, .pk-rev .pk-face::before { animation: none !important; }
+}
+
+/* J-31: while the hit is drawn to the centre, the revealed pile steps back */
+.pk-stage .pk-card { transition: transform .6s cubic-bezier(.2, .9, .3, 1.15), opacity .4s, filter .5s; }
+.pk-stage.pk-hitting .pk-card:not(.pk-chase) { filter: brightness(.55) saturate(.7) blur(1px); }

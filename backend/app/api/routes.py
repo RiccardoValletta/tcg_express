@@ -134,6 +134,46 @@ def cached_cards(limit: int = Query(2000, ge=1, le=5000)):
     return {"cards": cards, "total": len(newest), "source": "local_catalog"}
 
 
+_PACK_WARMED: set[str] = set()
+_PACK_ENERGY = ["sve-1", "sve-2", "sve-3", "sve-4", "sve-5", "sve-6", "sve-7", "sve-8"]
+
+
+@router.get("/cards/pack-pool", dependencies=[Depends(rate_limit("card_pack", 600, 3600))])
+def pack_pool(set_id: str = Query("sv3pt5", pattern=r"^[a-z0-9]{1,16}$")):
+    """Research animation (J-31, Jaime): the cards a booster of this set can hold, by slot (commons, uncommons,
+    rares = the hit slot, basic energy), cached art first. Decorative only. The first call per set warms the image cache in the
+    background, so later packs show instantly."""
+    import random
+    d = card_search._db()
+    if d is None:
+        return {"set_id": set_id, "common": [], "uncommon": [], "rare": [], "energy": []}
+    in_set = [c for c in d["cards"] if c["catalog_id"].rsplit("-", 1)[0] == set_id]
+    if not in_set:
+        set_id = "sv3pt5"
+        in_set = [c for c in d["cards"] if c["catalog_id"].rsplit("-", 1)[0] == set_id]
+
+    def slot(cards: list[dict], n: int) -> list[dict]:
+        cards = cards[:]
+        random.shuffle(cards)
+        cards.sort(key=lambda c: card_images.cached_path(c["catalog_id"]) is None)  # cached first (stable)
+        return [{"catalog_id": c["catalog_id"], "name": c["name"], "rarity": c.get("rarity"),
+                 "image": f"/v1/cards/{c['catalog_id']}/image", "cached": card_images.cached_path(c["catalog_id"]) is not None}
+                for c in cards[:n]]
+    energy = [c for c in (card_search.get(i) for i in _PACK_ENERGY) if c]
+    out = {"set_id": set_id, "common": slot([c for c in in_set if c.get("rarity") == "Common"], 24),
+           "uncommon": slot([c for c in in_set if c.get("rarity") == "Uncommon"], 18),
+           "rare": slot([c for c in in_set if c.get("rarity") not in (None, "Common", "Uncommon")], 16),  # the hit slot
+           "energy": slot(energy, 8)}
+    if set_id not in _PACK_WARMED:  # one background warm-up per set and process
+        _PACK_WARMED.add(set_id)
+        ids = [c["catalog_id"] for k in ("common", "uncommon", "rare", "energy") for c in out[k] if not c["cached"]]
+        if ids:
+            import threading
+            threading.Thread(target=card_images.prefetch, args=(ids,), kwargs={"workers": 8}, daemon=True,
+                             name=f"pack-warm-{set_id}").start()
+    return out
+
+
 @router.get("/cards/demo-catalog")
 def demo_catalog(_u: User = Depends(current_user)):
     """The local demo card set (every card that has replay offers). Only in fixture mode; the UI filters it locally,

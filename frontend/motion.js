@@ -86,102 +86,163 @@
   let flavorTimer = null;
   // ---------- pack opening (J-26) ----------
   // Built from the deck the user is researching (flow.js keeps it in localStorage "cs_flow").
-  // Two cases, same show: a multi-card deck puts a few deck cards + cached real filler cards in each pack and the rarest deck card
-  // is the holo chase; a single card is itself the chase. Decorative only: the factual step counts sit below it.
+  // Each loop opens a different, realistic booster (see packContents); the user's deck cards show up in it.
+  // Decorative only: the factual step counts sit below it.
   const RARITY_RANK = [[/special illustration|hyper|secret|gold/i, 6], [/illustration/i, 5], [/ultra|full art/i, 4],
     [/double rare|\bex\b|\bv(max|star)?\b/i, 3], [/holo|rare/i, 2]];
   const rank = (c) => { for (const [re, n] of RARITY_RANK) if (re.test(`${c.rarity || ""} ${c.name || ""}`)) return n; return 1; };
-  // Filler cards: real cards whose art is already in our image cache (landing page's chase list), so they load
-  // instantly. Fetched once; until it arrives (or if it fails) the deck's own cards fill the pack.
-  let fillerPool = null, fillersReady = null;
-  function loadFillers() {
-    if (fillersReady) return fillersReady;
-    fillerPool = [];
-    fillersReady = fetch("/v1/cards/chase?limit=40").then((r) => (r.ok ? r.json() : { cards: [] })).then((d) => {
-      fillerPool = (d.cards || []).filter((c) => c.cached && c.catalog_id).map((c) => ({ id: c.catalog_id,
-        img: `/v1/cards/${encodeURIComponent(c.catalog_id)}/image`, fallback: "", name: c.name, rarity: c.rarity, filler: true }));
-      fillerPool.slice(0, 12).forEach((c) => { const i = new Image(); i.src = c.img; });
+  // Pack library (J-31): every loop assembles a NEW booster at runtime from per-set pools (GET /v1/cards/pack-pool:
+  // energy, commons, uncommons, rares = the hit slot). The user's deck cards are priority guests: each pack features
+  // 1–2 of them, rotated so every deck card turns up over time, each in the slot of its rarity (an ex or better can be
+  // the hit). Only cards whose image has already loaded are used, and no card repeats within a pack, so a pack never
+  // shows blanks or the same card twice. Slots: 1 energy, 4 commons, 3 uncommons, 1 reverse holo, 1 hit.
+  const PACK_SETS = ["sv3pt5", "sv3", "sv8pt5", "sv10", "sv8", "sv5", "sv6", "sv4pt5", "sv7", "sv9", "me1", "sv6pt5"];
+  const asCard = (c) => ({ id: c.catalog_id, img: `/v1/cards/${encodeURIComponent(c.catalog_id)}/image`, fallback: "",
+    name: c.name, rarity: c.rarity });
+  const setOf = (id) => String(id || "").replace(/-[^-]*$/, "");
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  const loaded = new Set();                   // card ids whose art is in the browser cache
+  function preload(c) {
+    if (loaded.has(c.id)) return Promise.resolve(true);
+    return new Promise((res) => { const i = new Image(); i.onload = () => { loaded.add(c.id); res(true); }; i.onerror = () => res(false); i.src = c.img; });
+  }
+  const pools = {};                           // set id -> {ready: Promise, data: {common, uncommon, rare, energy} | null}
+  function loadPool(setId) {
+    if (setId in pools) return pools[setId].ready;
+    const entry = pools[setId] = { data: null, ready: null };
+    entry.ready = fetch(`/v1/cards/pack-pool?set_id=${encodeURIComponent(setId)}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d) return;
+      entry.data = { common: d.common.map(asCard), uncommon: d.uncommon.map(asCard), rare: (d.rare || []).map(asCard), energy: d.energy.map(asCard) };
+      const all = [...entry.data.energy, ...entry.data.common, ...entry.data.uncommon, ...entry.data.rare];
+      return Promise.race([Promise.all(all.map(preload)), new Promise((r) => setTimeout(r, 2500))]);
     }).catch(() => {});
-    return fillersReady;
+    return entry.ready;
+  }
+  let hits = [], hitsReady = null;            // cached chase list: hit fallback when a set has no loaded rare yet
+  function loadHits() {
+    if (hitsReady) return hitsReady;
+    hitsReady = fetch("/v1/cards/chase?limit=40").then((r) => (r.ok ? r.json() : { cards: [] }))
+      .then((d) => { hits = (d.cards || []).filter((c) => c.cached && c.catalog_id).map(asCard); hits.slice(0, 12).forEach(preload); }).catch(() => {});
+    return hitsReady;
   }
   function deckCards() {
     try {
-      return (JSON.parse(localStorage.getItem("cs_flow") || "{}").items || []).map((it) => it.card || {}).filter((c) => c.catalog_id)
+      const seen = new Set();
+      return (JSON.parse(localStorage.getItem("cs_flow") || "{}").items || []).map((it) => it.card || {}).filter((c) => c.catalog_id && !seen.has(c.catalog_id) && seen.add(c.catalog_id))
         .map((c) => ({ id: c.catalog_id, img: `/v1/cards/${encodeURIComponent(c.catalog_id)}/image`,
           fallback: /^https?:\/\//.test(c.image_url || "") ? c.image_url : "", name: c.name, rarity: c.rarity }));
     } catch { return []; }
   }
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
-  function packContents(deck) {
-    const pool = fillerPool || [];
-    if (!deck.length) {                       // nothing to research yet: a pack of cached real cards
-      const cards = shuffle(pool).slice(0, 6);
-      return cards.length ? { cards: cards.slice(1), chase: cards[0] } : { cards: [], chase: null };
+  const lastShown = new Map();               // card id -> pack number it last appeared in (least recent first)
+  let packNo = 0;
+  let deckQueue = [];                          // rotation: every deck card gets featured before any repeats
+  function featured(deck) {
+    if (!deck.length || (deck.length === 1 && Math.random() < 1 / 3)) return [];  // a lone card: 2 packs in 3
+    const want = Math.min(deck.length, deck.length > 2 && Math.random() < 0.5 ? 2 : 1), out = [];
+    for (let guard = 0; out.length < want && guard < deck.length * 3; guard++) {
+      if (!deckQueue.length) deckQueue = shuffle(deck.map((c) => c.id));
+      const c = deck.find((d) => d.id === deckQueue.shift());
+      if (c && !out.includes(c)) out.push(c);
     }
-    const top = Math.max(...deck.map(rank));
-    const chase = pick(deck.filter((c) => rank(c) === top));
-    const others = shuffle(deck.filter((c) => c !== chase)).slice(0, 4);
-    const fill = shuffle(pool.filter((c) => !deck.some((d) => d.id === c.id))).slice(0, 5 - others.length);
-    const cards = [...others, ...fill];
-    const spare = shuffle(deck.filter((c) => c !== chase && !cards.includes(c)));
-    while (cards.length < 5) cards.push(spare.pop() || pick(deck));  // no filler list: deck cards, repeats last
-    return { cards: shuffle(cards), chase };
+    return out;
+  }
+  const slotOf = (c) => { const r = (c.rarity || "").toLowerCase(); return r === "uncommon" ? "uncommon" : rank(c) >= 3 ? "hit" : rank(c) >= 2 ? "rev" : "common"; };
+  function packContents(deck) {
+    const guests = featured(deck);
+    deck.forEach((c) => { loadPool(setOf(c.id)); preload(c); });     // pools for the deck's sets…
+    const ready = Object.entries(pools).filter(([, p]) => p.data).map(([id]) => id);
+    const wanted = guests.length && Math.random() < 0.75 ? setOf(guests[0].id) : pick(ready.length ? ready : PACK_SETS);
+    const setId = pools[wanted] && pools[wanted].data ? wanted : (ready.length ? pick(ready) : wanted);
+    loadPool(pick(PACK_SETS));                                        // …and one more library set for the next packs
+    const pool = (pools[setId] && pools[setId].data) || { common: [], uncommon: [], rare: [], energy: [] };
+    const used = new Set(deck.map((c) => c.id));                      // deck cards only appear as guests
+    const take = (list, n) => {                                       // n distinct, loaded, least recently shown
+      const out = [];
+      for (const c of shuffle(list).sort((x, y) => (lastShown.get(x.id) ?? -1) - (lastShown.get(y.id) ?? -1))) { if (out.length >= n) break; if (!used.has(c.id) && loaded.has(c.id)) { used.add(c.id); out.push(c); } }
+      return out;
+    };
+    const g = { common: [], uncommon: [], rev: [], hit: [] };
+    guests.forEach((c) => g[slotOf(c)].push(c));
+    let chase = g.hit.shift() || take(pool.rare, 1)[0] || take(hits, 1)[0];
+    g.rev.push(...g.hit);                                             // a second ex in the pack goes to the reverse slot
+    if (!chase) chase = g.rev.shift() || g.uncommon.shift() || g.common.shift();
+    if (!chase) return { cards: [], chase: null };
+    const commons = [...g.common.slice(0, 4)]; commons.push(...take(pool.common, 4 - commons.length));
+    const uncommons = [...g.uncommon.slice(0, 3)]; uncommons.push(...take(pool.uncommon, 3 - uncommons.length));
+    const rev = g.rev[0] || g.common[4] || g.uncommon[3] || take([...pool.uncommon, ...pool.common], 1)[0];
+    const cards = [...take(pool.energy, 1), ...shuffle(commons), ...shuffle(uncommons)];
+    if (rev) cards.push({ ...rev, rev: true });
+    packNo += 1;
+    [...cards, chase].forEach((c) => lastShown.set(c.id, packNo));
+    return { cards, chase: { ...chase, hit: true } };
   }
   const faceHtml = (c) => `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
-  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}"><div class="pk-inner"><div class="pk-back"><span>CS</span></div>
+  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}${c.rev ? " pk-rev" : ""}"><div class="pk-inner"><div class="pk-back"><span>CS</span></div>
     <div class="pk-face">${faceHtml(c)}</div></div></div>`;
 
   let scan = null, timers = [];
   const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  // The opening follows how collectors open a pack for suspense: the cards come out face down, the last 2–4 cards
+  // at the back are cut to the front (so the hits end up last), the stack is turned face up, and each front card is
+  // peeled off (slid left, then pulled to a loose pile on the right, a bit further right each time, at a random
+  // angle). The last card, the hit, is then drawn to the centre and shown with the holo effect.
   function playPack(stage) {
     if (!scan) return;
     const deck = deckCards();
     const { cards, chase } = packContents(deck);
-    if (!chase) { later(800, () => playPack(stage)); return; }  // filler list still loading
+    if (!chase) { later(800, () => playPack(stage)); return; }  // pools still loading
+    const order = [...cards, { ...chase, chase: true }];          // reveal order: energy, commons, uncommons, reverse, hit
+    const n = order.length, k = Math.min(n - 2, 2 + Math.floor(Math.random() * 3));  // cards cut from back to front
+    const inPack = [...order.slice(k), ...order.slice(0, k)];     // as they sit in the pack: the cut block at the back
     stage.innerHTML = `<div class="pk-burst"></div>
-      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><b>CardScout</b><small>BOOSTER · DECK SCOUT</small></div><div class="pk-crimp"></div></div>
-      ${cards.map((c) => cardHtml(c)).join("")}${cardHtml(chase, "pk-chase")}`;
-    const pack = stage.querySelector(".pk-pack"), els = [...stage.querySelectorAll(".pk-card")];
-    const n = els.length - 1, spread = Math.min(92, (stage.clientWidth - 170) / Math.max(n - 1, 1));
-    els.forEach((el, i) => { el.style.setProperty("--x", `${(i - n / 2) * 2}px`); el.style.setProperty("--y", "70px"); el.style.zIndex = 10 + i; });
+      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><i></i><i></i><i></i><b>CardScout</b><small>BOOSTER · DECK SCOUT</small></div><div class="pk-crimp"></div></div>
+      ${inPack.map((c) => cardHtml(c, c.chase ? "pk-chase" : "").replace('class="pk-card', `data-i="${order.indexOf(c)}" class="pk-card`)).join("")}`;
+    const pack = stage.querySelector(".pk-pack");
+    const els = [];                                               // els[i] = card revealed i-th
+    stage.querySelectorAll(".pk-card").forEach((el) => { els[+el.dataset.i] = el; });
+    const w = stage.clientWidth, half = Math.min(w, 640) / 2;
+    const stackX = -Math.min(150, half - 90), pileX = Math.min(20, half - 200), pileStep = Math.max(6, Math.min(18, (half - 70 - pileX) / Math.max(n - 2, 1)));
+    const set = (el, x, y, r = 0, sc = 1) => { el.style.setProperty("--x", `${x}px`); el.style.setProperty("--y", `${y}px`); el.style.setProperty("--r", `${r}deg`); el.style.setProperty("--s", sc); };
+    const depth = (i) => (i < k ? n - k + i : i - k);             // position in the pack, 0 = front
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    els.forEach((el, i) => { el.style.zIndex = 50 - depth(i); set(el, depth(i) * 0.6, 70); });
     requestAnimationFrame(() => pack.classList.add("in"));
     later(800, () => pack.classList.add("wiggle"));
     later(1500, () => pack.classList.add("torn"));
-    later(2000, () => {                       // cards are pulled out on top; the pack slides away behind them
+    later(2000, () => {                                           // pulled out face down; the pack slides away behind
       pack.style.zIndex = 1;
       pack.classList.add("drop");
-      els.forEach((el, i) => { el.classList.add("out"); el.style.setProperty("--y", `${-6 - i * 2}px`); });
+      els.forEach((el, i) => { el.classList.add("out"); set(el, depth(i) * 0.6, -6 - depth(i) * 1.2); });
     });
     later(2600, () => pack.remove());
-    let t = 2900;
-    els.slice(0, n).forEach((el, i) => {      // reveal each card, then fan it out
-      later(t, () => el.classList.add("flip"));
-      later(t + 520, () => {
-        el.style.setProperty("--x", `${(i - (n - 1) / 2) * spread}px`);
-        el.style.setProperty("--y", `${Math.abs(i - (n - 1) / 2) * 10 + 18}px`);
-        el.style.setProperty("--r", `${(i - (n - 1) / 2) * 6}deg`);
-        el.style.setProperty("--s", ".78");
-      });
-      t += 760;
+    later(2800, () => els.forEach((el, i) => set(el, stackX + depth(i) * 0.6, -depth(i) * 1.2)));  // stack to the left
+    const cut = els.slice(0, k);                                  // the back block
+    later(3500, () => cut.forEach((el, j) => set(el, stackX - 95 - j * 2, 46 + j * 2, -12)));       // slide it out the bottom
+    later(4050, () => cut.forEach((el, i) => { el.style.zIndex = 60 - i; set(el, stackX - 40, -40 - i * 1.2, -4); }));  // over the top
+    later(4450, () => els.forEach((el, i) => set(el, stackX + i * 0.6, -i * 1.2)));                 // squared up: front = first reveal
+    later(5000, () => els.forEach((el) => el.classList.add("flip")));                               // turn the stack face up
+    let t = 5750;
+    els.slice(0, n - 1).forEach((el, i) => {                      // peel the front card: left, then onto the pile
+      later(t, () => { el.style.zIndex = 100 + i; set(el, stackX - 70, -22, -10); });
+      later(t + 230, () => set(el, pileX + i * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
+      t += 600;
     });
-    const ch = els[n];
-    later(t + 150, () => { ch.style.zIndex = 40; ch.style.setProperty("--s", "1.12"); ch.style.setProperty("--y", "-10px"); });
-    later(t + 650, () => { ch.classList.add("flip", "shine"); stage.querySelector(".pk-burst").classList.add("go"); });
-    later(t + 3300, () => els.forEach((el, i) => {   // off they go, next pack
+    const hit = els[n - 1];
+    later(t + 350, () => { stage.classList.add("pk-hitting"); hit.style.zIndex = 300; set(hit, 0, -8, 0, 1.12); });
+    later(t + 850, () => { hit.classList.add("shine"); stage.querySelector(".pk-burst").classList.add("go"); });
+    later(t + 3600, () => { stage.classList.remove("pk-hitting"); els.forEach((el, i) => {   // off they go, next pack
       el.classList.add("gone");
-      el.style.setProperty("--x", `${(i % 2 ? 1 : -1) * (420 + Math.random() * 200)}px`);
-      el.style.setProperty("--y", `${-160 + Math.random() * 280}px`);
-      el.style.setProperty("--r", `${(Math.random() - .5) * 140}deg`);
-    }));
-    later(t + 4100, () => playPack(stage));
+      set(el, (i % 2 ? 1 : -1) * rnd(420, 620), rnd(-160, 120), rnd(-70, 70));
+    }); });
+    later(t + 4400, () => playPack(stage));
   }
   function staticPack(stage) {               // reduced motion: the result of a pack, no movement
     const { cards, chase } = packContents(deckCards());
     if (!chase) { later(800, () => staticPack(stage)); return; }
     stage.innerHTML = cards.map((c) => cardHtml(c, "out flip")).join("") + cardHtml(chase, "pk-chase out flip shine");
     const els = [...stage.querySelectorAll(".pk-card")], n = els.length - 1;
-    els.slice(0, n).forEach((el, i) => { el.style.setProperty("--x", `${(i - (n - 1) / 2) * 70}px`); el.style.setProperty("--y", "18px");
+    els.slice(0, n).forEach((el, i) => { el.style.setProperty("--x", `${(i - (n - 1) / 2) * Math.min(56, (stage.clientWidth - 240) / Math.max(n - 1, 1))}px`); el.style.setProperty("--y", "18px");
       el.style.setProperty("--r", `${(i - (n - 1) / 2) * 6}deg`); el.style.setProperty("--s", ".72"); el.style.zIndex = 10 + i; });
     els[n].style.zIndex = 40; els[n].style.setProperty("--s", "1.05");
   }
@@ -194,8 +255,11 @@
       <span class="cs-facts"><span class="cs-count">0</span> research steps · <span class="cs-keen">0</span> via Keenable</span></div>`;
     progress.prepend(scan);
     const stage = scan.querySelector(".pk-stage");
-    const me = scan;  // wait briefly for the cached filler cards so the first pack is complete too
-    Promise.race([loadFillers(), new Promise((r) => setTimeout(r, 1500))])
+    const me = scan;  // wait briefly for the first pools so the first pack is complete too
+    const d0 = deckCards();
+    loadHits();
+    const first = Promise.all([...new Set([...d0.map((c) => setOf(c.id)), ...(d0.length ? [] : PACK_SETS.slice(0, 2))])].map(loadPool));
+    Promise.race([first, new Promise((r) => setTimeout(r, 1500))])
       .then(() => { if (scan === me) (calm ? staticPack : playPack)(stage); });
     const line = scan.querySelector(".cs-line");
     flavorTimer = setInterval(() => {
