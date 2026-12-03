@@ -117,7 +117,7 @@ def landed_unit_cost(o: dict, shipping_estimate_minor: int | None = None) -> int
 
 
 # ---------------------------------------------------------------- C2 research numbers (B-06, B-07)
-# Inputs are C2 `Listing` dicts (contracts.Listing) for ONE card. Rules: contracts/README.md → C2 (D-14).
+# Inputs are C2 `Listing` dicts (contracts.Listing) for ONE card. Rules: contracts/README.md → C2 (D-15).
 MIN_MATCH = 0.6
 OUTLIER_LOW, OUTLIER_HIGH = 0.3, 3.0  # × catalog reference price: outside = suspected wrong item
 
