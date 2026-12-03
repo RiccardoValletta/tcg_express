@@ -84,3 +84,16 @@ The demo must include real Keenable and CREEM (test mode) calls. Never present f
 @docs/team/bassel.md
 @docs/team/jaime.md
 @docs/team/riccardo.md
+
+Keep judging evidence currentUpdate JUDGING_LOG.md in the same change whenever you add or
+modify a relevant integration, make a decision that affects a
+judging criterion, or deploy a build that changes the judge demo.
+
+Append what changed, why, which criteria it supports, where it
+lives in the app and repo, and what you verified. For deployments,
+record the environment, URL, and revision when available.
+
+When CREEM or Keenable changes, refresh its row with the user-facing
+flow, implementation location, user benefit, and a reproducible demo
+step. Label simulated or unverified behavior and keep credentials
+out of the log.
