@@ -1,0 +1,40 @@
+# Jaime
+> Only Jaime (or their agent) edits this file. Update it with every commit.
+
+- **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
+- **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/optimizer/`
+- **Last updated:** 09:20
+
+## Context: what my part does
+- **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
+- **Who calls me / who uses my output:** API routes (Riccardo) and the runner (Bassel). The UI shows wallet, basket and savings.
+- **Fixtures:** `USE_MOCKS=true` → `/v1/billing/mock-pay/{id}` simulates a paid checkout through the same grant path.
+
+## Plan per function
+1. `creem.create_checkout`: `POST test-api.creem.io/v1/checkouts` with `request_id` = our checkout session. Refuses non-test keys.
+2. `creem.verify_signature`: HMAC-SHA256 hex of the raw body vs `creem-signature`.
+3. `credits.*`: append-only ledger; reserve/consume/settle with user-row lock; idempotency keys.
+4. `basket.solve`: CP-SAT, per-item vs per-order shipping, stock, budget, max sellers, labeled partial solution.
+5. `ranking.rank_offers`: hard constraints, then weighted score; reliability/risk/completeness kept separate.
+
+## Definition of done
+- Real CREEM test payment (card 4111…) → webhook verified → +50 credits exactly once (replaying the same event or a manual resend gives no double grant). `pytest tests/test_optimizer.py tests/test_credits.py` green.
+
+## Milestones
+- 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
+
+## Now
+- `python3 scripts/sponsor_check.py creem --create-sandbox --create-product` (in your own terminal), then register the webhook (`creem listen --forward-to http://localhost:8000/v1/webhooks/creem` or `POST /v1/webhooks`) and put the secret in `.env`.
+## Done
+- v0 written by the lead agent; webhook/ledger/optimizer tests written.
+## Log
+<!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 09:20 — v0 scaffold by lead agent (files: integrations/creem.py, services/credits.py, optimizer/*)
+## Next
+- Make one real test payment, read the server log for the exact webhook payload, and adjust `process_creem_event` if the shape differs from the docs sample.
+- Measure cost per action from `report.metrics` → validate pricing (ADR-006).
+- P1: reconciliation (`GET` checkout) + CREEM Customer Credits mirror.
+## Blocked
+- (none)
+## Requests to others
+- (none)

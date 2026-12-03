@@ -1,0 +1,22 @@
+CLAUDE.local.md
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+build/
+cache/
+*.db
+*.sqlite
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# local copies of the source docs (canonical copies live in docs/)
+/CardScout_Project_Spec.md
+/KICKOFF_PLAYBOOK.md/

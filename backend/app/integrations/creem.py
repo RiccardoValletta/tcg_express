@@ -1,0 +1,66 @@
+"""CREEM adapter (owner: Jaime). Test mode only.
+
+Verified 2026-12-03 against docs.creem.io (docs/sponsors.md):
+- Sandbox without account: POST https://test-api.creem.io/v1/sandboxes -> {apiKey, storeId, claimToken, expiresAt}.
+- Auth header x-api-key. Base https://test-api.creem.io (test) / https://api.creem.io (live, refused here).
+- POST /v1/checkouts {product_id, request_id, units, success_url, metadata} -> CheckoutEntity {id, checkout_url, status, ...}
+- Webhook: header `creem-signature` = hex HMAC-SHA256(raw body, webhook secret). Retries keep event `id`;
+  manual resends get a new `id` -> grant idempotency must key on the checkout/order, not only the event id.
+- Redirect query params (checkout_id, order_id, signature...) are NOT proof of payment for us (spec §9).
+- Native Customer Credits (/v1/customer-credits/accounts, credit/debit with idempotency_key) exist, but no
+  reserve/hold primitive -> internal ledger is authoritative (docs/decisions.md ADR-004).
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+from typing import Any
+
+import httpx
+
+from ..config import USER_AGENT, settings
+
+
+class CreemConfigError(RuntimeError):
+    pass
+
+
+def _client() -> httpx.Client:
+    if not settings.creem_api_key:
+        raise CreemConfigError("CREEM_API_KEY is not set (run scripts/sponsor_check.py creem --create-sandbox)")
+    if not settings.creem_allow_live and not settings.creem_api_key.startswith("creem_test_"):
+        raise CreemConfigError("refusing a non-test CREEM key: test mode only")
+    return httpx.Client(
+        base_url=settings.creem_base_url,
+        headers={"x-api-key": settings.creem_api_key, "User-Agent": USER_AGENT},
+        timeout=settings.http_timeout_s,
+    )
+
+
+def create_checkout(product_id: str, request_id: str, success_url: str, metadata: dict[str, Any]) -> dict:
+    """Returns {provider_checkout_id, checkout_url}."""
+    with _client() as c:
+        r = c.post("/v1/checkouts", json={
+            "product_id": product_id,
+            "request_id": request_id,
+            "units": 1,
+            "success_url": success_url,
+            "metadata": metadata,
+        })
+        if r.status_code >= 400:
+            raise RuntimeError(f"creem checkout {r.status_code}: {r.text[:300]}")
+        body = r.json()
+        return {"provider_checkout_id": body.get("id"), "checkout_url": body.get("checkout_url")}
+
+
+def get_checkout(provider_checkout_id: str) -> dict:
+    """For reconciliation: GET /v1/checkouts?checkout_id=... (verify param name in API ref before relying on it)."""
+    raise NotImplementedError("reconciliation: confirm GET checkout contract in docs first")
+
+
+def verify_signature(raw_body: bytes, signature_header: str | None, secret: str | None = None) -> bool:
+    secret = secret if secret is not None else settings.creem_webhook_secret
+    if not secret or not signature_header:
+        return False
+    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature_header.strip())

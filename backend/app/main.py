@@ -1,0 +1,43 @@
+"""FastAPI app. Run: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000`. Owner: Riccardo."""
+from __future__ import annotations
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from .api.routes import router
+from .config import settings
+from .db import init_db
+
+app = FastAPI(title="CardScout API", version="0.1.0",
+              description="Buyer-side purchasing intelligence for trading cards. Contract: docs/contracts.md")
+app.add_middleware(CORSMiddleware, allow_origins=settings.frontend_origins, allow_credentials=False,
+                   allow_methods=["*"], allow_headers=["*"])
+app.include_router(router)
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    init_db()
+
+
+@app.exception_handler(HTTPException)
+async def _http_error(_req: Request, exc: HTTPException):
+    body = exc.detail if isinstance(exc.detail, dict) else {"error": "http_error", "message": str(exc.detail)}
+    return JSONResponse(status_code=exc.status_code, content=body)
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_req: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"error": "validation_error", "message": "invalid request",
+                                                  "details": {"errors": exc.errors()}})
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "use_mocks": settings.use_mocks,
+            "keenable": "key" if settings.keenable_api_key else "keyless",
+            "creem": "configured" if settings.creem_api_key else "missing",
+            "creem_mode": "live" if settings.creem_allow_live else "test",
+            "llm_model": settings.anthropic_model}

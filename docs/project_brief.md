@@ -1,0 +1,72 @@
+# Project brief: CardScout
+> **Owner:** Riccardo. Only the owner edits this file; others raise a Request in their own brief. Last updated: 09:20 (Dec 3)
+
+## Challenge
+- **Assignment:** `docs/spec.md` (CardScout implementation spec). **Required sponsor APIs:** Keenable (owner: Bassel), CREEM (owner: Jaime).
+- **Tooling asked for by the spec:** Lovable (frontend), Kiro (backend specs/tests; see `.kiro/`), one GitHub repo, Python/FastAPI, OR-Tools CP-SAT, Supabase/Postgres.
+
+## Problem and solution
+- **Problem:** TCG players overpay assembling decks (cheapest card ≠ cheapest basket once shipping is counted across sellers); collectors buy blind, without evidence on seller, condition or fair price.
+- **Our solution:** a buyer-side research agent that pays for its own market research with credits (CREEM), gathers live listing evidence (Keenable), then turns it into a ranked report or an optimal seller-grouped basket (CP-SAT) with links, caveats and measured savings.
+- **Why it's interesting:** an economically bounded agent: the budget decides how much research happens, every action is metered, and the decision is deterministic and auditable.
+
+## The demo path (build this first)
+- **Sample input A (single card):** search `Charizard ex 199/165` → pick `sv3pt5-199` → budget 12 credits.
+- **Expected output A:**
+  1. Catalog identity with image and reference prices (free preliminary).
+  2. Live progress: `search_listings` (eBay), `search_listings` (shops), `extract_listing` ×N, `investigate_seller`. Each step shows a reason code and its credits.
+  3. Ranked offers with landed price, seller reliability, risk flags, evidence links and freshness. Offers with unknown shipping are listed as excluded, not as free.
+  4. Credits: reserved 12, used ≤12, the rest released.
+- **Sample input B (deck):** `4 Charmander (MEW) 4` / `3 Charmeleon (MEW) 5` / `2 Charizard ex (MEW) 6`, budget 40.
+- **Expected output B:** a seller-grouped basket, its total vs the "cheapest listed price per card" baseline, savings, unfulfilled cards (if any), and the solver status.
+- **Steps the judge sees:** 1. buy credits (CREEM test checkout, card 4111…) → balance updates only after the verified webhook. 2. run A live. 3. run B. 4. show budget 3 vs 12 → different action counts and stop reasons.
+
+## Scope
+- **Must have (by ≈12:00 e2e-green):** live Keenable on 2 source families (eBay indexed + independent shops), single-card report, deck optimization, CREEM test checkout + webhook ledger, progress UI, fixture replay.
+- **Should have (by 16:00):** Supabase auth, deploy, TCGdex catalog fallback, seller investigation polish, saved research list.
+- **Won't do:** automated purchases, escrow, subscriptions/monitoring (P2), photo ID, multi-agent, other TCGs.
+
+## Roles and ownership
+| Person | Role | Owns | Brief |
+|---|---|---|---|
+| Bassel | A1: research agent + Keenable + catalog + LLM extraction | `backend/app/agent/`, `backend/app/integrations/{keenable,catalog,llm}.py`, `backend/app/services/normalize.py` | `docs/team/bassel.md` |
+| Jaime | A2: CREEM + credit ledger + optimizer/ranking | `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/optimizer/` | `docs/team/jaime.md` |
+| Riccardo | Lead: API, Lovable frontend, infra, fixtures, scripts, docs, pitch | `backend/app/{api,models}/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/`, `.kiro/`, `README.md` | `docs/team/riccardo.md` |
+`docs/contracts.md` owner: Riccardo. Append-only shared files: `backend/requirements.txt`, `.env.example`, README Credits. Tests: each owner keeps `backend/tests/` green for their module.
+
+## Architecture
+See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `search_listings`, `extract_listing` (fetch), `investigate_seller` and `find_comparables`. Claude is used only for structured extraction. CREEM is called on checkout and calls us back through the webhook.
+
+## Judging fit
+| Criterion | How we score |
+|---|---|
+| Technical execution | Bounded agent + CP-SAT optimum checked against brute force + exactly-once ledger, with tests |
+| Sponsor integration | Keenable search+fetch live in every run; CREEM checkout + signed webhook drive the credits |
+| Business logic/pricing | Credit packs, per-action metering, reserve/settle, no charge for failed work |
+| Creativity | The budget decides how deep the research goes; savings measured against a fair baseline |
+| Demo | Live run + labeled replay fixture fallback |
+
+## Schedule
+| Time | Milestone |
+|---|---|
+| 09:40 scaffolding pushed · 10:00 sponsors verified · 11:00 first-draft pipeline · ≈12:00 e2e-green → branch mode · 16:00 freeze, video · 17:30 submit · 18:00 deadline |
+
+## Open questions
+- **pokemontcg.io is flaky** (500/502 on 2 of 3 calls at 09:10). (owner: Bassel, next: add TCGdex fallback `api.tcgdex.net/v2/en/cards/{id}` with an id map (`sv3pt5-199` ↔ `sv03.5-199`) + cache `get_card`, fallback: fixtures for demo cards)
+- **Keenable live fetch is blocked by eBay/Cardmarket** (`target_blocked`); stored copies work but may be stale. (owner: Bassel, next: show `acquired_at` freshness prominently, prefer shop pages with live fetch `max_age_hours: 0`, fallback: label "indexed copy")
+- **TCGplayer listings render client-side**; Keenable only sees market price. Treated as reference only. (owner: Bassel)
+- **Lovable ↔ monorepo sync**: Lovable syncs its own GitHub repo; unclear if it can target `frontend/` of this repo. (owner: Riccardo, next: check Lovable GitHub settings; fallback: separate Lovable repo, linked from README, or git subtree)
+- **Public URL for CREEM webhook + Lovable preview** (https preview can't call http://localhost). (owner: Riccardo/Jaime, next: `creem listen --forward-to` CLI for local webhook, deploy backend to Render/Railway/Fly free tier; fallback: ngrok)
+- **CREEM native Customer Credits** exist (credit/debit with idempotency, no reserve). (owner: Jaime, next: P1 mirror grants/settled consumption to a CREEM credits account; fallback: internal ledger only, as labeled)
+- **Official rubric + pitch timing** not yet confirmed. (owner: Riccardo)
+- **Unit economics:** measure Keenable/LLM cost per action during runs before fixing credit prices. (owner: Jaime)
+
+## Status
+- **Done:** scaffolding, sponsor docs verified, backend v0 (all modules), tests written, fixtures. **In progress:** human runs pytest + live checks. **Cut:** —
+
+## Decisions log (newest first)
+- 09:15: TCG = Pokémon; catalog = pokemontcg.io (keyless, exact IDs) (spec default; verified live).
+- 09:15: Sources = eBay via Keenable stored copies + independent shops via Keenable search/fetch (Cardmarket/eBay live fetch blocked; TCGplayer listings JS-only).
+- 09:15: Internal ledger authoritative, CREEM checkout + verified webhook grants (ADR-004).
+- 09:15: Single currency per solve (USD default) (ADR-007).
+- 09:15: Ownership follows the spec's 3-way split (frontend / research agent+Keenable / backend+CREEM+optimizer).

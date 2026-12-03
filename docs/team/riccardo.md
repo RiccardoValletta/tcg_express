@@ -1,0 +1,38 @@
+# Riccardo
+> Only Riccardo (or their agent) edits this file. Update it with every commit.
+
+- **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
+- **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
+- **Last updated:** 09:20
+
+## Context: what my part does
+- **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
+- **Who calls me / who uses my output:** everyone builds against `contracts.md`; judges see the UI.
+- **Fixtures:** `USE_MOCKS=true` runs the full flow offline, including mock checkout.
+
+## Plan per function
+1. Lovable app (see `frontend/README.md` for the prompt): Search → Card research → Deck import → Progress → Report/Basket → Wallet.
+2. Deploy backend (Render/Railway/Fly free tier or AWS only if cheaper) with Postgres (Supabase) + `PUBLIC_BASE_URL`.
+3. Supabase auth wiring (`SUPABASE_JWT_SECRET`).
+4. Demo script + replay fixture + pitch.
+
+## Definition of done
+- Fresh clone → README commands → demo inputs A and B work in the browser with live Keenable + CREEM test mode, no mock badge on must-have steps.
+
+## Milestones
+- 09:40 push scaffolding · 11:00 Lovable screens on fixtures · 12:00 e2e-green · 15:00 deploy · 16:00 freeze + video
+
+## Now
+- Create the GitHub repo, push, add Bassel + Jaime. Run `pytest -q`.
+## Done
+- Scaffolding, sponsor verification, backend v0, tests, docs.
+## Log
+<!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 09:20 — scaffolding + backend v0 by lead agent (files: everything)
+## Next
+- Lovable: generate UI against `docs/contracts.md` + `frontend/fixtures/`.
+- Confirm official rubric and pitch timing.
+## Blocked
+- (none)
+## Requests to others
+- (none)

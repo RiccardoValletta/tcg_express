@@ -1,0 +1,54 @@
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+# Configure BEFORE importing the app: fixture mode, throwaway SQLite DB, no real secrets.
+_tmp = tempfile.mkdtemp(prefix="cardscout-test-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["USE_MOCKS"] = "true"
+os.environ["SUPABASE_JWT_SECRET"] = ""
+os.environ["CREEM_WEBHOOK_SECRET"] = "whsec_test_secret"
+os.environ["CREEM_API_KEY"] = ""
+os.environ["SIGNUP_BONUS_CREDITS"] = "0"
+os.environ["FREE_DAILY_SEARCHES"] = "1000"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest  # noqa: E402
+
+from app.db import init_db  # noqa: E402
+
+init_db()
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.agent import runner
+    from app.main import app
+
+    # run research synchronously so tests are deterministic
+    monkeypatch.setattr(runner, "submit", lambda job_id, sf=None: runner.run_job(job_id, sf))
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture()
+def grant_credits():
+    from app.db import session_scope
+    from app.models.orm import User
+    from app.services import credits
+    from sqlalchemy import select
+
+    def _grant(user: str, amount: int, key: str):
+        with session_scope() as s:
+            u = s.execute(select(User).where(User.auth_subject == f"dev:{user}")).scalar_one_or_none()
+            if u is None:
+                u = User(auth_subject=f"dev:{user}")
+                s.add(u)
+                s.flush()
+            credits.grant(s, u.id, amount, key=key)
+            return u.id
+
+    return _grant

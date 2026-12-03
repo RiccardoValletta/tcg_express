@@ -1,0 +1,132 @@
+# Contracts (the integration source of truth)
+> **Owner:** Riccardo. Only the owner edits this file. Want a change? Add a Request in your brief and tell the owner. Every part builds against this, using the fixtures until the real thing exists.
+
+**Conventions:** Python 3.11+. Module functions take and return plain JSON-serializable dicts/lists. `snake_case`, money in **integer minor units** + ISO currency, ISO 8601 UTC timestamps, `null` for unknown (never omit a key; **unknown shipping is never 0**). Functions **raise** on failure; unfinished ones raise `NotImplementedError`. The runner (`agent/runner.py`) owns fixture fallback and the `mocked` label.
+
+## Services and ports
+| Service | Owner | Run command | URL |
+|---|---|---|---|
+| API (+ bounded worker threads) | Riccardo | `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000` | `http://localhost:8000` (`/docs` = Swagger, `/openapi.json`) |
+| Frontend (Lovable) | Riccardo | Lovable preview / `cd frontend && npm run dev` | set `VITE_API_BASE_URL` |
+
+## Repository layout
+```
+backend/app/api/            Riccardo  HTTP routes, schemas, auth/rate limit
+backend/app/agent/          Bassel    policy.py (deterministic), tools.py, runner.py (bounded loop)
+backend/app/integrations/   Bassel: keenable.py, catalog.py, llm.py · Jaime: creem.py
+backend/app/optimizer/      Jaime     basket.py (CP-SAT + baseline), ranking.py
+backend/app/services/       Jaime: credits.py · Bassel: normalize.py · Riccardo: deck_parser.py
+backend/app/models/         Riccardo  orm.py (spec §7 data model)
+backend/fixtures/           Riccardo  demo_fixtures.json (labeled replay + synthetic deck)
+backend/tests/              everyone  pytest; keep green
+frontend/ infra/ scripts/ docs/ .kiro/   Riccardo
+```
+
+## Module functions
+### `integrations/keenable.py` (Bassel)
+```python
+def search(query: str, max_results=10, snippet_max_length=400, mode="pro") -> list[SearchResult]
+def fetch(urls: list[str], max_age_hours: int | None = None) -> list[FetchResult]  # None = stored copy ok
+```
+### `integrations/catalog.py` (Bassel)
+```python
+def search_cards(name, set_hint=None, number=None, limit=10) -> list[CardCandidate]
+def get_card(catalog_id: str) -> CardCandidate
+def parse_free_text(q: str) -> {"name", "number", "set"}
+```
+### `integrations/llm.py` (Bassel)
+```python
+def extract_listing(page_text: str, url: str, card_hint: str) -> Extraction   # JSON-schema output, no tools
+def validate_extraction(ex: Extraction, page_text: str) -> list[str]          # e.g. "price_not_in_page"
+def to_minor(amount: str | None) -> int | None
+```
+### `agent/tools.py` (Bassel): the only actions the agent can take
+`resolve_card(catalog_id)`, `search_listings(card, variant: "ebay"|"shops") -> list[Candidate]`, `extract_listing(card, candidate) -> Offer`, `investigate_seller(offer) -> SellerInvestigation`, `find_comparables(card) -> list[Comparable]`. `optimize_basket`/`finish_report` are deterministic steps in the runner.
+### `agent/policy.py` (Bassel)
+```python
+def next_action(cards: dict[str, CardState], mode: "card"|"deck") -> Action | Stop
+# Action(name, card_id, args, reason_code); Stop(reason). Costs: config.ACTION_COSTS.
+```
+### `integrations/creem.py` (Jaime)
+```python
+def create_checkout(product_id, request_id, success_url, metadata) -> {"provider_checkout_id", "checkout_url"}
+def verify_signature(raw_body: bytes, signature_header: str | None) -> bool
+```
+### `services/credits.py` (Jaime)
+```python
+balance(s, user_id) -> {"available", "reserved", "spent"}
+grant(s, user_id, amount, key, payment_ref=None) -> (row, created: bool)
+reserve(s, user_id, job_id, amount)            # raises InsufficientCredits
+consume(s, user_id, job_id, amount, key)       # raises BudgetExceeded
+settle(s, user_id, job_id) -> released         # idempotent
+```
+### `optimizer/` (Jaime)
+```python
+basket.solve(demand: {card_id: qty}, offers: list[Offer], constraints) -> BasketResult
+basket.baseline_cheapest_per_card(demand, offers, constraints) -> Baseline
+ranking.rank_offers(offers, constraints) -> {"ranked", "excluded", "median_landed_minor", "comparables"}
+```
+
+## HTTP endpoints (all JSON; errors are `{error, message, details}`)
+Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; otherwise dev header `X-Demo-User: <name>`.
+- `GET /health` → `{ok, use_mocks, keenable, creem, creem_mode, llm_model}`
+- `GET /v1/cards/search?q=Charizard ex 199/165` → `{query, candidates: CardCandidate[], cached, mocked}` (free, rate limited)
+- `POST /v1/deck/parse {text}` → `{items: [{line_no, raw, quantity, name, set, number, candidates, ambiguous}], errors}`
+- `POST /v1/research {mode, items: [{catalog_id, quantity}], constraints, max_credits, idempotency_key}` → `202 {job_id, status, credits_reserved}` · `402 insufficient_credits {available, requested}`
+- `GET /v1/research/{id}?after_seq=0` → `{job_id, mode, status, stop_reason, error, credits: {budget, used, reserved_remaining}, events: JobEvent[], report: Report|null}` (404 if not owner)
+- `POST /v1/research/{id}/cancel` → `{job_id, status, cancel_requested}`
+- `GET /v1/credits` → `{available, reserved, spent, packs: [{pack, credits, price_minor, currency, available}]}`
+- `POST /v1/billing/checkout {pack}` → `{checkout_id, checkout_url, mocked}`. Redirect to `checkout_url`; on return, poll `/v1/credits`.
+- `GET /v1/billing/return`: redirect landing; **not** proof of payment.
+- `POST /v1/billing/mock-pay/{checkout_id}`: only when `USE_MOCKS=true`.
+- `POST /v1/webhooks/creem`: raw body, header `creem-signature` (hex HMAC-SHA256). → `{outcome: granted|duplicate|duplicate_checkout|ignored|rejected_*}`
+
+## Shared data types
+```ts
+type CardCandidate = { catalog_id: string; game: "pokemon"; name: string; set_name: string|null; set_code: string|null;
+  collector_number: string|null; printed_total: number|null; rarity: string|null; language: string|null;
+  release_date: string|null; image_url: string|null;
+  reference_prices: { source: "tcgplayer_aggregate"|"cardmarket_aggregate"; variant: string; currency: string;
+    market_minor: number; low_minor: number|null; updated_at: string|null; url: string|null }[] };
+type Candidate = { url: string; title: string|null; snippet: string|null; acquired_at: string|null; source: string; query_variant: string };
+type Offer = { offer_id: string; card_id: string; source: string; seller_key: string|null; seller_name: string|null;
+  url: string; external_id: string; price_minor: number|null; currency: string|null; shipping_minor: number|null;
+  shipping_scope: "per_item"|"per_order"|"unknown"; quantity: number|null; condition: string|null; grade: string|null;
+  language: string|null; observed_at: string; match_confidence: number; match_reasons: string[];
+  seller_reputation: {feedback_pct: number|null; feedback_count: number|null; source: string; url: string}|null;
+  caveats: string[]; evidence: Evidence[]; mocked?: boolean; seller_investigation?: object };
+type Evidence = { url: string; field: string; value: string|null; source_type: "keenable_fetch"|"fixture"|"catalog"; retrieved_at: string; confidence: number };
+type JobEvent = { seq: number; action: string; status: "started"|"done"|"error"|"skipped"; reason_code: string|null;
+  message: string; credits: number; mocked: boolean; ts: string };
+type Report = { mode: "card"|"deck"; stop_reason: string; cancelled: boolean; data_label: "live"|"mixed"|"fixture";
+  cards: Record<string, {card: CardCandidate; quantity: number; comparables: object[]; reference_prices: object[]}>;
+  offers: Offer[]; limitations: string[];
+  metrics: { actions: number; credits_used: number; credits_budget: number; live_steps: number; mocked_steps: number; llm_tokens: number; latency_s: number };
+  ranking?: { ranked: (Offer & {landed_minor: number; seller_reliability: {level: "strong"|"good"|"mixed"|"thin"|"unknown"; score: number|null; why: string};
+               listing_risk: string[]; evidence_completeness: number; score: number})[]; excluded: {offer_id, url, reason}[];
+               median_landed_minor: number|null; comparables: number };
+  basket?: { status: "optimal"|"feasible"|"infeasible"; partial: boolean; total_minor: number|null; currency: string;
+    basket: { seller_key: string; lines: {offer_id, card_id, url, quantity, unit_price_minor, item_shipping_minor, shipping_estimated, stock_assumed}[];
+              items_minor: number; order_shipping_minor: number; subtotal_minor: number }[];
+    unfulfilled: {card_id: string; missing: number}[]; ineligible: {offer_id: string; reason: string}[];
+    solver: {status: string; gap: number; wall_time_s: number} };
+  baseline?: { name: "cheapest_listed_price_per_card"; total_minor: number|null; sellers: number; unfulfilled: object[] };
+  savings_minor?: number|null };
+```
+Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminishing_returns`. Reason codes: `initial_discovery | independent_source | insufficient_comparables | missing_shipping | anomalous_price | unverified_seller | insufficient_reference`.
+
+## Environment variables
+| Var | Used by | Owner |
+|---|---|---|
+| `USE_MOCKS` | runner, routes (fixtures, no network) | Riccardo |
+| `PUBLIC_BASE_URL`, `FRONTEND_ORIGINS`, `DATABASE_URL`, `SUPABASE_JWT_SECRET` | api/db | Riccardo |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-opus-5-5`) | llm.py | Bassel |
+| `KEENABLE_API_KEY` (empty = keyless) | keenable.py | Bassel |
+| `CREEM_API_KEY` (`creem_test_…`), `CREEM_WEBHOOK_SECRET`, `CREEM_PRODUCT_CREDITS_SMALL`, `CREEM_ALLOW_LIVE` (never set) | creem.py, routes | Jaime |
+
+## Fixtures
+- `backend/fixtures/demo_fixtures.json` → `cards[catalog_id] = {card, search: {ebay, shops}, extractions: {url: {ex, page_text}}, sellers, comparables}`. `_meta` says which values were observed live vs illustrative. Changing the **shape** is a contract change.
+- Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck, synthetic `*.example` shops).
+
+## Changelog (newest first)
+- 09:20: v0 contract. Affects: everyone.

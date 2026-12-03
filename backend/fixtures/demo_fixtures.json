@@ -1,0 +1,544 @@
+{
+ "_meta": {
+  "kind": "fixture",
+  "label": "DEMO FIXTURE \u2014 not live data",
+  "sv3pt5-199": "URLs observed via Keenable on 2026-12-03. Values observed live: ebay itm/335980554558 ($289.99, free shipping, BjornShopTCG 100%/3625) and ccgcastle ($399.75, 5 in stock). All other prices/shipping/sellers are ILLUSTRATIVE.",
+  "deck": "synthetic offers on *.example hosts for the offline deck demo"
+ },
+ "cards": {
+  "sv3pt5-199": {
+   "card": {
+    "catalog_id": "sv3pt5-199",
+    "game": "pokemon",
+    "name": "Charizard ex",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "199",
+    "printed_total": 165,
+    "rarity": "Special Illustration Rare",
+    "language": "en",
+    "release_date": "2023/09/22",
+    "image_url": "https://images.pokemontcg.io/sv3pt5/199.png",
+    "reference_prices": [
+     {
+      "source": "tcgplayer_aggregate",
+      "variant": "holofoil",
+      "currency": "USD",
+      "market_minor": 29242,
+      "low_minor": null,
+      "updated_at": "2026/10/15",
+      "url": "https://prices.pokemontcg.io/tcgplayer/sv3pt5-199"
+     }
+    ]
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/335980554558",
+      "title": "Charizard ex 199/165 Sv: Scarlet & Violet 151 Holo",
+      "snippet": "BjornShopTCG (3625) 100% positive feedback Price: $289.99 Free shipping",
+      "acquired_at": "2026-02-25T10:36:55Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     },
+     {
+      "url": "https://ebay.com/itm/397684764353",
+      "title": "SV: Scarlet & Violet 151 #199/165 Charizard ex Special Illustration Rare-new!!",
+      "snippet": "Card Name Charizard ex Card Number 199/165 Graded No",
+      "acquired_at": "2026-03-10T14:39:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     },
+     {
+      "url": "https://ebay.com/itm/316911174483",
+      "title": "Charizard ... #199/165 PSA 9 MINT | eBay",
+      "snippet": "Condition Graded - PSA 9",
+      "acquired_at": "2026-02-24T11:08:08Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://ccgcastle.com/product/pokemon/scarlet-violet-151/charizard-ex-199-165-special-illustration-rare",
+      "title": "Charizard EX - 199-165",
+      "snippet": "$399.75 Availability:5 in stock",
+      "acquired_at": "2026-11-01T00:00:00Z",
+      "source": "ccgcastle.com",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://alohacardshop.com/products/charizard-ex-199-165-199-165-sv-scarlet-violet-151",
+      "title": "Charizard ex - 199/165",
+      "snippet": "Holofoil printing and Lightly Played condition",
+      "acquired_at": "2026-11-10T00:00:00Z",
+      "source": "alohacardshop.com",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://ebay.com/itm/335980554558": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "199/165",
+      "price": "289.99",
+      "currency": "USD",
+      "shipping": "0",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": "BjornShopTCG",
+      "seller_feedback_pct": 100,
+      "seller_feedback_count": 3625,
+      "in_stock": true,
+      "notes": "final sale, no returns"
+     },
+     "page_text": "BjornShopTCG (3625) 100% positive feedback Price: $289.99 Free shipping"
+    },
+    "https://ebay.com/itm/397684764353": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "199/165",
+      "price": "264.00",
+      "currency": "USD",
+      "shipping": null,
+      "shipping_scope": "unknown",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": null,
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 199/165 US $264.00"
+    },
+    "https://ebay.com/itm/316911174483": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "199/165",
+      "price": "355.00",
+      "currency": "USD",
+      "shipping": "5.25",
+      "shipping_scope": "per_item",
+      "condition": "graded",
+      "grade": "PSA 9",
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": "cardvault_us",
+      "seller_feedback_pct": 99.8,
+      "seller_feedback_count": 1210,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "US $355.00 shipping US $5.25 PSA 9"
+    },
+    "https://ccgcastle.com/product/pokemon/scarlet-violet-151/charizard-ex-199-165-special-illustration-rare": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard EX",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "199/165",
+      "price": "399.75",
+      "currency": "USD",
+      "shipping": "5.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 5,
+      "seller_name": "CCG Castle",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "$399.75 Availability:5 in stock shipping $5.99"
+    },
+    "https://alohacardshop.com/products/charizard-ex-199-165-199-165-sv-scarlet-violet-151": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "199/165",
+      "price": "249.99",
+      "currency": "USD",
+      "shipping": "4.99",
+      "shipping_scope": "per_order",
+      "condition": "LP",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": "Aloha Card Shop",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "$249.99 Lightly Played shipping $4.99"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-4": {
+   "card": {
+    "catalog_id": "sv3pt5-4",
+    "game": "pokemon",
+    "name": "Charmander",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "4",
+    "printed_total": 165,
+    "rarity": "Common",
+    "language": "en",
+    "release_date": "2023/09/22",
+    "image_url": "https://images.pokemontcg.io/sv3pt5/4.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/90673616499",
+      "title": "Charmander 4/165",
+      "snippet": "$0.20",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-4",
+      "title": "Charmander 4/165",
+      "snippet": "$0.25",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-4",
+      "title": "Charmander 4/165",
+      "snippet": "$0.35",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-4": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charmander",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "4/165",
+      "price": "0.25",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charmander 4/165 $0.25 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-4": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charmander",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "4/165",
+      "price": "0.35",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charmander 4/165 $0.35 shipping 0.99"
+    },
+    "https://ebay.com/itm/90673616499": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charmander",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "4/165",
+      "price": "0.20",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ebay_seller1",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charmander 4/165 $0.20 shipping 1.25"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-5": {
+   "card": {
+    "catalog_id": "sv3pt5-5",
+    "game": "pokemon",
+    "name": "Charmeleon",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "5",
+    "printed_total": 165,
+    "rarity": "Uncommon",
+    "language": "en",
+    "release_date": "2023/09/22",
+    "image_url": "https://images.pokemontcg.io/sv3pt5/5.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/91872238728",
+      "title": "Charmeleon 5/165",
+      "snippet": "$0.25",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-5",
+      "title": "Charmeleon 5/165",
+      "snippet": "$0.30",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-5",
+      "title": "Charmeleon 5/165",
+      "snippet": "$0.45",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-5": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charmeleon",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "5/165",
+      "price": "0.30",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charmeleon 5/165 $0.30 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-5": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charmeleon",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "5/165",
+      "price": "0.45",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charmeleon 5/165 $0.45 shipping 0.99"
+    },
+    "https://ebay.com/itm/91872238728": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charmeleon",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "5/165",
+      "price": "0.25",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ebay_seller2",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charmeleon 5/165 $0.25 shipping 1.25"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-6": {
+   "card": {
+    "catalog_id": "sv3pt5-6",
+    "game": "pokemon",
+    "name": "Charizard ex",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "6",
+    "printed_total": 165,
+    "rarity": "Double Rare",
+    "language": "en",
+    "release_date": "2023/09/22",
+    "image_url": "https://images.pokemontcg.io/sv3pt5/6.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/96245205723",
+      "title": "Charizard ex 6/165",
+      "snippet": "$6.90",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-6",
+      "title": "Charizard ex 6/165",
+      "snippet": "$7.50",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-6",
+      "title": "Charizard ex 6/165",
+      "snippet": "$8.10",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-6": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "6/165",
+      "price": "7.50",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 3,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 6/165 $7.50 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-6": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "6/165",
+      "price": "8.10",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 6/165 $8.10 shipping 0.99"
+    },
+    "https://ebay.com/itm/96245205723": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Scarlet & Violet 151",
+      "collector_number": "6/165",
+      "price": "6.90",
+      "currency": "USD",
+      "shipping": "1.50",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": "ebay_seller3",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 6/165 $6.90 shipping 1.50"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  }
+ }
+}
