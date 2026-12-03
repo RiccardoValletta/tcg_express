@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..agent import runner
+from ..agent import augmented, runner
 from ..config import CREDIT_PACKS, settings
 from ..db import SessionLocal, get_session, session_scope
 from ..integrations import catalog, creem
@@ -207,6 +207,23 @@ def get_research(job_id: str, after_seq: int = 0, s: Session = Depends(get_sessi
                    for e in events],
         "report": billing.gate_report(s, job, u.id, report.body if report else None),
     }
+
+
+@router.get("/research/{job_id}/augmented")
+def get_augmented(job_id: str, s: Session = Depends(get_session), u: User = Depends(current_user)):
+    """C2 `AugmentedBasket` for a finished job (B-09, Bassel; builder in agent/augmented.py). Owner-scoped 404.
+    Per-card problems are per item (`research.status`), not an error. Respects the report gate: under the token
+    model (D-14) every finished report is open; with PAY_PER_REPORT a locked report has no C2 (402)."""
+    job = _owned_job(s, job_id, u)
+    if job.status in ("queued", "running"):
+        _err(409, "research_not_finished", "research is still running", job_status=job.status)
+    report = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none()
+    if report is None:
+        _err(409, "no_report", "this research job produced no report", job_status=job.status, job_error=job.error)
+    level = billing.access_level(s, job, u.id)
+    if level not in ("open", "full"):
+        _err(402, "report_locked", "unlock this report to see its sources", level=level)
+    return augmented.build_augmented_basket(job, report.body)
 
 
 @router.get("/research-latest")
