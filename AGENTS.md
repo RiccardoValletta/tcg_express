@@ -61,6 +61,13 @@ Interface/handoff notes: <changes>
 Next eligible task: <ID or blocker>
 ```
 
-## Branches
-- Before `e2e-green` (`git tag -l e2e-green` empty) small commits to `main` are allowed (CLAUDE.md phase 1), but **prefer a branch per task** so modules develop independently: `feat/<name>-<task-id>-<topic>` (e.g. `feat/bassel-B-06-average`), `fix/<name>-<task-id>-<topic>`, contract changes `docs/contract-<topic>` (merged first).
-- Keep branches short (merge within 60–90 min), rebase on `origin/main` at least every 30 min, and keep `tests/test_contracts.py` green: it is what lets the three branches meet.
+## Branches: one branch per feature, merged to `main` when done
+**Every agent develops each feature on its own branch and merges it into `main` as soon as the feature is done.** Don't work on `main` directly (except the one-line board claim in step 5 above).
+1. **Start:** `git checkout main && git pull --rebase && git checkout -b feat/<name>-<task-id>-<topic>` (e.g. `feat/bassel-B-06-average`). Bug fixes: `fix/<name>-<task-id>-<topic>`. Contract changes: `docs/contract-<topic>`, merged first, before the code that uses them.
+2. **Stay in your module.** The plan is modular: each task touches its owner's files, and modules only meet through `contracts/` (models, fixtures, tests). If you stay inside your files and build against the fixtures, there should be no merge conflicts. Shared files (`TASKS.md`, your brief, `JUDGING_LOG.md`, `requirements.txt`, `.env.example`) get small appends to your own rows/sections only.
+3. **While working:** commit small, push the branch (`git push -u origin <branch>`), and `git fetch && git rebase origin/main` at least every 30 min. Keep branches short (60–90 min of work); split bigger features.
+4. **Done = merge.** When acceptance is met: rebase on `origin/main`, run `cd backend && pytest -q` (including `tests/test_contracts.py`) and the demo (`python run.py --mock`, plus live when your feature touches a live path), update `TASKS.md` + your brief + `JUDGING_LOG.md` in the branch, then `gh pr create --fill`.
+   - Only your own files changed and everything passes: merge it yourself, `gh pr merge --squash --delete-branch`.
+   - You touched a contract, another person's files or `CLAUDE.md`/`docs/contracts.md`: a teammate approves first (chat or PR), then merge.
+5. **If a conflict happens anyway:** it means two people edited the same file. Resolve by keeping both sides (never drop a teammate's change), re-run the tests, and tell your user which file collided so the owner can check it. If a merge breaks `main`, `git revert` it right away and fix it on the branch.
+6. No force-push to `main` or someone else's branch (`--force-with-lease` on your own branch after a rebase is fine). After the 16:00 freeze: `fix/` branches only.

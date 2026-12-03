@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 13:11
+- **Last updated:** 13:24
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -24,7 +24,7 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
-- **Task board:** pick work from `TASKS.md` (J- rows). Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture.
+- **Task board:** pick work from `TASKS.md` (J- rows). Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture, and **J-18** rework the CREEM offer (D-10: the free summary and its links are no longer behind the fee).
 - Verify live: one real paid unlock and one real Pro subscription through `creem listen` (needs the server restarted with `PAY_PER_REPORT=true`).
 - **Objective 2:** one CREEM test checkout selling **one paid deck optimization** (one-time product). Server-side verified webhook unlocks **that job's report exactly once**. Full wallet/packs, metering, subscriptions are deferred. Suggested: reuse the existing exactly-once webhook path; send `job_id` in checkout `metadata`/`request_id`; report stays locked (`402 payment_required`) until paid. Propose the API change to Riccardo (contract owner) first.
 - **Objective 3:** basket + card/shipping totals + difference vs baseline; keep `tests/test_optimizer.py` (brute force) green.
@@ -38,6 +38,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 13:24 — decisions recorded: D-10 (free summary with links; Jaime reworks CREEM, J-18), D-12 interim (local demo catalog until Riccardo's search engine), D-13 card identity (name + unique id + manufacturer/seller aliases); C2b per-card research page placeholder for Bassel (B-18); branch-per-feature rule in AGENTS.md (files: backend/app/contracts.py, contracts/, backend/tests/test_contracts.py, TASKS.md, AGENTS.md, JUDGING_LOG.md)
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
 - 13:11 — planning brief → shared task board + module contracts v1 (proposed) so branches can develop independently (files: TASKS.md, AGENTS.md, contracts/, backend/app/contracts.py, backend/tests/test_contracts.py, CardScout_Agent_Task_Planning_Brief.md, JUDGING_LOG.md)
 - 12:09 feat/jaime-demo-flow — 10-card local demo catalog (added Pikachu #25, Mew ex #151 with replay offers); `GET /v1/cards/demo-catalog` (mock mode) so the flow page filters locally (partial name/set/number/rarity match) instead of spending the search quota (`.env` FREE_DAILY_SEARCHES=3 caused 'Too many searches'); depth slider follows deck size (files: backend/fixtures/demo_fixtures.json, backend/app/api/routes.py, frontend/flow.js, frontend/flow.html, backend/tests/test_billing.py)
@@ -55,7 +56,8 @@
 ## Blocked
 - (none)
 ## Requests to others
-- [open] To Riccardo: sign off contract C1 (TASKS.md R-02) and decide **D-10** (free summary with links per the new brief vs the 11:19 fee gate) and **D-12** (ownership deltas). Please add `TASKS.md` + `contracts/README.md` to the session-start reading list in `CLAUDE.md` (owner-only file); `AGENTS.md` already says it.
+- [open] To Riccardo: sign off contract C1 incl. card identity D-13 (TASKS.md R-02). D-10 decided by Jaime 13:24; D-12 decided as interim (local demo catalog until your search engine): please update the owned-dirs lists in `CLAUDE.md`/project brief. Please add `TASKS.md` + `contracts/README.md` to the session-start reading list in `CLAUDE.md` (owner-only file); `AGENTS.md` already says it.
+- [open] To Bassel: define the per-card research page contract C2b (TASKS.md B-18, placeholder `AugmentedItem.research_page_url`); your deliverable = card list + best-source link per card + per-card research page, all free (D-10).
 - [open] To Bassel: sign off contract C2 (TASKS.md B-01): average = mean of comparable asking prices, best listing = lowest qualifying unit price covering the quantity. Your next eligible tasks: B-01, B-05a, then B-06/B-07.
 - [open] To Riccardo (**review**, I touched your files): `api/routes.py` (research endpoints call `billing.gate_report`; `create_research` uses `credits.sponsor_research` when `PAY_PER_REPORT` + deck; new `/v1/billing/subscribe`, `/v1/billing/plan`; `billing_return` passes `kind`/`job_id` through), `api/schemas.py` (`ResearchCreated.locked`, `CheckoutRequest.job_id`), `tests/conftest.py` (pins `PAY_PER_REPORT=false`, empty product IDs so `.env` can't leak into tests).
 - [open] To Riccardo (contract additions to log): `report.preview.lines[] {card_id, name, image_url, quantity, market_unit_minor, market_source, best_unit_minor, avg_unit_minor, items_minor, fulfilled, missing}` + `items_minor, delivery_minor, shipping_estimated, market_total_minor`; `report.access {level: preview|basket|full, plan, fee {fee_minor, currency, model, waived, why}}`; `GET /v1/billing/plan`, `POST /v1/billing/subscribe`; checkout response adds `fee`, `job_id`; webhook outcomes `unlocked|duplicate_unlock|subscribed|subscription_updated`.

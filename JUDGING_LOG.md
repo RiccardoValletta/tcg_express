@@ -209,6 +209,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q` 79 passed (14 new contract tests). Contracts are **proposed** (gate G1 open until Riccardo and Bassel sign off). CREEM rule check is from CREEM's public docs, not a confirmation from CREEM support.
 - **Pitch evidence** — "We checked the payment rules first: CREEM sells our service, the sellers sell the cards, and the order page never claims a purchase that didn't happen."
 
+### 2026-12-03 13:24 Helsinki — Free summary decided; card identity contract; branch per feature
+
+- **Decision and reason** — **D-10 (Jaime, CREEM owner):** the free summary is free, links included. The researched card list, the best-source link per card and a per-card research page are not behind a payment. CREEM can't buy the cards (D-07), so what CREEM sells is being reworked by Jaime (J-18). The 11:52 fee gate stays off by default (`PAY_PER_REPORT` unset) until then, so the CREEM row above describes code that isn't the target flow anymore. **D-12 (interim):** card search runs on the local demo catalog until Riccardo's search engine replaces it behind the same contract. **D-13 (proposed):** a card is a name plus a unique id, with aliases from the manufacturer (printed set code + number), sellers (SKU), marketplaces and other catalogs, so a seller-provided id can match a listing exactly. Every agent now builds each feature on its own branch and merges it when done.
+- **Judging criteria** — CREEM integration (to be re-scoped, still central), business logic (free research result, paid digital service only), technical execution (typed identity rules, modular branches).
+- **Where it lives** — `backend/app/contracts.py` (`CardIdentifier`, `CanonicalCard`, `Listing`, `AugmentedItem.research_page_url`), `contracts/README.md`, `TASKS.md` (D-10, D-12, D-13, B-18, J-18), `AGENTS.md` → Branches.
+- **Deployment** — n/a.
+- **Verification** — `pytest -q` 80 passed (new `test_card_identity_rules`). Contracts are still **proposed** (G1). No CREEM or Keenable behavior changed yet.
+- **Pitch evidence** — n/a yet.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

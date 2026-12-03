@@ -104,3 +104,24 @@ def test_rules_enforced():
     order["shipping_total_minor"] = None
     order["unresolved_charges"] = ["shipping:" + g["vendor_id"], "sales_tax"]
     C.OrderConfirmation.model_validate(order)                          # ...and then it is valid
+
+
+def test_card_identity_rules():
+    item = FX["canonical_basket.demo"]["items"][0]
+    assert item["name"] and item["card_id"] and item["card_id_issuer"]
+    C.CanonicalCard.model_validate({k: v for k, v in item.items() if k != "quantity"})
+    card = copy.deepcopy(item)
+    card.pop("card_id_issuer")
+    _bad(C.BasketItem, card)                                           # every id says who issued it
+    card = copy.deepcopy(item)
+    card["identifiers"].append(copy.deepcopy(card["identifiers"][0]))
+    _bad(C.BasketItem, card)                                           # no duplicate aliases
+    card = copy.deepcopy(item)
+    card["identifiers"].append({"kind": "catalog", "issuer": card["card_id_issuer"], "value": card["card_id"]})
+    _bad(C.BasketItem, card)                                           # card_id is not repeated as an alias
+    canon = copy.deepcopy(FX["canonical_basket.demo"])
+    canon["items"][1]["identifiers"] = copy.deepcopy(canon["items"][0]["identifiers"])
+    _bad(C.CanonicalBasket, canon)                                     # one seller/manufacturer id = one card
+    card = copy.deepcopy(item)
+    card["identifiers"].append({"kind": "seller", "issuer": "shopa.example", "value": "SKU-CHAR-004", "url": None})
+    C.BasketItem.model_validate(card)                                  # seller-provided ids are accepted aliases

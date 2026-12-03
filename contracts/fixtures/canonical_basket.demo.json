@@ -8,6 +8,15 @@
   "items": [
     {
       "card_id": "sv3pt5-4",
+      "card_id_issuer": "pokemontcg.io",
+      "identifiers": [
+        {
+          "kind": "manufacturer",
+          "issuer": "pokemon",
+          "value": "MEW 004/165",
+          "url": null
+        }
+      ],
       "game": "pokemon",
       "name": "Charmander",
       "set_id": "sv3pt5",
@@ -22,6 +31,15 @@
     },
     {
       "card_id": "sv3pt5-5",
+      "card_id_issuer": "pokemontcg.io",
+      "identifiers": [
+        {
+          "kind": "manufacturer",
+          "issuer": "pokemon",
+          "value": "MEW 005/165",
+          "url": null
+        }
+      ],
       "game": "pokemon",
       "name": "Charmeleon",
       "set_id": "sv3pt5",
@@ -36,6 +54,15 @@
     },
     {
       "card_id": "sv3pt5-6",
+      "card_id_issuer": "pokemontcg.io",
+      "identifiers": [
+        {
+          "kind": "manufacturer",
+          "issuer": "pokemon",
+          "value": "MEW 006/165",
+          "url": null
+        }
+      ],
       "game": "pokemon",
       "name": "Charizard ex",
       "set_id": "sv3pt5",

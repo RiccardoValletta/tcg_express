@@ -46,26 +46,54 @@ auth `X-Demo-User` in dev, owner-scoped 404s.
    charges. `vendor_order_confirmed` requires a real `vendor_order_id`; nothing is invented.
 7. Extra keys are rejected (`extra="forbid"`): add a field = contract change (below).
 
+## Card identity (all payloads)
+A card is **a name plus a unique identifier** (TASKS.md D-13):
+- `card_id`: CardScout's key for one exact printing. Opaque, stable, unique across CardScout; **never parse it**.
+  `card_id_issuer` says who minted it: `"pokemontcg.io"` today (the local demo catalog, D-12), Riccardo's search engine later.
+- `identifiers[]`: other ids for the **same printing**, each `{kind, issuer, value, url|null}`:
+  `kind` = `catalog` (another card database, e.g. `tcgdex`) · `manufacturer` (code printed on the card, issuer `pokemon`,
+  e.g. `"MEW 006/165"`) · `seller` (a shop's SKU/product id, issuer = shop host) · `marketplace` (e.g. `tcgplayer` product id)
+  · `barcode` (GTIN/UPC, sealed product). Aliases only (not `card_id` itself), no duplicates, and within one basket an
+  identifier may point at **one card only**.
+- `name`: display name as printed (`"Charizard ex"`). Name alone never identifies a card (3 printings share it).
+- **Swapping the catalog:** when Riccardo's engine replaces the local demo catalog, it may mint new `card_id`s but must
+  keep the old ones as `identifiers` (`kind:"catalog", issuer:"pokemontcg.io"`) so fixtures, replays and research jobs
+  still resolve.
+- **Listings** carry the seller's own id in `Listing.vendor_product_id` and say how they were matched
+  (`match_confidence`, `match_reasons`, e.g. `identifier:tcgplayer:517045` for an exact id match).
+
 ## C1 `CanonicalBasket` (Riccardo → Bassel)
 `{contract_version:"1", basket_id, created_at, destination_country:"US", currency:"USD", min_condition|null, items:[BasketItem]}`
-`BasketItem` = `{card_id, game:"pokemon", name, set_id, set_name, number, printed_total, variant|null, language:"en", rarity, image_url, quantity 1..60}`.
-Unique `card_id` per basket (merge quantities). Mapping from today's `CardCandidate`: `catalog_id→card_id`,
-`set_code→set_id`, `collector_number→number`, rest 1:1; `variant` is new (null until the catalog exposes printings).
+`BasketItem` = `{card_id, card_id_issuer, identifiers[], game:"pokemon", name, set_id, set_name, number, printed_total,
+variant|null, language:"en", rarity, image_url, quantity 1..60}`.
+Unique `card_id` per basket (merge quantities). Mapping from today's `CardCandidate`: `catalog_id→card_id`
+(`card_id_issuer:"pokemontcg.io"`), `set_code→set_id`, `collector_number→number`, rest 1:1; `variant` is new (null until
+the catalog exposes printings).
 
 ## C2 `AugmentedBasket` (Bassel → UI + Jaime)
 `{contract_version, basket_id, research_job_id, currency, researched_at, data_label, items:[AugmentedItem]}`;
-`AugmentedItem` = `BasketItem` + `research` + `best_listing|null` + `best_listing_covers_quantity` + `listings|null`.
+`AugmentedItem` = `BasketItem` + `research` + `best_listing|null` + `best_listing_covers_quantity` + `listings|null`
++ `research_page_url|null` (link to that card's research page, C2b).
+**Bassel's deliverable** = this list of cards with the link to the best source per card (`best_listing.listing_url`),
+plus a per-card research page. Both are free (D-10): no payment gate on C2 or C2b.
 - `research = {status: complete|partial|no_offers|failed, price_basis:"asking", average_asking_price_minor|null,
   comparable_listing_count, excluded_listing_count, conditions_included[], currency, researched_at, notes[]}`.
   Average = arithmetic mean of the comparable listings' unit asking prices (same card, currency, allowed condition,
   not sold out); null exactly when the count is 0.
 - `best_listing` = lowest `unit_price_minor` among qualifying listings whose known stock covers the quantity
   (else the lowest overall with `best_listing_covers_quantity: false`); null when none qualifies.
-- `Listing = {listing_id, card_id, vendor_id, vendor_name, source, listing_url, unit_price_minor, currency, condition,
-  quantity_available|null, shipping_minor|null, shipping_scope, availability, observed_at, page_acquired_at, mocked}`.
+- `Listing = {listing_id, card_id, vendor_id, vendor_name, source, listing_url, vendor_product_id|null, match_confidence,
+  match_reasons[], unit_price_minor, currency, condition, quantity_available|null, shipping_minor|null, shipping_scope,
+  availability, observed_at, page_acquired_at, mocked}`.
+
+## C2b `CardResearchPage` (Bassel → per-card page): **defined by Bassel** (TASKS.md B-18)
+What one card's research page shows (listings, evidence, how the average and best listing were chosen) is Bassel's
+design. Fixed so far: it is reached from `AugmentedItem.research_page_url`, is keyed by `research_job_id` + `card_id`,
+reuses `Listing` for every price, and follows the rules above (provenance, `mocked`, asking prices). Until B-18 lands
+the field is `null` and the UI hides the link.
 
 Mapping from today's runner `Offer` (`backend/app/agent/runner.py`, `docs/contracts.md`): `offer_id→listing_id`,
-`seller_key→vendor_id`, `seller_name→vendor_name`, `url→listing_url`, `price_minor→unit_price_minor`,
+`seller_key→vendor_id`, `seller_name→vendor_name`, `url→listing_url`, `external_id→vendor_product_id`, `match_confidence`/`match_reasons` 1:1, `price_minor→unit_price_minor`,
 `quantity→quantity_available`, `shipping_minor`/`shipping_scope` 1:1, `observed_at` 1:1, `mocked` 1:1,
 indexed-copy date from the `indexed_copy_<date>` caveat → `page_acquired_at`.
 
@@ -81,7 +109,8 @@ indexed-copy date from the `indexed_copy_<date>` caveat → `page_acquired_at`.
 - C5 adds `{order_id, quote_id, basket_id, mode: simulation|creem_test, payment_status: not_charged|payment_pending|paid|failed|refunded,
   fulfillment_status: not_submitted|vendor_order_pending|vendor_order_confirmed|partially_failed|failed|refunded, payment_ref, created_at}`.
   Per TASKS.md D-07, CREEM may not charge for the cards (physical goods), so the MVP order is `mode: "simulation"`;
-  `creem_test` is reserved for a permitted digital charge (our service fee) if the team keeps one (D-10).
+  `creem_test` is reserved for a permitted digital charge. What CREEM sells is being reworked by Jaime (D-10, J-18);
+  C3–C5 may change on Jaime's branch, through the procedure below.
 
 ## Working independently
 - **Producer:** emit exactly the model (`Model.model_validate(payload)` in your endpoint or test) and add a test that
@@ -94,5 +123,8 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 13:24: v1 revised (still proposed). Card identity = name + unique id: `card_id_issuer` + `identifiers[]`
+  (manufacturer/seller/marketplace/catalog aliases); `Listing.vendor_product_id`, `match_confidence`, `match_reasons`;
+  `AugmentedItem.research_page_url` + C2b placeholder owned by Bassel. Decisions D-10, D-12, D-13 (Jaime, team).
 - 2026-12-03 13:07: v1 proposed (C1–C5, fixtures from the demo deck, 14 contract tests). Drafted by Jaime's agent from
   `CardScout_Agent_Task_Planning_Brief.md` §4; needs sign-off by Riccardo (C1), Bassel (C2), Jaime (C3–C5).

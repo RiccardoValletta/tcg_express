@@ -31,8 +31,15 @@
         "card_id": {
           "maxLength": 64,
           "minLength": 2,
-          "pattern": "^[A-Za-z0-9.\\-_]+$",
+          "pattern": "^[A-Za-z0-9.\\-_:]+$",
           "title": "Card Id",
+          "type": "string"
+        },
+        "card_id_issuer": {
+          "description": "who minted card_id, e.g. 'pokemontcg.io'",
+          "maxLength": 64,
+          "minLength": 2,
+          "title": "Card Id Issuer",
           "type": "string"
         },
         "game": {
@@ -40,6 +47,16 @@
           "default": "pokemon",
           "title": "Game",
           "type": "string"
+        },
+        "identifiers": {
+          "default": [],
+          "description": "aliases of this printing at other issuers",
+          "items": {
+            "$ref": "#/$defs/CardIdentifier"
+          },
+          "maxItems": 20,
+          "title": "Identifiers",
+          "type": "array"
         },
         "image_url": {
           "anyOf": [
@@ -77,6 +94,9 @@
           "title": "Listings"
         },
         "name": {
+          "description": "display name as printed, e.g. 'Charizard ex'",
+          "maxLength": 120,
+          "minLength": 1,
           "title": "Name",
           "type": "string"
         },
@@ -127,6 +147,19 @@
         "research": {
           "$ref": "#/$defs/Research"
         },
+        "research_page_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "per-card research page for this job (content defined by Bassel, contract C2b); null until it exists",
+          "title": "Research Page Url"
+        },
         "set_id": {
           "anyOf": [
             {
@@ -168,11 +201,64 @@
       },
       "required": [
         "card_id",
+        "card_id_issuer",
         "name",
         "quantity",
         "research"
       ],
       "title": "AugmentedItem",
+      "type": "object"
+    },
+    "CardIdentifier": {
+      "additionalProperties": false,
+      "description": "An external id for the same printing, from whoever issued it (catalog, manufacturer, seller, marketplace).",
+      "properties": {
+        "issuer": {
+          "description": "who issued it, e.g. 'pokemontcg.io', 'tcgdex', 'pokemon', 'tcgplayer', 'shopa.example'",
+          "maxLength": 64,
+          "minLength": 2,
+          "title": "Issuer",
+          "type": "string"
+        },
+        "kind": {
+          "description": "catalog = card database; manufacturer = code printed on the card (set code + number); seller/marketplace = a vendor's product id or SKU; barcode = GTIN/UPC",
+          "enum": [
+            "catalog",
+            "manufacturer",
+            "seller",
+            "marketplace",
+            "barcode"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "pattern": "^https?://",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "page where the issuer shows this id, if any",
+          "title": "Url"
+        },
+        "value": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "issuer",
+        "value"
+      ],
+      "title": "CardIdentifier",
       "type": "object"
     },
     "Listing": {
@@ -230,6 +316,22 @@
           "pattern": "^https?://",
           "title": "Listing Url",
           "type": "string"
+        },
+        "match_confidence": {
+          "description": "how sure we are this listing is card_id (1 = exact id match)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Match Confidence",
+          "type": "number"
+        },
+        "match_reasons": {
+          "default": [],
+          "description": "e.g. 'identifier:tcgplayer:517045', 'collector_number', 'printed_total'",
+          "items": {
+            "type": "string"
+          },
+          "title": "Match Reasons",
+          "type": "array"
         },
         "mocked": {
           "default": false,
@@ -319,6 +421,19 @@
           ],
           "default": null,
           "title": "Vendor Name"
+        },
+        "vendor_product_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the seller's own id for this product (SKU, eBay item number, Shopify variant); null if the page shows none",
+          "title": "Vendor Product Id"
         }
       },
       "required": [
@@ -327,6 +442,7 @@
         "vendor_id",
         "source",
         "listing_url",
+        "match_confidence",
         "unit_price_minor",
         "currency",
         "observed_at"

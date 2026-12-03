@@ -30,11 +30,33 @@ class _Model(BaseModel):
 
 
 # ---------------------------------------------------------------- Riccardo -> Bassel
+IdKind = Literal["catalog", "manufacturer", "seller", "marketplace", "barcode"]
+
+
+class CardIdentifier(_Model):
+    """An external id for the same printing, from whoever issued it (catalog, manufacturer, seller, marketplace)."""
+    kind: IdKind = Field(description="catalog = card database; manufacturer = code printed on the card (set code + "
+                                     "number); seller/marketplace = a vendor's product id or SKU; barcode = GTIN/UPC")
+    issuer: str = Field(min_length=2, max_length=64,
+                        description="who issued it, e.g. 'pokemontcg.io', 'tcgdex', 'pokemon', 'tcgplayer', 'shopa.example'")
+    value: str = Field(min_length=1, max_length=128)
+    url: str | None = Field(None, pattern=r"^https?://", description="page where the issuer shows this id, if any")
+
+
 class CanonicalCard(_Model):
-    """One exact printing. `card_id` is the catalog id (pokemontcg.io, e.g. "sv3pt5-6")."""
-    card_id: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9.\-_]+$")
+    """One exact printing, identified by a name plus a unique id.
+
+    `card_id` is CardScout's key: opaque, stable, unique across CardScout. Consumers never parse it. Who minted it is
+    `card_id_issuer` (today 'pokemontcg.io', via the local demo catalog; later Riccardo's search engine). Every other
+    known id for the same printing (manufacturer code, other catalogs, seller/marketplace product ids) goes in
+    `identifiers`, so a listing that carries one of them can be matched exactly. A new catalog keeps the old ids as
+    aliases so fixtures and replays still resolve.
+    """
+    card_id: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9.\-_:]+$")
+    card_id_issuer: str = Field(min_length=2, max_length=64, description="who minted card_id, e.g. 'pokemontcg.io'")
+    identifiers: list[CardIdentifier] = Field([], max_length=20, description="aliases of this printing at other issuers")
     game: Literal["pokemon"] = "pokemon"
-    name: str
+    name: str = Field(min_length=1, max_length=120, description="display name as printed, e.g. 'Charizard ex'")
     set_id: str | None = Field(None, description="catalog set id, e.g. 'sv3pt5'")
     set_name: str | None = None
     number: str | None = Field(None, description="collector number only, e.g. '6' (not '6/165')")
@@ -43,6 +65,18 @@ class CanonicalCard(_Model):
     language: str = Field("en", description="ISO 639-1")
     rarity: str | None = None
     image_url: str | None = Field(None, description="from the catalog (authorized source), never scraped")
+
+    @model_validator(mode="after")
+    def _aliases(self):
+        seen = set()
+        for i in self.identifiers:
+            key = (i.kind, i.issuer, i.value)
+            if key in seen:
+                raise ValueError(f"duplicate identifier {key}")
+            if (i.issuer, i.value) == (self.card_id_issuer, self.card_id):
+                raise ValueError("identifiers holds aliases only, not card_id itself")
+            seen.add(key)
+        return self
 
 
 class BasketItem(CanonicalCard):
@@ -63,6 +97,11 @@ class CanonicalBasket(_Model):
         ids = [i.card_id for i in self.items]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate card_id in basket: merge quantities instead")
+        owner: dict[tuple[str, str], str] = {}
+        for it in self.items:
+            for key in [(it.card_id_issuer, it.card_id)] + [(i.issuer, i.value) for i in it.identifiers]:
+                if owner.setdefault(key, it.card_id) != it.card_id:
+                    raise ValueError(f"identifier {key} points at two different cards")
         return self
 
 
@@ -75,6 +114,10 @@ class Listing(_Model):
     vendor_name: str | None = None
     source: str = Field(description="'ebay' or the shop host, e.g. 'shopa.example'")
     listing_url: str = Field(pattern=r"^https?://")
+    vendor_product_id: str | None = Field(None, description="the seller's own id for this product (SKU, eBay item "
+                                                            "number, Shopify variant); null if the page shows none")
+    match_confidence: float = Field(ge=0, le=1, description="how sure we are this listing is card_id (1 = exact id match)")
+    match_reasons: list[str] = Field([], description="e.g. 'identifier:tcgplayer:517045', 'collector_number', 'printed_total'")
     unit_price_minor: int = Field(ge=0)
     currency: Currency
     condition: Condition | None = None
@@ -116,6 +159,8 @@ class AugmentedItem(BasketItem):
     best_listing: Listing | None = Field(None, description="lowest qualifying unit price; null when none qualifies")
     best_listing_covers_quantity: bool | None = Field(None, description="false = best listing has less stock than requested")
     listings: list[Listing] | None = Field(None, description="all comparable listings (optional; detail pages / Pro)")
+    research_page_url: str | None = Field(None, description="per-card research page for this job (content defined by "
+                                                            "Bassel, contract C2b); null until it exists")
 
     @model_validator(mode="after")
     def _consistent(self):

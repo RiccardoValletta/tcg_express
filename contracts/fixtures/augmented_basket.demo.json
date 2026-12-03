@@ -8,6 +8,15 @@
   "items": [
     {
       "card_id": "sv3pt5-4",
+      "card_id_issuer": "pokemontcg.io",
+      "identifiers": [
+        {
+          "kind": "manufacturer",
+          "issuer": "pokemon",
+          "value": "MEW 004/165",
+          "url": null
+        }
+      ],
       "game": "pokemon",
       "name": "Charmander",
       "set_id": "sv3pt5",
@@ -41,6 +50,12 @@
         "vendor_name": "ShopA",
         "source": "shopa.example",
         "listing_url": "https://shopa.example/products/sv3pt5-4",
+        "vendor_product_id": null,
+        "match_confidence": 1.0,
+        "match_reasons": [
+          "collector_number",
+          "printed_total"
+        ],
         "unit_price_minor": 25,
         "currency": "USD",
         "condition": "NM",
@@ -61,6 +76,12 @@
           "vendor_name": "ShopA",
           "source": "shopa.example",
           "listing_url": "https://shopa.example/products/sv3pt5-4",
+          "vendor_product_id": null,
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 25,
           "currency": "USD",
           "condition": "NM",
@@ -79,6 +100,12 @@
           "vendor_name": "ShopB",
           "source": "shopb.example",
           "listing_url": "https://shopb.example/products/sv3pt5-4",
+          "vendor_product_id": null,
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 35,
           "currency": "USD",
           "condition": "NM",
@@ -97,6 +124,12 @@
           "vendor_name": "ebay_seller1",
           "source": "ebay",
           "listing_url": "https://ebay.com/itm/90673616499",
+          "vendor_product_id": "90673616499",
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 20,
           "currency": "USD",
           "condition": "NM",
@@ -108,10 +141,20 @@
           "page_acquired_at": "2026-12-03T08:00:00Z",
           "mocked": true
         }
-      ]
+      ],
+      "research_page_url": null
     },
     {
       "card_id": "sv3pt5-5",
+      "card_id_issuer": "pokemontcg.io",
+      "identifiers": [
+        {
+          "kind": "manufacturer",
+          "issuer": "pokemon",
+          "value": "MEW 005/165",
+          "url": null
+        }
+      ],
       "game": "pokemon",
       "name": "Charmeleon",
       "set_id": "sv3pt5",
@@ -145,6 +188,12 @@
         "vendor_name": "ebay_seller2",
         "source": "ebay",
         "listing_url": "https://ebay.com/itm/91872238728",
+        "vendor_product_id": "91872238728",
+        "match_confidence": 1.0,
+        "match_reasons": [
+          "collector_number",
+          "printed_total"
+        ],
         "unit_price_minor": 25,
         "currency": "USD",
         "condition": "NM",
@@ -165,6 +214,12 @@
           "vendor_name": "ShopA",
           "source": "shopa.example",
           "listing_url": "https://shopa.example/products/sv3pt5-5",
+          "vendor_product_id": null,
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 30,
           "currency": "USD",
           "condition": "NM",
@@ -183,6 +238,12 @@
           "vendor_name": "ShopB",
           "source": "shopb.example",
           "listing_url": "https://shopb.example/products/sv3pt5-5",
+          "vendor_product_id": null,
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 45,
           "currency": "USD",
           "condition": "NM",
@@ -201,6 +262,12 @@
           "vendor_name": "ebay_seller2",
           "source": "ebay",
           "listing_url": "https://ebay.com/itm/91872238728",
+          "vendor_product_id": "91872238728",
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 25,
           "currency": "USD",
           "condition": "NM",
@@ -212,10 +279,20 @@
           "page_acquired_at": "2026-12-03T08:00:00Z",
           "mocked": true
         }
-      ]
+      ],
+      "research_page_url": null
     },
     {
       "card_id": "sv3pt5-6",
+      "card_id_issuer": "pokemontcg.io",
+      "identifiers": [
+        {
+          "kind": "manufacturer",
+          "issuer": "pokemon",
+          "value": "MEW 006/165",
+          "url": null
+        }
+      ],
       "game": "pokemon",
       "name": "Charizard ex",
       "set_id": "sv3pt5",
@@ -249,6 +326,12 @@
         "vendor_name": "ShopA",
         "source": "shopa.example",
         "listing_url": "https://shopa.example/products/sv3pt5-6",
+        "vendor_product_id": null,
+        "match_confidence": 1.0,
+        "match_reasons": [
+          "collector_number",
+          "printed_total"
+        ],
         "unit_price_minor": 750,
         "currency": "USD",
         "condition": "NM",
@@ -269,6 +352,12 @@
           "vendor_name": "ShopA",
           "source": "shopa.example",
           "listing_url": "https://shopa.example/products/sv3pt5-6",
+          "vendor_product_id": null,
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 750,
           "currency": "USD",
           "condition": "NM",
@@ -287,6 +376,12 @@
           "vendor_name": "ShopB",
           "source": "shopb.example",
           "listing_url": "https://shopb.example/products/sv3pt5-6",
+          "vendor_product_id": null,
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 810,
           "currency": "USD",
           "condition": "NM",
@@ -305,6 +400,12 @@
           "vendor_name": "ebay_seller3",
           "source": "ebay",
           "listing_url": "https://ebay.com/itm/96245205723",
+          "vendor_product_id": "96245205723",
+          "match_confidence": 1.0,
+          "match_reasons": [
+            "collector_number",
+            "printed_total"
+          ],
           "unit_price_minor": 690,
           "currency": "USD",
           "condition": "NM",
@@ -316,7 +417,8 @@
           "page_acquired_at": "2026-12-03T08:00:00Z",
           "mocked": true
         }
-      ]
+      ],
+      "research_page_url": null
     }
   ]
 }
