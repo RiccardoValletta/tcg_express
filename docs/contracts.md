@@ -7,7 +7,7 @@
 | Service | Owner | Run command | URL |
 |---|---|---|---|
 | API (+ bounded worker threads) | Riccardo | `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000` | `http://localhost:8000` (`/docs` = Swagger, `/openapi.json`) |
-| Frontend (static, served by the API) | Riccardo | same process | `http://localhost:8000/app/` (`/` redirects there) |
+| Frontend (static, served by the API) | Riccardo | same process | `http://localhost:8000/app/` (`/` redirects to `/app/landing.html` (J-26); its "Find your cards" button opens the deck page `/app/flow.html`) |
 
 ## Repository layout
 ```
@@ -74,6 +74,7 @@ ranking.rank_offers(offers, constraints) -> {"ranked", "excluded", "median_lande
 Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; otherwise dev header `X-Demo-User: <name>`.
 - `GET /health` → `{ok, use_mocks, keenable, creem, creem_mode, llm_model}`
 - `GET /v1/cards/search?q=Charizard ex 199/165` → `{query, candidates: CardCandidate[], cached, mocked, source?, catalog_built_at?}` (free, rate limited). Since R-10 live mode searches the **local card database** (`source: "local_catalog"`, partial names like `pik`, identity only: `reference_prices: []`); the upstream API (and its strict free quota) is only the fallback when the database file is missing.
+- `GET /v1/cards/chase?limit=24&per_set=3` → `{cards: (CardCandidate & {image, cached, chase_tier})[], basis: "rarity", source, note}` (J-26, landing page; **public**, rate limited 600/h). "Top chase" = rarity tier (Special Illustration Rare, Hyper Rare, Secret… then Illustration/Ultra Rare), newest sets first, one printing per name, ≤ `per_set` per set, already-cached art first. No prices or popularity implied.
 - `GET /v1/cards/{card_id}` → one C1 `CanonicalCard` (R-05b; contracts/README.md → C1) from the local card database (else a demo card); identity only; 404 `not_found` for unknown ids.
 - `GET /v1/cards/{card_id}/image` → the card image (PNG/WebP) from our cache (R-11): public (no auth, for `<img>`), downloaded once from images.pokemontcg.io with TCGdex as fallback; 404 `image_not_found` for unknown ids. `CardCandidate.image_url` is unchanged (the catalog link, used by the UI as fallback).
 - `POST /v1/deck/parse {text}` → `{items: [{line_no, raw, quantity, name, set, number, candidates, ambiguous}], errors}`
@@ -147,6 +148,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 15:47: documented `GET /v1/cards/chase` and the `/` → `/app/landing.html` redirect (J-26, Jaime, merged in #33; reviewed by Riccardo). Affects: nobody (additive).
 - 15:16: added `GET /v1/cards/{card_id}` → `CanonicalCard` (R-05b). Affects: nobody (additive).
 - 15:04: `POST /v1/research` accepts a C1 `basket` (R-08); response adds `basket_id`. Old `items` body unchanged. Affects: Bassel (C2 `basket_id` now = the C1 id).
 - 14:44: documented `keenable.search(exclude_domains, query_time)` and `published_at` in results (Bassel's request; already in code). Affects: nobody (additive).
