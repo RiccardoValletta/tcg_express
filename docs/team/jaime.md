@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/optimizer/`
-- **Last updated:** 10:10
+- **Last updated:** 11:00
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -26,15 +26,16 @@
 ## Now
 - **Objective 2:** one CREEM test checkout selling **one paid deck optimization** (one-time product). Server-side verified webhook unlocks **that job's report exactly once**. Full wallet/packs, metering, subscriptions are deferred. Suggested: reuse the existing exactly-once webhook path; send `job_id` in checkout `metadata`/`request_id`; report stays locked (`402 payment_required`) until paid. Propose the API change to Riccardo (contract owner) first.
 - **Objective 3:** basket + card/shipping totals + difference vs baseline; keep `tests/test_optimizer.py` (brute force) green.
-- Set up the organizer-provided CREEM account/credits (test mode): API key + `python3 scripts/sponsor_check.py creem --create-product` (sandbox creation via `--create-sandbox` only as fallback), then register the webhook (`creem listen --forward-to http://localhost:8000/v1/webhooks/creem` or `POST /v1/webhooks`) and put the secret in `.env`.
 ## Done
+- CREEM test mode set up: test key, product (`CREEM_PRODUCT_CREDITS_SMALL`), webhook secret via `creem listen --forward-to http://localhost:8000/v1/webhooks/creem`.
+- **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 11:00 — CREEM test mode live: real checkout + signed webhook granted 50 credits once; JUDGING_LOG CREEM row refreshed (files: docs/team/jaime.md, JUDGING_LOG.md)
 - 10:10 — v0 scaffold by lead agent (files: integrations/creem.py, services/credits.py, optimizer/*)
 ## Next
-- Refresh the CREEM row in `JUDGING_LOG.md` once checkout + webhook are verified live.
-- Make one real test payment, read the server log for the exact webhook payload, and adjust `process_creem_event` if the shape differs from the docs sample.
+- Replay the same event from the dashboard/CLI to prove `duplicate` live (covered in tests, not yet live).
 - Measure cost per action from `report.metrics` → validate pricing (ADR-006).
 - P1: reconciliation (`GET` checkout) + CREEM Customer Credits mirror.
 ## Blocked
