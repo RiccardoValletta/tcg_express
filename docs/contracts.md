@@ -140,6 +140,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 | `PUBLIC_BASE_URL`, `FRONTEND_ORIGINS`, `DATABASE_URL`, `SUPABASE_JWT_SECRET` | api/db | Riccardo |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-opus-5-5`) | llm.py | Bassel |
 | `KEENABLE_API_KEY` (empty = keyless) | keenable.py | Bassel |
+| `POKEMONTCG_API_KEY` (optional, free from dev.pokemontcg.io; empty = keyless) | catalog.py (`X-Api-Key`, higher rate limits) | Riccardo (R-12) |
 | `CREEM_API_KEY` (`creem_test_…`), `CREEM_WEBHOOK_SECRET`, `CREEM_PRODUCT_CREDITS_SMALL`, `CREEM_ALLOW_LIVE` (never set) | creem.py, routes | Jaime |
 
 ## Fixtures
@@ -147,6 +148,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 15:31: optional env `POKEMONTCG_API_KEY` (R-12) sent as `X-Api-Key` to api.pokemontcg.io. Affects: Bassel (catalog.py, approval on the PR).
 - 15:16: added `GET /v1/cards/{card_id}` → `CanonicalCard` (R-05b). Affects: nobody (additive).
 - 15:04: `POST /v1/research` accepts a C1 `basket` (R-08); response adds `basket_id`. Old `items` body unchanged. Affects: Bassel (C2 `basket_id` now = the C1 id).
 - 14:44: documented `keenable.search(exclude_domains, query_time)` and `published_at` in results (Bassel's request; already in code). Affects: nobody (additive).
