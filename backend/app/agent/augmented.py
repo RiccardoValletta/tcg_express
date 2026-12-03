@@ -70,6 +70,22 @@ def offer_to_listing(o: dict) -> dict | None:
     }
 
 
+STALE_DAYS = 30  # an indexed page copy older than this gets a note; the listing still counts (it's real evidence)
+
+
+def _days_between(earlier: str, later: str) -> float:
+    try:
+        a = datetime.fromisoformat(earlier.replace("Z", "+00:00"))
+        b = datetime.fromisoformat(later.replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    if a.tzinfo is None:
+        a = a.replace(tzinfo=timezone.utc)
+    if b.tzinfo is None:
+        b = b.replace(tzinfo=timezone.utc)
+    return (b - a).total_seconds() / 86400
+
+
 def _reference_minor(card: dict, currency: str) -> int | None:
     for r in card.get("reference_prices") or []:
         if (r.get("currency") or "").upper() == currency and r.get("market_minor"):
@@ -82,8 +98,13 @@ def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditio
     quantity = int(entry.get("quantity") or 1)
     card = entry["card"]
     mine = [o for o in offers if o.get("card_id") == card_id]
-    listings = [li for li in (offer_to_listing(o) for o in mine) if li is not None]
-    not_listings = len(mine) - len(listings)
+    by_id: dict[str, dict] = {}  # duplicates (same listing seen twice): keep the most recent observation
+    for li in (offer_to_listing(o) for o in mine):
+        if li is not None and (li["listing_id"] not in by_id or li["observed_at"] > by_id[li["listing_id"]]["observed_at"]):
+            by_id[li["listing_id"]] = li
+    listings = list(by_id.values())
+    duplicates = sum(1 for o in mine if offer_to_listing(o) is not None) - len(listings)
+    not_listings = len(mine) - len(listings) - duplicates
     ref = _reference_minor(card, currency)
     nums = average_asking_price(listings, currency, conditions, ref)
     best, covers = best_qualifying_listing(listings, quantity, currency, conditions, ref)
@@ -96,6 +117,12 @@ def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditio
         notes.append(f"No catalog reference price in {currency}: suspected wrong-item prices aren't filtered.")
     if any(li["page_acquired_at"] for li in listings):
         notes.append("Some prices come from Keenable's indexed copy of the page; the listing may have changed.")
+    stale = [li for li in listings if li["page_acquired_at"] and _days_between(li["page_acquired_at"], researched_at) > STALE_DAYS]
+    if stale:
+        notes.append(f"{len(stale)} listing(s) come from a page copy more than {STALE_DAYS} days old; check the link "
+                     "before buying.")
+    if duplicates:
+        notes.append(f"{duplicates} duplicate listing(s) merged.")
     if any(li["mocked"] for li in listings):
         notes.append("Includes fixture/replay data, not live prices.")
 

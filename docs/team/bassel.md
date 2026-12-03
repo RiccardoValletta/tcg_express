@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 14:59
+- **Last updated:** 15:17
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
@@ -29,8 +29,9 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 2. ~~B-06 + B-07~~ done 13:58: `normalize.average_asking_price`, `normalize.best_qualifying_listing` (PR #7 merged).
 3. ~~B-09~~ done 14:36: `GET /v1/research/{job_id}/augmented` → C2 (`agent/augmented.py`); PR awaits Riccardo's approval (route in `routes.py`). **B-09a** still waits for Jaime's token-check function (D-14).
 4. **B-18** define C2b `CardResearchPage` (contract branch `docs/contract-c2b`, merged first), then **B-12** endpoint; **B-13** UI is in Riccardo's `frontend/` (D-12).
-5. ~~B-10a~~ done 14:59: `backend/fixtures/replay_deck.json` (live deck + card A, 0 mocked), runner prefers it, labeled replay. **B-10** research fixture cases still open.
+5. ~~B-10a~~ done 14:59: `backend/fixtures/replay_deck.json` (live deck + card A, 0 mocked), runner prefers it, labeled replay. ~~B-10~~ done 15:17: research edge cases end to end (`test_research_cases.py`).
 ## Done
+- 15:17 B-10: edge cases (duplicate, wrong language, stale, missing price, other/unsupported currency, empty search) tested end to end through C2.
 - 14:59 B-10a: labeled live replay captured (deck + card A), offline replay identical to the live runs; catalog fallback now labels a report `mixed`.
 - 14:36 B-09: C2 producer + endpoint; live deck run returns valid C2 with 0 mocked steps.
 - 14:26 B-01: C2 signed off (D-15 builder rules, no payload change); G1 C2 ticked.
@@ -41,6 +42,7 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 - 12:24 Live yield: card 4 ranked offers (eBay + shops); demo deck complete optimal basket, 0 mocked; Japanese printings rejected.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 15:17 feat/bassel-B-10-research-cases — B-10: end-to-end edge-case test through runner → C2; builder merges duplicates + notes stale page copies (>30 days) (files: backend/tests/test_research_cases.py, backend/app/agent/augmented.py, TASKS.md)
 - 14:59 feat/bassel-B-10a-live-replay — B-10a: capture tool `agent/capture_replay.py`, replay_deck.json (live deck + card A), runner overlays replay + 'Replay:' limitation; resolve_card fallback counted as mocked; conftest pins tests to synthetic fixtures; 3 tests (files: backend/app/agent/{capture_replay,runner}.py, backend/fixtures/replay_deck.json, backend/tests/{test_replay,conftest}.py, TASKS.md, JUDGING_LOG.md)
 - 14:36 feat/bassel-B-09-augmented — B-09: C2 builder (`agent/augmented.py`) + route `GET /v1/research/{job_id}/augmented` (owner 404, 409 unfinished, 402 locked); 7 tests; live deck run valid C2, 0 mocked (files: backend/app/agent/augmented.py, backend/app/api/routes.py, backend/tests/test_augmented.py, TASKS.md, JUDGING_LOG.md)
 - 14:26 feat/bassel-B-01-c2-signoff — B-01 done: C2 sign-off line in contracts/README.md changelog, G1 C2 ticked (files: contracts/README.md, TASKS.md, docs/team/bassel.md)
