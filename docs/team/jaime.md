@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 15:38
+- **Last updated:** 15:41
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -41,6 +41,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 15:41 feat/jaime-J-26-pack-opening (task J-27) — research wait is a looping pack opening from the deck (holo chase = rarest deck card), flavor line in holo gradient below, real counts kept (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 15:38 feat/jaime-J-26-landing — J-26 landing page at `/`: 3 fanned chase cards + CTA to the deck builder; top chase cards grid from `GET /v1/cards/chase` (rarity tiers, newest first, cached art first) (files: frontend/landing.html, frontend/landing.css, frontend/landing.js, backend/app/api/routes.py, backend/app/main.py, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 15:30 feat/jaime-J-25-frontend-tweaks — review fixes: escaped quantity, Pro-link text only in fee mode; research progress = rotating TCG flavor lines + real step/Keenable counts, raw log collapsed (files: frontend/flow.js, frontend/flow.html, frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 15:10 feat/jaime-J-24-price-comparison — live test run fixes: saving = research average vs best price over found cards (D-16), cards-not-found section, stock note, low-price flag ranks last, seller names + unused sources marked, run.py detects local Anthropic login; J-03..J-10 dropped (files: backend/app/services/billing.py, backend/app/optimizer/ranking.py, frontend/flow.js, frontend/flow.html, frontend/theme.css, run.py, backend/tests/test_price_comparison.py, TASKS.md, JUDGING_LOG.md)

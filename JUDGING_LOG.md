@@ -375,6 +375,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `frontend/tests/research_page.test.js` on the contract sample (all sections, labels, escaping); `pytest -q` 170 passed; page and sample served by the app. **Not yet with live data**: the B-12 endpoint isn't merged; until then the page says it isn't available, and `card.html` without parameters shows the labeled sample. Not checked in a browser.
 - **Pitch evidence** — "Click any card to see every listing we found and the exact page each price came from."
 
+### 2026-12-03 15:41 Helsinki — Pack-opening animation while research runs (J-27)
+
+- **Decision and reason** — Live research takes 1–3 minutes, the longest wait in the demo. The panel now loops a booster-pack opening built from the user's own deck. The pack tears open, the cards flip and fan out, and the rarest deck card is revealed last as a holographic chase card. Then a new pack drops in. The flavor line sits below in a holo gradient. The factual line ("N research steps · K via Keenable") and the full agent log stay available.
+- **Judging criteria** — Demo (an engaging wait that keeps the judges' attention during live research), creativity.
+- **Where it lives** — Deck page step 2 → `frontend/motion.js` (`playPack`, `packContents`), `frontend/theme.css` (`.pk-*`). Card art is served from our image cache; the pack and card back are our own design, and the energy cards are drawn in CSS.
+- **Deployment** — Local; branch `feat/jaime-J-26-pack-opening`.
+- **Verification** — Headless Chrome, replay mode. Deck case: Charizard ex revealed as the holo chase after Pidgeotto, Pidgeot ex and energy cards, then the loop restarts. Single card: that card is the chase. Empty deck: energy only. Reduced motion: a static fan. No console errors. Decorative only: no data is shown in the animation.
+- **Pitch evidence** — n/a (presentation).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
