@@ -236,7 +236,7 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `tests/test_card_search.py` (4 tests: completeness, partial names/ranking, endpoint in live mode with no upstream call and a 1-search quota, beginner deck 6/6 exact); `pytest -q` 87 passed; ~40 ms per query. Demo/replay mode still searches only the 10 cards that have replay offers. Not yet checked in a browser.
 - **Pitch evidence** — "Type three letters and pick from every English Pokémon card ever printed, instantly, even offline."
 
-### 2026-12-03 13:46 Helsinki — Page identity v1 for the demo page (branch `feat/jaime-J-20-page-identity`)
+### 2026-12-03 13:46 Helsinki — Page identity v1 for the demo page (task J-21, branch `feat/jaime-J-20-page-identity`)
 
 - **Decision and reason** — The demo page needed a recognizable look and feedback during the long waits (live research takes 20–70 s). It adds a "holographic foil" theme in light and dark, plus an animation at each wait: skeleton tiles during search, a research scanner that fans the deck's cards under a scanning beam with the current agent step, a branded loader until the CREEM checkout frame loads, a pulse while waiting for the verified webhook, a count-up of the savings, and a short burst on unlock. All of it lives in two new files and watches the existing page, so no app logic changed. Honesty labels (demo data, estimated shipping, simulated payment) keep their warning style. A zero or negative net saving is shown in a neutral style with no celebration. Animations are off for users with reduced motion enabled.
 - **Judging criteria** — Demo (clear, polished flow; the Keenable research wait is visible and explained), creativity.
