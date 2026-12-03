@@ -303,6 +303,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `tests/test_card_images.py` (5 tests, simulated network: download then serve from disk, TCGdex fallback, non-image not cached, unknown/malformed ids never hit the network, public endpoint); `pytest -q` 128 passed. Real run: 10 demo images fetched in 4 s; real TCGdex fallback downloads for Base Set, 151, Evolving Skies; cached image served in ~6 ms. Not yet checked in a browser.
 - **Pitch evidence** — n/a (reliability).
 
+### 2026-12-03 14:36 Helsinki — Research result as a typed hand-off (B-09, C2 producer)
+
+- **Decision and reason** — A finished research job is now served as the shared C2 contract (`AugmentedBasket`): per card, the average asking price, the best offer that can fill the quantity (with seller and link), every listing found, and plain-language notes on what was left out and why. Jaime's checkout quote and the free summary build on it, so the three parts meet through one validated payload instead of the runner's internal report. A card with problems is reported on that card (`no_offers` / `partial`), not as a failed job.
+- **Judging criteria** — Technical execution (typed, validated module boundary; owner-scoped endpoint), sponsor integration (each listing keeps its Keenable source link and indexed-copy age), business logic (honest per-card status, e.g. "best offer doesn't cover the quantity").
+- **Where it lives** — `GET /v1/research/{job_id}/augmented` → `backend/app/api/routes.py` → `backend/app/agent/augmented.py`; rules `contracts/README.md` → C2 (D-15).
+- **Deployment** — Local; branch `feat/bassel-B-09-augmented` → PR (route needs Riccardo's approval).
+- **Verification** — `backend/tests/test_augmented.py` (7 tests: valid C2 from a fixture deck job, owner 404, 409 while running, 402 when the report is locked, D-15 mapping, wrong item visible but never best, per-card `no_offers`). **Live** deck run (`USE_MOCKS=false`, Keenable + Claude): 22 live steps, 0 mocked → valid C2, `data_label: live`. Charmander best 23¢ (PokePursuit TCG, 11 in stock), Charmeleon 50¢ (one suspected wrong item excluded), Charizard ex `partial`: best $7.00 on eBay with unknown stock for 2 copies.
+- **Pitch evidence** — "Every card tells you what we found, what we threw out and why, and whether the best offer can actually fill your order."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

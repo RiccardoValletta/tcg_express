@@ -1,0 +1,144 @@
+"""C2 producer (owner: Bassel, task B-09): a finished research job -> contract `AugmentedBasket`.
+
+Input is what the runner stored: the job (items, constraints) + its report body (cards, offers, data_label).
+Rules: contracts/README.md → C2 builder rules (D-15). Numbers come from B-06/B-07
+(`normalize.average_asking_price`, `normalize.best_qualifying_listing`). Pure: no network, no DB writes.
+Output is validated by `contracts.AugmentedBasket` before it leaves this module.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import get_args
+
+from .. import contracts as C
+from ..api.canonical import basket_item_from_candidate
+from ..services.normalize import MIN_MATCH, average_asking_price, best_qualifying_listing
+
+CURRENCIES = set(get_args(C.Currency))
+CONDITIONS = set(get_args(C.Condition))
+
+
+def _iso(dt) -> str:
+    if dt is None:
+        return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(dt, str):
+        return dt
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def offer_to_listing(o: dict) -> dict | None:
+    """Runner Offer -> C2 Listing dict, or None when D-15 says it isn't a listing (no confirmed price, match < 0.6,
+    or a currency C2 can't carry). Mapping: contracts/README.md → C2."""
+    cur = (o.get("currency") or "").upper()
+    if o.get("price_minor") is None or o.get("match_confidence", 0) < MIN_MATCH or cur not in CURRENCIES:
+        return None
+    ext = o.get("external_id") or ""
+    ebay_item = ext.split(":", 1)[1] if o.get("source") == "ebay" and ext.startswith("ebay:") else None
+    vendor_id = o.get("seller_key") or (f"ebay:item:{ebay_item}" if ebay_item else o.get("source"))
+    caveats = o.get("caveats") or []
+    qty = o.get("quantity")
+    if qty == 0 or "out_of_stock" in caveats:
+        availability = "out_of_stock"
+    elif qty is not None and qty > 0:
+        availability = "in_stock"
+    else:
+        availability = "unverified"
+    ship = o.get("shipping_minor")
+    return {
+        "listing_id": o["offer_id"],
+        "card_id": o["card_id"],
+        "vendor_id": vendor_id,
+        "vendor_name": o.get("seller_name"),
+        "source": o.get("source"),
+        "listing_url": o["url"],
+        "vendor_product_id": ebay_item,  # eBay item number; shops show no product id we trust (URL isn't one)
+        "match_confidence": float(o.get("match_confidence", 0)),
+        "match_reasons": list(o.get("match_reasons") or []),
+        "unit_price_minor": o["price_minor"],
+        "currency": cur,
+        "condition": o.get("condition") if o.get("condition") in CONDITIONS else None,
+        "quantity_available": qty if qty is None or qty >= 0 else None,
+        "shipping_minor": ship,
+        "shipping_scope": (o.get("shipping_scope") or "unknown") if ship is not None else "unknown",
+        "availability": availability,
+        "observed_at": o["observed_at"],
+        # observed_at is the indexed-copy time when Keenable served a stored copy (build_offer)
+        "page_acquired_at": o["observed_at"] if any(c.startswith("indexed_copy_") for c in caveats) else None,
+        "mocked": bool(o.get("mocked")),
+    }
+
+
+def _reference_minor(card: dict, currency: str) -> int | None:
+    for r in card.get("reference_prices") or []:
+        if (r.get("currency") or "").upper() == currency and r.get("market_minor"):
+            return r["market_minor"]
+    return None
+
+
+def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditions: list[str] | None,
+          researched_at: str, cancelled: bool) -> dict:
+    quantity = int(entry.get("quantity") or 1)
+    card = entry["card"]
+    mine = [o for o in offers if o.get("card_id") == card_id]
+    listings = [li for li in (offer_to_listing(o) for o in mine) if li is not None]
+    not_listings = len(mine) - len(listings)
+    ref = _reference_minor(card, currency)
+    nums = average_asking_price(listings, currency, conditions, ref)
+    best, covers = best_qualifying_listing(listings, quantity, currency, conditions, ref)
+
+    notes = list(nums["notes"])
+    if not_listings:
+        notes.insert(0, f"{not_listings} offer(s) left out: no confirmed price, not clearly this exact card, "
+                        "or a currency we can't show.")
+    if ref is None and listings:
+        notes.append(f"No catalog reference price in {currency}: suspected wrong-item prices aren't filtered.")
+    if any(li["page_acquired_at"] for li in listings):
+        notes.append("Some prices come from Keenable's indexed copy of the page; the listing may have changed.")
+    if any(li["mocked"] for li in listings):
+        notes.append("Includes fixture/replay data, not live prices.")
+
+    if nums["comparable_listing_count"] == 0:
+        status = "no_offers"
+    elif covers and not cancelled:
+        status = "complete"
+    else:
+        status = "partial"  # best listing doesn't cover the quantity, or the job was cancelled early
+    return {
+        **basket_item_from_candidate(card, quantity),
+        "research": {"status": status, "price_basis": "asking", **{k: nums[k] for k in (
+            "average_asking_price_minor", "comparable_listing_count", "conditions_included")},
+            "excluded_listing_count": nums["excluded_listing_count"] + not_listings,
+            "currency": currency, "researched_at": researched_at, "notes": notes},
+        "best_listing": best if status != "no_offers" else None,
+        "best_listing_covers_quantity": covers if status != "no_offers" else None,
+        "listings": listings,
+        "research_page_url": None,  # C2b (B-18/B-12) not built yet
+    }
+
+
+def build_augmented_basket(job, report: dict, basket_id: str | None = None) -> dict:
+    """Finished job + its stored report body -> validated C2 `AugmentedBasket` dict (one item per researched card,
+    in request order). Per-card problems are reported per item (`research.status`), not as a job failure."""
+    cons = dict(job.constraints or {})
+    currency = (cons.get("currency") or "USD").upper()
+    if currency not in CURRENCIES:
+        raise ValueError(f"currency {currency} not supported by C2")
+    conditions = [c for c in (cons.get("conditions") or []) if c in CONDITIONS] or None
+    researched_at = _iso(getattr(job, "finished_at", None))
+    cards = report.get("cards") or {}
+    order = [it["catalog_id"] for it in (job.input or {}).get("items", []) if it["catalog_id"] in cards]
+    order += [cid for cid in cards if cid not in order]
+    items = [_item(cid, cards[cid], report.get("offers") or [], currency, conditions, researched_at,
+                   bool(report.get("cancelled"))) for cid in order]
+    out = {
+        "contract_version": C.CONTRACT_VERSION,
+        "basket_id": basket_id or (job.input or {}).get("basket_id") or f"research_{job.id}",
+        "research_job_id": job.id,
+        "currency": currency,
+        "researched_at": researched_at,
+        "data_label": report.get("data_label") or "fixture",
+        "items": items,
+    }
+    return C.AugmentedBasket.model_validate(out).model_dump()
