@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import copy
 import os
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, select
@@ -451,3 +452,41 @@ def handle_subscription_event(s: Session, etype: str, obj: dict) -> str:
     sub.provider_subscription_id = sub.provider_subscription_id or sub_id
     sub.current_period_end = obj.get("current_period_end_date") or sub.current_period_end
     return "subscription_updated"
+
+
+# ---------- reconciliation (J-28) ----------
+# A webhook can be lost (forwarder down, wrong signing secret, server restarted). While a real CREEM checkout is
+# pending, ask CREEM's test API whether it was paid; a paid one goes through the same exactly-once grant as the
+# webhook (ledger key per checkout), so a late webhook afterwards is a no-op ("duplicate_checkout").
+RECONCILE_EVERY_S = 5
+RECONCILE_WINDOW = timedelta(hours=24)
+_last_reconcile: dict[str, float] = {}
+
+
+def reconcile_candidates(s: Session, user_id: str) -> list[dict]:
+    """Paid CREEM checkouts of this user that our DB still has as pending. Network: one GET per pending checkout,
+    at most every RECONCILE_EVERY_S seconds each. Errors are swallowed (the webhook path still works)."""
+    if mock_payments():
+        return []
+    from ..integrations import creem
+    cutoff = datetime.now(timezone.utc) - RECONCILE_WINDOW
+    rows = s.execute(select(CheckoutSession).where(CheckoutSession.user_id == user_id,
+                                                   CheckoutSession.status == "pending",
+                                                   CheckoutSession.provider_checkout_id.is_not(None))).scalars().all()
+    paid = []
+    for cs in rows:
+        created = cs.created_at if cs.created_at.tzinfo else cs.created_at.replace(tzinfo=timezone.utc)
+        if cs.mocked or created < cutoff:
+            continue
+        t = time.monotonic()
+        if t - _last_reconcile.get(cs.id, -1e9) < RECONCILE_EVERY_S:
+            continue
+        _last_reconcile[cs.id] = t
+        try:
+            obj = creem.get_checkout(cs.provider_checkout_id)
+        except Exception:  # noqa: BLE001 - reconciliation is best effort
+            continue
+        if (obj.get("status") == "completed" and (obj.get("order") or {}).get("status") == "paid"
+                and str(obj.get("request_id") or "") == cs.id and obj.get("mode", "test") == "test"):
+            paid.append(obj)
+    return paid

@@ -393,6 +393,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `test_contracts.py::test_card_research_page_rules`; `test_research_page.py` (3 tests: the page matches C2 for every deck card and is linked; owner and card-not-in-job 404; the B-10 edge cases produce the exact exclusion counts). Full `pytest -q` green. Not yet checked on a live run.
 - **Pitch evidence** — "Click any card and see every listing we found, what we threw out and why, and the page each price came from."
 
+### 2026-12-03 15:51 Helsinki — CREEM reconciliation: a paid checkout always becomes tokens (J-28)
+
+- **Decision and reason** — A real test-mode token-pack payment completed at CREEM (order paid, email sent), but its webhook never reached our server (most likely rejected for a signing-secret mismatch after the `creem listen` forwarder restarted), so no tokens were granted. Also, the pack checkout returned to the old `/app/` page, so the embedded popup never closed. Fix: while a real checkout is pending, reading the balance (`GET /v1/credits`, which the page polls) asks CREEM's test API for that checkout. A completed, paid checkout whose `request_id` matches our session goes through the same exactly-once grant as the webhook (ledger key per checkout), so a late webhook is a no-op. Pack checkouts now return to the deck page, which closes the popup.
+- **Judging criteria** — CREEM integration (a second CREEM API call verifies payment server-side, so a payment can't be lost), technical execution (idempotent across webhook + reconciliation, tested), demo (the purchase works even if the webhook forwarder hiccups on stage).
+- **Where it lives** — Header "Buy tokens" → CREEM checkout → `GET /v1/credits` → `backend/app/services/billing.py` (`reconcile_candidates`), `backend/app/integrations/creem.py` (`get_checkout`), `backend/app/api/routes.py` (`get_credits`, pack `success_url`).
+- **Deployment** — Local; branch `fix/jaime-J-28-creem-reconcile`.
+- **Verification** — `backend/tests/test_reconcile.py` (5 tests: grant once, late webhook no-op, unpaid ignored, mismatched session ignored, CREEM errors don't break the balance, mock mode never calls CREEM); full suite green. **Live (CREEM test mode):** `GET /v1/checkouts?checkout_id=…` returned `completed` / order `paid` €4.99. Two paid-but-ungranted checkouts (15:46 and 14:40) were granted once each on the next balance read; an unpaid checkout stayed pending.
+- **Pitch evidence** — "Tokens only appear after CREEM confirms the payment, either through the signed webhook or our own server-side check, and never twice."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
