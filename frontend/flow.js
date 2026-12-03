@@ -6,9 +6,13 @@ const $ = (id) => document.getElementById(id);
 const S = { searchSeq: 0, items: [], jobId: null, lastSeq: 0, poll: null, payPoll: null, report: null, plan: "free", mocked: false, searchCache: {},
   feeMode: false, credits: null };
 
+// Demo identity (no login yet): sent as X-Demo-User. Not shown in the nav; to start as a fresh user (e.g. for a
+// recording) open flow.html?user=judge-demo once: it is remembered in this browser.
+(() => {
+  const u = (new URLSearchParams(location.search).get("user") || "").trim();
+  if (/^[A-Za-z0-9_.-]{1,32}$/.test(u)) localStorage.setItem("cs_user", u);
+})();
 const user = () => localStorage.getItem("cs_user") || "demo";
-$("user").value = user();
-$("user").addEventListener("change", (e) => { localStorage.setItem("cs_user", e.target.value.trim() || "demo"); refreshPlan(); });
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts,
@@ -52,16 +56,8 @@ async function refreshPlan() {
     $("plan").className = "pill" + (p.plan === "pro" ? " pro" : "");
     $("goPro").classList.toggle("hidden", p.plan === "pro" || !p.subscription_available);
     S.feeMode = !!p.pay_per_report;
-    // Dev overrides (DEV_TOKENS / DEV_PRO) are testing shortcuts: label them so free tokens never look paid.
-    let dev = $("devBadge");
-    if (p.dev && !dev) { dev = document.createElement("span"); dev.id = "devBadge"; dev.className = "pill warn"; $("mode").after(dev); }
-    if (dev) {
-      dev.classList.toggle("hidden", !p.dev);
-      if (p.dev) {
-        dev.textContent = "DEV: " + [p.dev.pro ? "Pro forced" : "", p.dev.tokens ? `tokens topped up to ${p.dev.tokens}` : ""].filter(Boolean).join(" · ");
-        dev.title = "DEV_TOKENS / DEV_PRO are set on the server: testing shortcuts, not real payments";
-      }
-    }
+    // DEV_TOKENS / DEV_PRO (testing shortcuts) still work on the server, but the nav shows no dev elements;
+    // GET /v1/billing/plan reports them in `dev` for anyone who needs to check.
     $("payStep").classList.toggle("hidden", !S.feeMode);
     document.querySelectorAll("#stepper li[data-step='4']").forEach((li) => { li.textContent = S.feeMode ? "4 · Summary" : "3 · Buy"; });
     if (S.feeMode) $("costHint").textContent = "Legacy fee mode (PAY_PER_REPORT=true): research is free, you pay to unlock the optimized basket.";

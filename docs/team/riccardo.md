@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 16:02
+- **Last updated:** 16:42
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -26,6 +26,7 @@
 - Task board (`TASKS.md`, R- rows), in order: R-05a search endpoint tests → R-06a search loading state → R-04b live partial search → R-03a TCGdex fallback; then R-05b (card detail) and R-08 (deck page sends C1, needs Bassel's B-01).
 - Housekeeping from Jaime's requests: owned-dirs + reading list in `CLAUDE.md`/project brief (D-12), log Jaime's API additions in `docs/contracts.md`, review Jaime's edits to `routes.py`/`schemas.py`/`conftest.py`.
 ## Done
+- 16:42 fix: nav shows no developer elements (DEV badge, user box removed; `?user=` sets the demo user); backend DEV_* overrides unchanged.
 - 15:40 B-13 (from Bassel): per-card research page `/app/card.html` (C2b), linked from the summary.
 - 15:23 R-09: search + deck validation tests (ambiguous printings, variants, catalog down, duplicate add, latency).
 - 15:16 R-05b: `GET /v1/cards/{card_id}` → CanonicalCard.
@@ -38,6 +39,7 @@
 - 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 16:42 fix/riccardo-nav-dev-elements — removed the DEV badge (Jaime's J-23) and the User box from the deck page nav; demo user via `flow.html?user=`; video script step 3 updated (files: frontend/flow.html, frontend/flow.js, frontend/tests/nav_no_dev.test.js, frontend/tests/harness.js, docs/video_script.md, JUDGING_LOG.md)
 - 16:02 docs/video-script — 2-min video script (token model, live Keenable + CREEM test checkout, shot list, voice-over, fallbacks) (files: docs/video_script.md)
 - 15:47 docs/contract-cards-chase — reviewed Jaime's #33 after the fact (public rate-limited chase endpoint, escaped landing page, CTA → flow.html): OK; documented /v1/cards/chase + landing redirect; approved Bassel's #32 (B-12) (files: docs/contracts.md)
 - 15:40 feat/riccardo-B-13-research-page — per-card research page rendering C2b, sample-file fallback labeled, summary links (files: frontend/card.html, frontend/card.js, frontend/fixtures/card_research_page.demo.json, frontend/flow.js, frontend/tests/research_page.test.js, TASKS.md, JUDGING_LOG.md)
@@ -69,4 +71,4 @@
 ## Requests to others
 - [open] To Bassel: optional: when pokemontcg.io fails in `resolve_card`, use `app.api.card_search.get(card_id)` for the card identity (same shape, `reference_prices: []`) instead of the fixture fallback. The API goes offline 2027-03-01.
 - [open] To Jaime: implement the backend of the accepted "Pay-per-optimization unlock" contract (docs/contracts.md); tell me when it's on main and I'll switch the UI.
-- [open] To Bassel: make `runner._fixtures()` prefer `backend/fixtures/replay_deck.json` (your captured live offers) over `demo_fixtures.json` when it exists, so the fallback replays real captured data (Objective 4).
+- [done 14:59, PR #19] To Bassel: make `runner._fixtures()` prefer `backend/fixtures/replay_deck.json` (your captured live offers) over `demo_fixtures.json` when it exists, so the fallback replays real captured data (Objective 4).
