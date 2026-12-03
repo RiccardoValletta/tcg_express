@@ -19,6 +19,8 @@ os.environ["CREEM_PRODUCT_SUBSCRIPTION"] = ""
 os.environ["MOCK_PAYMENTS"] = "true"  # .env may set false for run.py --mock --creem
 os.environ["WINDOW_TOKENS"] = "60"
 os.environ["WINDOW_HOURS"] = "5"
+os.environ["DEV_TOKENS"] = ""  # dev overrides off unless a test opts in (.env may set them)
+os.environ["DEV_PRO"] = ""
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402

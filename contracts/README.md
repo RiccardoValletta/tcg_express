@@ -19,7 +19,7 @@ fixtures, schemas and hand-off invariants in sync.
 
 | # | Payload | Producer → consumer | Model / schema | Fixture | Endpoint (status) |
 |---|---|---|---|---|---|
-| C1 | `CanonicalBasket` | Riccardo (deck page) → Bassel (research) | `CanonicalBasket` / `schemas/canonical_basket.v1.schema.json` | `fixtures/canonical_basket.demo.json` | `POST /v1/research` body `{basket, max_credits?, idempotency_key}`: **TODO R-08 + B-09a** (today: `{mode:"deck", items:[{catalog_id, quantity}]}`) |
+| C1 | `CanonicalBasket` | Riccardo (deck page) → Bassel (research) | `CanonicalBasket` / `schemas/canonical_basket.v1.schema.json` | `fixtures/canonical_basket.demo.json` | `POST /v1/research` body `{basket, max_credits?, idempotency_key}`: **done R-08 (15:05)**; producer `frontend/basket.js` (deck page) + `backend/app/api/canonical.py`; old `{mode, items}` body still accepted |
 | C2 | `AugmentedBasket` | Bassel → free-summary UI + Jaime | `AugmentedBasket` / `augmented_basket.v1` | `fixtures/augmented_basket.demo.json` | `GET /v1/research/{job_id}/augmented`: **TODO B-09** (today: `report.offers` + `report.ranking`/`report.basket`) |
 | C3 | `QuoteRequest` | checkout UI → Jaime | `QuoteRequest` / `quote_request.v1` | `fixtures/quote_request.demo.json` | `POST /v1/checkout/quote`: **TODO J-03** |
 | C4 | `CheckoutQuote` | Jaime → checkout UI | `CheckoutQuote` / `checkout_quote.v1` | `fixtures/checkout_quote.demo.json` | response of `POST /v1/checkout/quote`: **TODO J-03/J-04** |
