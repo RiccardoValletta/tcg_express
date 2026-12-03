@@ -121,3 +121,79 @@ def ensure(card_id: str) -> Path | None:
         tmp.write_bytes(data)
         tmp.replace(dest)  # atomic: a reader never sees half a file
         return dest
+
+
+# ---------- preload (R-11a): which images to cache ahead of time ----------
+DEMO_IDS = ["sv3pt5-199", "sv3pt5-4", "sv3pt5-5", "sv3pt5-6", "sv3-125", "sv3-164", "sv3pt5-16", "sv3pt5-17",
+            "sv3pt5-25", "sv3pt5-151"]
+# There is no free popularity data, so "top" = newest cards + the chase rarities collectors look for (best tier first).
+CHASE_TIERS = [
+    {"Special Illustration Rare", "Hyper Rare", "Mega Hyper Rare", "Rare Secret", "Rare Rainbow", "Shiny Ultra Rare",
+     "Gold Rare"},
+    {"Illustration Rare", "Ultra Rare", "Rare Ultra", "Rare Shiny GX", "Amazing Rare", "Radiant Rare", "Rare Shining",
+     "Trainer Gallery Rare Holo", "Classic Collection"},
+]
+
+
+def _newest_first(cards: list[dict]) -> list[dict]:
+    return sorted(cards, key=lambda c: (-int((c.get("release_date") or "0").replace("/", "") or 0),
+                                        c["catalog_id"].rsplit("-", 1)[0],
+                                        card_search._num_key(c.get("collector_number"))))
+
+
+def preload_ids(n: int = 1000, new_share: float = 0.8) -> list[str]:
+    """Demo cards, then `new_share` of n from the newest sets, then the rest from the top chase rarities (newest first)."""
+    d = card_search._db()
+    if d is None or n <= 0:
+        return []
+    out: list[str] = [i for i in DEMO_IDS if i in d["by_id"]][:n]
+    seen = set(out)
+    newest = _newest_first(d["cards"])
+    for c in newest:
+        if len(out) >= max(len(DEMO_IDS), round(n * new_share)):
+            break
+        if c["catalog_id"] not in seen:
+            out.append(c["catalog_id"]); seen.add(c["catalog_id"])
+    for tier in CHASE_TIERS:
+        for c in newest:
+            if len(out) >= n:
+                return out
+            if c.get("rarity") in tier and c["catalog_id"] not in seen:
+                out.append(c["catalog_id"]); seen.add(c["catalog_id"])
+    return out
+
+
+def prefetch(ids: list[str], workers: int = 16, log=None) -> dict:
+    """Cache these images (already cached ones are skipped). Returns {requested, fetched, failed, seconds}."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [i for i in ids if cached_path(i) is None]
+    t0, ok, failed = time.time(), 0, []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for cid, path in zip(todo, pool.map(ensure, todo)):
+            if path:
+                ok += 1
+            else:
+                failed.append(cid)
+    res = {"requested": len(ids), "already_cached": len(ids) - len(todo), "fetched": ok, "failed": len(failed),
+           "seconds": round(time.time() - t0, 1)}
+    if log:
+        log(f"card image preload: {res}" + (f" e.g. failed {failed[:5]}" if failed else ""))
+    return res
+
+
+def start_background_preload(n: int) -> threading.Thread | None:
+    """Called on app start: preload in a daemon thread so the app is usable immediately. n <= 0 disables it."""
+    if n <= 0 or not card_search.available():
+        return None
+    import logging
+    log = logging.getLogger("uvicorn.error").info
+
+    def run():
+        try:
+            prefetch(preload_ids(n), log=log)
+        except Exception as e:  # noqa: BLE001  (never crash the app because of a cache warm-up)
+            log(f"card image preload stopped: {type(e).__name__}: {e}")
+    t = threading.Thread(target=run, name="card-image-preload", daemon=True)
+    t.start()
+    return t

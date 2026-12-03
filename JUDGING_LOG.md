@@ -312,6 +312,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `backend/tests/test_augmented.py` (7 tests: valid C2 from a fixture deck job, owner 404, 409 while running, 402 when the report is locked, D-15 mapping, wrong item visible but never best, per-card `no_offers`). **Live** deck run (`USE_MOCKS=false`, Keenable + Claude): 22 live steps, 0 mocked → valid C2, `data_label: live`. Charmander best 23¢ (PokePursuit TCG, 11 in stock), Charmeleon 50¢ (one suspected wrong item excluded), Charizard ex `partial`: best $7.00 on eBay with unknown stock for 2 copies.
 - **Pitch evidence** — "Every card tells you what we found, what we threw out and why, and whether the best offer can actually fill your order."
 
+### 2026-12-03 14:59 Helsinki — Top 1000 card images preloaded at startup
+
+- **Decision and reason** — So the demo never waits for card art, the app now warms its image cache in the background as it starts: the 10 demo cards, then 80% newest-set cards and 20% top chase rarities (no free popularity data exists, so "top" is defined by recency and rarity). It also showed that pokemontcg.io has no images for the newest sets, which now come from TCGdex.
+- **Judging criteria** — Demo (images ready before anyone searches), technical execution (non-blocking warm-up, never crashes the app).
+- **Where it lives** — App start (`backend/app/main.py`) → `card_images.start_background_preload`; manual: `scripts/prefetch_card_images.py --top 1000`; env `PRELOAD_CARD_IMAGES` (0 = off).
+- **Deployment** — Local; each machine builds its own cache (gitignored).
+- **Verification** — Real run: server answering after 1 s while images download; 1000/1000 cached, 0 failed, 52 MB (~780 via TCGdex). `pytest -q` 138 passed. Not checked in a browser.
+- **Pitch evidence** — n/a (reliability).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

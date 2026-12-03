@@ -77,3 +77,32 @@ def test_unknown_or_malformed_ids_never_hit_the_network(client, net):
 def test_endpoint_is_public_for_img_tags(client, net):
     net.routes[POKE_6] = lambda u: resp(u, content=PNG)
     assert client.get("/v1/cards/sv3pt5-6/image", headers={}).status_code == 200  # no X-Demo-User header
+
+
+# ---------- R-11a: preload the top cards at startup ----------
+def test_preload_mix_is_demo_then_newest_then_chases():
+    from app.api import card_search
+    ids = card_images.preload_ids(1000)
+    assert len(ids) == len(set(ids)) == 1000
+    assert ids[:10] == card_images.DEMO_IDS                                   # demo cards first
+    newest = max(card_search.get(i)["release_date"] for i in ids)
+    assert card_search.get(ids[10])["release_date"] == newest                 # then the newest set
+    chase = {r for tier in card_images.CHASE_TIERS for r in tier}
+    assert all(card_search.get(i)["rarity"] in chase for i in ids[800:])      # last 20%: chase rarities
+    assert card_images.preload_ids(0) == [] and len(card_images.preload_ids(50)) == 50
+
+
+def test_prefetch_skips_cached_and_reports(net):
+    net.routes[POKE_6] = lambda u: resp(u, content=PNG)
+    first = card_images.prefetch(["sv3pt5-6", "nope-1"], workers=2)
+    assert (first["fetched"], first["failed"]) == (1, 1)
+    again = card_images.prefetch(["sv3pt5-6"], workers=2)
+    assert (again["already_cached"], again["fetched"]) == (1, 0) and net.calls.count(POKE_6) == 1
+
+
+def test_background_preload_off_when_zero_and_never_crashes(net, monkeypatch):
+    assert card_images.start_background_preload(0) is None                    # tests pin PRELOAD_CARD_IMAGES=0
+    monkeypatch.setattr(card_images, "preload_ids", lambda n: (_ for _ in ()).throw(RuntimeError("boom")))
+    t = card_images.start_background_preload(5)
+    t.join(5)
+    assert not t.is_alive()                                                    # error logged, app unaffected

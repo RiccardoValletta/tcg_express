@@ -7,6 +7,7 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp(prefix="cardscout-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["USE_MOCKS"] = "true"
+os.environ["PRELOAD_CARD_IMAGES"] = "0"  # no image downloads in tests (R-11a)
 os.environ["SUPABASE_JWT_SECRET"] = ""
 os.environ["CREEM_WEBHOOK_SECRET"] = "whsec_test_secret"
 os.environ["CREEM_API_KEY"] = ""

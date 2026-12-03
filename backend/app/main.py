@@ -1,6 +1,8 @@
 """FastAPI app. Run: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000`. Owner: Riccardo."""
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,6 +11,7 @@ from pathlib import Path
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api import card_images
 from .api.routes import router
 from .config import settings
 from .db import init_db
@@ -23,6 +26,8 @@ app.include_router(router)
 @app.on_event("startup")
 def _startup() -> None:
     init_db()
+    # R-11a: warm the card image cache in the background (demo cards, newest sets, top chase cards); 0 = off
+    card_images.start_background_preload(int(os.environ.get("PRELOAD_CARD_IMAGES", "1000") or 0))
 
 
 @app.exception_handler(HTTPException)

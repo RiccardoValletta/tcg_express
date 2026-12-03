@@ -2,6 +2,7 @@
 """Fill the card image cache before a demo (R-11), so card art loads from our own disk.
 
     python3 scripts/prefetch_card_images.py --demo                    # the demo + beginner deck cards
+    python3 scripts/prefetch_card_images.py --top 1000                # what the app preloads on start (R-11a)
     python3 scripts/prefetch_card_images.py --series "Scarlet & Violet" "Mega Evolution"
     python3 scripts/prefetch_card_images.py --sets sv3pt5 sv3          # by set id
     python3 scripts/prefetch_card_images.py --all                     # every card (~20.8k images, ~3.5 GB)
@@ -12,26 +13,24 @@ from __future__ import annotations
 
 import argparse
 import sys
-import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from app.api import card_images, card_search  # noqa: E402
 
-DEMO = ["sv3pt5-199", "sv3pt5-4", "sv3pt5-5", "sv3pt5-6", "sv3-125", "sv3-164", "sv3pt5-16", "sv3pt5-17",
-        "sv3pt5-25", "sv3pt5-151"]
+DEMO = card_images.DEMO_IDS
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--demo", action="store_true")
+    g.add_argument("--top", type=int, help="demo cards, then 80%% newest sets, 20%% top chase rarities")
     g.add_argument("--series", nargs="+")
     g.add_argument("--sets", nargs="+")
     g.add_argument("--all", action="store_true")
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=16)
     a = ap.parse_args()
 
     db = card_search._db()
@@ -40,6 +39,8 @@ def main() -> int:
         return 1
     if a.demo:
         ids = DEMO
+    elif a.top:
+        ids = card_images.preload_ids(a.top)
     else:
         import gzip
         import json
@@ -51,19 +52,8 @@ def main() -> int:
         else:
             keep = {sid for sid, s in sets.items() if s.get("series") in set(a.series)}
         ids = [c["catalog_id"] for c in db["cards"] if c["catalog_id"].rsplit("-", 1)[0] in keep]
-    todo = [i for i in ids if card_images.cached_path(i) is None]
-    print(f"{len(ids)} cards, {len(ids) - len(todo)} already cached, fetching {len(todo)} -> {card_images.CACHE_DIR}")
-    t0, ok, failed = time.time(), 0, []
-    with ThreadPoolExecutor(max_workers=a.workers) as pool:
-        for n, (cid, path) in enumerate(zip(todo, pool.map(card_images.ensure, todo)), 1):
-            if path:
-                ok += 1
-            else:
-                failed.append(cid)
-            if n % 200 == 0:
-                print(f"  {n}/{len(todo)} ({time.time() - t0:.0f}s)")
-    print(f"done: {ok} fetched, {len(failed)} without an image in {time.time() - t0:.0f}s"
-          + (f" (e.g. {', '.join(failed[:5])})" if failed else ""))
+    print(f"{len(ids)} cards -> {card_images.CACHE_DIR}")
+    card_images.prefetch(ids, workers=a.workers, log=print)
     return 0
 
 
