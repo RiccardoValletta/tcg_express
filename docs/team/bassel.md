@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 13:50
+- **Last updated:** 13:58
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
@@ -30,17 +30,19 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
    - Average over "allowed conditions": most eBay extractions have `condition: null`. Proposal: include unknown condition, and say so in `notes`.
    - Mean is skewed by suspicious outliers (e.g. $66.20 vs ~$300). Proposal: exclude listings < 0.3× or > 3× the catalog reference from the average, counted in `excluded_listing_count`.
    - **Source lock (Jaime, J-18 / revised D-10):** prices stay free, the source (vendor identity + listing URL) is paid (Pro, or $1.00 per card via CREEM). Propose: `Listing.listing_url`, `vendor_id`, `vendor_name` nullable + `source_locked: bool`, lock keyed by `research_job_id` + `card_id`; applies to C2 and C2b. Unlock state from `billing.unlocked_cards(session, job_id)`, Pro from `billing.plan(session, user_id)["plan"] == "pro"` (on main after Jaime's PR #4). Contract change goes on `docs/contract-c2-source-lock`, merged first.
-2. **B-06** average asking price + **B-07** best qualifying offer: pure helpers in `services/normalize.py`, unit tests on the C2 fixture.
+2. ~~B-06 + B-07~~ done 13:58: `normalize.average_asking_price`, `normalize.best_qualifying_listing` (PR pending merge).
 3. **B-09** (+ **B-09a**: free research via `billing.research_is_free(mode)`, PR #4) `GET /v1/research/{job_id}/augmented` → `AugmentedBasket` built from the job's offers (builder in `runner.py`; route in Riccardo's `routes.py`: ask first). Unblocks G3 (Jaime's quote, J-03).
 4. **B-18** define C2b `CardResearchPage` (contract branch `docs/contract-c2b`, merged first), then **B-12** endpoint; **B-13** UI is in Riccardo's `frontend/` (D-12).
 5. **B-10a** capture a good live deck run as `backend/fixtures/replay_deck.json` (`_meta.kind="replay"`), runner prefers it (Riccardo's request). **B-10** research fixture cases.
 ## Done
+- 13:58 B-06 average asking price + B-07 best qualifying listing (helpers + 12 tests, reproduce the C2 fixture).
 - v0 of every function written by the lead agent (keyless Keenable verified live at 10:15).
 - 11:33 `llm.py` condition schema fixed (Jaime's blocker); pytest green. Verified live at 11:40.
 - 11:40 Keenable key + Anthropic key verified; live card job `sv3pt5-199` ran end to end with 0 mocked steps.
 - 12:24 Live yield: card 4 ranked offers (eBay + shops); demo deck complete optimal basket, 0 mocked; Japanese printings rejected.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 13:58 feat/bassel-B-06-07-average-best — B-06 average asking price + B-07 best qualifying listing as pure helpers on C2 listings, D-14 rules (unknown condition included + noted, 0.3×/3× reference outliers excluded and never best); 12 tests incl. exact C2 fixture numbers (files: backend/app/services/normalize.py, backend/tests/test_research_numbers.py, TASKS.md, JUDGING_LOG.md)
 - 13:50 — brief re-planned against TASKS.md (B-01 → B-06/07 → B-09 → B-18/B-12 → B-10a); claimed B-01; added Jaime's source-lock request (J-18) to the C2 review (files: docs/team/bassel.md, TASKS.md)
 - 13:33 feat/bassel-B-05a-live-yield — rebased on contracts v1/task board; B-05a marked DONE in TASKS.md; pytest 83 passed, `run.py --mock` demo deck OK (files: TASKS.md, JUDGING_LOG.md)
 - 12:24 — live yield fix: policy counts only rankable offers, balances eBay/shops, caps per host, deprioritizes junk/implausible snippets; US/USD shop query with Keenable exclude_domains; match_card rejects other-language printings (Jaime's request). Card 1→4 ranked; deck basket complete, 0 mocked (files: backend/app/agent/{policy,tools,runner}.py, integrations/keenable.py, services/normalize.py, tests/test_units.py, JUDGING_LOG.md)

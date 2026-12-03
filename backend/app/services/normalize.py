@@ -114,3 +114,88 @@ def landed_unit_cost(o: dict, shipping_estimate_minor: int | None = None) -> int
             return None
         ship = shipping_estimate_minor
     return o["price_minor"] + ship
+
+
+# ---------------------------------------------------------------- C2 research numbers (B-06, B-07)
+# Inputs are C2 `Listing` dicts (contracts.Listing) for ONE card. Rules: contracts/README.md → C2 (D-14).
+MIN_MATCH = 0.6
+OUTLIER_LOW, OUTLIER_HIGH = 0.3, 3.0  # × catalog reference price: outside = suspected wrong item
+
+
+def _exclusion(li: dict, currency: str, conditions: list[str] | None, reference_minor: int | None) -> str | None:
+    """Why a listing is not comparable (None = it qualifies). Same filter for the average and the best listing."""
+    if li.get("unit_price_minor") is None:
+        return "no_price"
+    if (li.get("currency") or "").upper() != currency.upper():
+        return "other_currency"
+    if li.get("match_confidence", 0) < MIN_MATCH:
+        return "identity_unconfirmed"
+    if li.get("availability") == "out_of_stock" or li.get("quantity_available") == 0:
+        return "sold_out"
+    if conditions and li.get("condition") is not None and li["condition"] not in conditions:
+        return "condition_not_allowed"
+    if reference_minor and not (OUTLIER_LOW * reference_minor <= li["unit_price_minor"] <= OUTLIER_HIGH * reference_minor):
+        return "price_outlier"
+    return None
+
+
+_NOTES = {
+    "other_currency": "{n} listing(s) in another currency left out (no currency conversion).",
+    "identity_unconfirmed": "{n} listing(s) left out: not clearly this exact card.",
+    "sold_out": "{n} sold-out listing(s) left out.",
+    "condition_not_allowed": "{n} listing(s) in a condition you didn't select left out.",
+    "price_outlier": "{n} listing(s) priced far from the catalog reference left out as suspected wrong items "
+                     "(still listed, not used for the average or the best offer).",
+    "no_price": "{n} listing(s) without a confirmed price left out.",
+}
+
+
+def average_asking_price(listings: list[dict], currency: str, conditions: list[str] | None = None,
+                         reference_minor: int | None = None) -> dict:
+    """B-06: arithmetic mean of comparable listings' unit ASKING prices (not a market or sold value).
+
+    Returns the C2 `Research` number fields: average_asking_price_minor (null when n=0), comparable_listing_count,
+    excluded_listing_count, conditions_included, notes. Unknown condition counts as comparable and is noted.
+    """
+    reasons: dict[str, int] = {}
+    comparable = []
+    for li in listings:
+        why = _exclusion(li, currency, conditions, reference_minor)
+        if why:
+            reasons[why] = reasons.get(why, 0) + 1
+        else:
+            comparable.append(li)
+    n = len(comparable)
+    total = sum(li["unit_price_minor"] for li in comparable)
+    notes = [_NOTES[k].format(n=v) for k, v in sorted(reasons.items())]
+    unknown_cond = sum(1 for li in comparable if li.get("condition") is None)
+    if unknown_cond:
+        notes.append(f"{unknown_cond} of {n} listing(s) in the average don't state a condition.")
+    if n:
+        notes.append("Average of asking prices on listing pages, not completed sales.")
+    return {
+        "average_asking_price_minor": (2 * total + n) // (2 * n) if n else None,  # round half up, integer cents
+        "comparable_listing_count": n,
+        "excluded_listing_count": len(listings) - n,
+        "conditions_included": sorted({li["condition"] for li in comparable if li.get("condition")}),
+        "notes": notes,
+    }
+
+
+def best_qualifying_listing(listings: list[dict], quantity: int, currency: str, conditions: list[str] | None = None,
+                            reference_minor: int | None = None) -> tuple[dict | None, bool | None]:
+    """B-07: lowest unit price (shipping kept separate) among qualifying listings whose KNOWN stock covers
+    `quantity`; else the lowest qualifying overall with covers=False. (None, None) when nothing qualifies.
+    Ties: known shipping first, then lower shipping, then listing_id (deterministic)."""
+    ok = [li for li in listings if _exclusion(li, currency, conditions, reference_minor) is None]
+    if not ok:
+        return None, None
+
+    def key(li: dict) -> tuple:
+        ship = li.get("shipping_minor")
+        return (li["unit_price_minor"], ship is None, ship or 0, li.get("listing_id") or "")
+
+    covering = [li for li in ok if li.get("quantity_available") is not None and li["quantity_available"] >= quantity]
+    if covering:
+        return min(covering, key=key), True
+    return min(ok, key=key), False
