@@ -66,6 +66,7 @@
 | J-15 | Jaime | 2 | P1 | TODO | J-14 | [M] Refund/reconciliation | Reconcile vendor totals vs customer charges, refunds, disputes (`refund.created`, `dispute.created` webhooks) | `services/orders.py`, `routes.py` | 2026-12-03 13:07 |
 | J-16 | Jaime | 2 | P1 | TODO | J-13 | [S] Vendor order references | Store real vendor ids/URLs/tracking when returned | `services/orders.py` | 2026-12-03 13:07 |
 | J-17 | Jaime | 2 | P1 | TODO | J-16 | [S] Fulfillment monitoring | Refresh vendor states; reflect on confirmation page | `services/orders.py`, `frontend/` | 2026-12-03 13:07 |
+| J-20 | Jaime | 1 | P1 | IN_PROGRESS | — | [M] Page identity: theme + waiting animations (Jaime: new `frontend/theme.css` + `frontend/motion.js`, 2 link lines in `flow.html`, no `flow.js` edits; branch `feat/jaime-J-20-page-identity`) | Holo-foil theme (light + dark), polished components, animations at each wait (search, deck check, research scan, checkout load, payment confirm, savings count-up), `prefers-reduced-motion` respected, honesty labels stay prominent; headless screenshots of every step in mock mode; pytest green | `frontend/theme.css`, `frontend/motion.js`, `frontend/flow.html` (Riccardo's dir: approval before merge) | 2026-12-03 13:45 |
 
 ## Current Integration Gates
 
