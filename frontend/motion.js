@@ -230,7 +230,7 @@
       t += 820;
     });
     // J-33 suspense: the last card covering the hit lifts, hovers and trembles over it, slowly slides a little
-    // aside, and only then is whipped onto the pile. No glow before the reveal: the holo starts with "shine".
+    // aside, and only then is whipped onto the pile. No glow before the reveal: the holo starts with the shine class.
     const cover = els[n - 2], ci = n - 2;
     if (cover) {
       t += 250;
