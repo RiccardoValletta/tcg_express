@@ -59,4 +59,5 @@ def test_deck_page_has_browser_pager_and_deck_panel(client):
     for el in ('class="builder"', 'class="deckpanel"', 'id="pager"', 'id="pgPrev"', 'id="pgNext"', 'id="results"'):
         assert el in html, el
     js = client.get("/app/flow.js").text
+    assert "/v1/cards/chase?limit=60" in js and "Type a card name above" in js  # fallbacks, never a bare "No card found"
     assert "PAGE_SIZE = 15" in js and "/v1/cards/cached" in js and 'class="trash"' in js and ">Remove<" not in js
