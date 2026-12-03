@@ -2,7 +2,7 @@
 
 > Team rule (`CLAUDE.md`): update this file in the same change as any relevant integration, judging-relevant decision, or deploy that changes the judge demo. Label simulated/unverified behavior. Never put credentials here. CREEM row: Jaime · Keenable row: Bassel · everything else: Riccardo.
 
-**Project** — CardScout  
+**Project** — TCG Express (formerly CardScout)  
 **Pitch in one sentence** — For trading-card players and collectors, CardScout is a buyer-side research agent with a credit wallet: it gathers live listing evidence across marketplaces and turns it into a verified card report or the cheapest seller-grouped deck basket, so buyers stop overpaying on prices and shipping.  
 **Demo target** — Jaime's flow page: `python run.py --creem` (with `PAY_PER_REPORT=true`) → http://localhost:8000/ (redirects to `/app/flow.html`). Offline replay: `python run.py --mock`. Deployed URL: _not deployed_.  
 **Demo revision** — `main` @ 2026-12-03 10:28. Test suite: 52 passed (offline fixture mode). Live end-to-end run: not yet verified.
@@ -530,6 +530,22 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — Local.
 - **Verification** — `pytest -q` green. Headless Chrome (replay mode) and Firefox: pack, train backs and the hit render, font loaded. Crops leave out the sponsor logos and event text. Decorative only; no data shown.
 - **Pitch evidence** — n/a (presentation).
+
+### 2026-12-03 17:04 Helsinki — Rebrand: CardScout is now TCG Express (J-36)
+
+- **Decision and reason** — Jaime renamed the product TCG Express to match the Arctic Express event theme. Every page header now shows the event's train as the logo and the name in the event-style lettering; page titles, favicon, page copy, the API title and the README heading follow. Sponsor-facing identifiers (Keenable app title, User-Agent) and the CREEM test product names were left unchanged so nothing in the sponsor integrations changes after the freeze; logs and specs keep their history.
+- **Judging criteria** — Demo, creativity (consistent identity with the event).
+- **Where it lives** — `frontend/landing.html`, `flow.html`, `card.html`, `index.html`, `frontend/styles.css` (J-36 block), `frontend/img/logo-train.webp`, `backend/app/main.py`, `README.md`.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` green; headless Chrome screenshots of the landing and deck pages, light and dark. Not yet renamed: the CREEM checkout page shows the product names from the CREEM test store ("CardScout Pro", token pack).
+
+### 2026-12-03 17:04 Helsinki — Fix: CREEM webhooks were rejected; one fixed listener endpoint (J-37)
+
+- **Decision and reason** — Testing the buy-tokens pipeline showed that real CREEM webhooks had been rejected since late morning. Every start of `creem listen` creates a temporary endpoint with a new signing secret, so the secret in `.env` no longer matched and the server refused the signed `checkout.completed`. Paid tokens still arrived, but only through the J-28 server-side check on the next balance read, which explains the popup that waited and the tokens that came late. `python run.py --creem` now uses one fixed CLI-mode endpoint, gives the server that endpoint's own secret (so the two can't drift) and warns if the CLI is logged in to another store. The credentials are never printed or committed.
+- **Judging criteria** — CREEM integration (the signed webhook is again the primary grant path, with reconciliation as the backup), technical execution, demo (tokens appear right after payment).
+- **Where it lives** — `run.py` (`creem_listener`, `creem_cli_key_matches`), `docs/sponsors.md` → CREEM → "Working local setup".
+- **Deployment** — Local, CREEM test mode; fixed endpoint "CardScout run.py listener" in the team store.
+- **Verification** — The secrets of the two old listener endpoints were compared with `.env` (without printing them): neither matched. The CLI key equals `CREEM_API_KEY`, and both products exist in that store. `run.py --creem` started on the fixed endpoint with the secret loaded from CREEM, and the listener attached. **Not yet verified live:** a paid checkout through the fixed endpoint, a declined card and a manual resend. Exactly-once and declined cases are covered by tests with simulated signed events.
 
 ### 2026-12-03 17:04 Helsinki — Bug fix: the median outlier check no longer drops genuine cheap offers
 

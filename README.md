@@ -1,4 +1,6 @@
-# CardScout
+# TCG Express
+> Formerly **CardScout** (renamed for the Arctic Express demo); internal names, docs and logs may still say CardScout.
+
 For trading-card players and collectors: a budget-bounded research agent that finds, verifies and optimizes card purchases across marketplaces (Pokémon TCG first).
 
 **Spec:** `docs/spec.md` · **Demo video:** TBD

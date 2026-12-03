@@ -1,4 +1,4 @@
-// CardScout motion layer (J-20, feat/jaime-J-20-page-identity).
+// TCG Express (formerly CardScout) motion layer (J-20, feat/jaime-J-20-page-identity).
 // Purely presentational: it watches the DOM that flow.js renders and adds animations at each waiting step.
 // It never calls the API, never changes data or text meaning, and does nothing under prefers-reduced-motion
 // except the non-animated parts (loader overlays, busy states). Remove the <script> tag and the page works as before.

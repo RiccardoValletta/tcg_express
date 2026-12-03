@@ -1,4 +1,4 @@
-// CardScout local frontend (served by the backend at /app/). Owner: Riccardo. Contract: docs/contracts.md
+// TCG Express (formerly CardScout) local frontend (served by the backend at /app/). Owner: Riccardo. Contract: docs/contracts.md
 "use strict";
 const $ = (id) => document.getElementById(id);
 const S = { lines: [], jobId: null, lastSeq: 0, poll: null, checkoutId: null };

@@ -1,4 +1,4 @@
-// CardScout demo flow: deck → research (spends tokens, D-14) → best prices → sellers + buy links.
+// TCG Express (formerly CardScout) demo flow: deck → research (spends tokens, D-14) → best prices → sellers + buy links.
 // Token model (default, PAY_PER_REPORT unset/false): research is paid with tokens, results and links are public.
 // Legacy fee mode (PAY_PER_REPORT=true): locked preview → pay (embedded CREEM) → unlocked basket; kept working.
 "use strict";
@@ -359,10 +359,10 @@ function renderPrices(rep) {
     <tr><td colspan="4">Cards subtotal</td><td class="n">${money(p.items_minor, cur)}</td></tr>
     <tr><td colspan="4">Delivery, all sellers (${p.sellers} ${p.sellers === 1 ? "seller" : "sellers"})
       ${p.shipping_estimated ? `<span class="chip warn">includes estimated shipping</span>` : ""}</td><td class="n">${money(p.delivery_minor, cur)}</td></tr>
-    <tr><td colspan="4">Total with CardScout</td><td class="n">${money(p.basket_total_minor, cur)}</td></tr>`;
+    <tr><td colspan="4">Total with TCG Express</td><td class="n">${money(p.basket_total_minor, cur)}</td></tr>`;
   $("saveStats").innerHTML = cmp ? savingStats(cmp, cur) : `
     <div class="stat"><div class="k">Manual search (cheapest listing per card + its shipping)</div><div class="v">${money(p.baseline_total_minor, cur)}</div></div>
-    <div class="stat ours"><div class="k">With CardScout (optimized basket)</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
+    <div class="stat ours"><div class="k">With TCG Express (optimized basket)</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
     <div class="stat save"><div class="k">You save</div><div class="v">${p.savings_minor == null ? "–" : money(p.savings_minor, cur)}</div></div>`;
   $("notFound2").innerHTML = notFoundHtml(p.not_found);
   const a = rep.access || {}, fee = a.fee || {}, m = rep.metrics || {};
@@ -386,7 +386,7 @@ async function startPayment() {
     const c = await api("/v1/billing/checkout", { method: "POST", body: { job_id: S.jobId, ui: "flow" } });
     if (c.mocked) {
       $("payFrameWrap").innerHTML = `<div class="mockpay"><b>Simulated CREEM checkout</b>
-        <div class="fakecard">CardScout deck optimization<br><b>${money(c.fee.fee_minor, c.fee.currency)}</b><br><span class="hint">Demo mode (USE_MOCKS=true): no real payment. In live mode the real CREEM checkout is embedded here.</span></div>
+        <div class="fakecard">TCG Express deck optimization<br><b>${money(c.fee.fee_minor, c.fee.currency)}</b><br><span class="hint">Demo mode (USE_MOCKS=true): no real payment. In live mode the real CREEM checkout is embedded here.</span></div>
         <button id="simPay" class="primary">Simulate successful payment</button></div>`;
       $("simPay").onclick = async () => {
         setStatus($("payStatus"), "Sending the (simulated, server-side) payment event…");
@@ -438,7 +438,7 @@ function showSummary() {
     <div class="stat"><div class="k">Manual search would cost</div><div class="v">${money(p.baseline_total_minor, cur)}</div></div>
     <div class="stat ours"><div class="k">You pay the sellers</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
     ${tokenMode ? `<div class="stat"><div class="k">Research tokens used</div><div class="v">${m.credits_used ?? "–"}</div></div>`
-      : `<div class="stat"><div class="k">CardScout fee</div><div class="v">${money(paid, cur)}</div></div>`}
+      : `<div class="stat"><div class="k">TCG Express fee</div><div class="v">${money(paid, cur)}</div></div>`}
     <div class="stat save"><div class="k">${tokenMode ? "You save" : "Net saving"}</div><div class="v">${money(net, cur)}</div></div>`;
   $("sumNote").textContent = `${p.cards} cards · ${p.sellers} seller${p.sellers === 1 ? "" : "s"} · ${p.offers_found} listings compared` + (p.shipping_estimated ? " · some shipping is estimated" : "")
     + (cmp && p.delivery_minor != null ? ` · delivery ${money(p.delivery_minor, cur)} is paid on top of the cards` : "")
@@ -505,10 +505,10 @@ $("buyTokens").onclick = buyTokens;
 async function goPro() {
   try {
     const c = await api("/v1/billing/subscribe?ui=flow", { method: "POST" });
-    $("modal").classList.remove("hidden"); $("modalTitle").textContent = "CardScout Pro";
+    $("modal").classList.remove("hidden"); $("modalTitle").textContent = "TCG Express Pro";
     if (c.mocked) {
       $("modalBody").innerHTML = `<div class="mockpay"><b>Simulated CREEM subscription checkout</b>
-        <div class="fakecard">CardScout Pro · monthly<br><span class="hint">A fresh allowance of research tokens every few hours, used before your purchased tokens. Demo mode: no real payment.</span></div>
+        <div class="fakecard">TCG Express Pro · monthly<br><span class="hint">A fresh allowance of research tokens every few hours, used before your purchased tokens. Demo mode: no real payment.</span></div>
         <button id="simSub" class="primary">Simulate subscription</button></div>`;
       $("simSub").onclick = async () => { await fetch(new URL(c.checkout_url, location.origin).pathname, { method: "POST" }); await afterPro(); };
     } else {

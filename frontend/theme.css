@@ -1,4 +1,4 @@
-/* CardScout page identity (J-20, feat/jaime-J-20-page-identity).
+/* TCG Express (formerly CardScout) page identity (J-20, feat/jaime-J-20-page-identity).
    Loaded after styles.css + flow.css: overrides tokens and polishes existing classes only (no markup changes).
    Look: "holographic foil": calm surfaces, one foil gradient accent taken from holo card art.
    Motion lives in motion.js; everything here degrades to static under prefers-reduced-motion. */
