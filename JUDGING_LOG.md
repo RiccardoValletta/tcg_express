@@ -245,6 +245,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome in mock mode (`USE_MOCKS=true`, `PAY_PER_REPORT=true`), light and dark: every step rendered, scanner shown during research, unlock burst fired, no console errors. **Demo data and simulated payments.** Not yet checked: the live CREEM iframe loader and a slow live search.
 - **Pitch evidence** — n/a (presentation quality).
 
+### 2026-12-03 13:58 Helsinki — Fair average and best offer per card (B-06, B-07)
+
+- **Decision and reason** — Each card in the free summary gets an average asking price and a best offer, computed by fixed rules in code, so the numbers can be explained and audited. Only comparable listings count: same currency (no hidden conversion), clearly this exact card, not sold out, an allowed condition. Listings priced below 0.3× or above 3× the catalog reference are treated as suspected wrong items: they stay visible but never set the average or win best offer. The best offer must have enough known stock for the requested quantity; otherwise it's flagged as not covering it. Unit price and shipping stay separate.
+- **Judging criteria** — Business logic (a buyer sees a fair reference price and the cheapest offer that can actually fill the order), technical execution (pure functions, tested against the shared contract fixture).
+- **Where it lives** — `backend/app/services/normalize.py` (`average_asking_price`, `best_qualifying_listing`); rules in `contracts/README.md` → C2 (D-15, proposed in PR #6).
+- **Deployment** — Local; branch `feat/bassel-B-06-07-average-best` → PR.
+- **Verification** — `backend/tests/test_research_numbers.py`: 12 tests. They reproduce the C2 fixture averages (27¢, 33¢, $7.50) and best listings exactly (4× Charmander → ShopA 25¢, not eBay 20¢ with 2 in stock). The live $66.20 Charizard case can't be best. Not yet wired into the API (B-09).
+- **Pitch evidence** — "The cheapest listing isn't always the best offer: we pick the cheapest one that can actually fill your order, and we don't let a suspicious price fake the average."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
