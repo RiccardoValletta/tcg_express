@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
@@ -38,8 +39,10 @@ async def _http_error(_req: Request, exc: HTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def _validation_error(_req: Request, exc: RequestValidationError):
+    # `ctx` can hold the raw exception of a custom validator (not JSON): keep the readable message, drop the object
+    errors = [{k: v for k, v in e.items() if k != "ctx"} for e in exc.errors()]
     return JSONResponse(status_code=422, content={"error": "validation_error", "message": "invalid request",
-                                                  "details": {"errors": exc.errors()}})
+                                                  "details": {"errors": jsonable_encoder(errors)}})
 
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"

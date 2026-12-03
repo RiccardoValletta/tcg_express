@@ -37,15 +37,39 @@ class Constraints(BaseModel):
         return self
 
 
+# minimum condition (C1 `min_condition`) -> the accepted conditions (Constraints.conditions)
+MIN_CONDITION_TO_ACCEPTED = {"NM": ["NM"], "LP": ["NM", "LP"], "MP": ["NM", "LP", "MP"], "HP": ["NM", "LP", "MP", "HP"],
+                             "DMG": ["NM", "LP", "MP", "HP", "DMG"], "graded": ["graded"]}
+
+
 class ResearchRequest(BaseModel):
-    mode: Literal["card", "deck"]
-    items: list[ResearchItem] = Field(min_length=1, max_length=60)
+    """Either the old `items` list or a C1 `basket` (R-08; contracts/README.md → C1), not both."""
+    mode: Literal["card", "deck"] = "deck"
+    items: list[ResearchItem] | None = Field(None, min_length=1, max_length=60)
+    basket: dict | None = None  # C1 CanonicalBasket v1, validated against app.contracts.CanonicalBasket
     constraints: Constraints = Constraints()
-    max_credits: int = Field(ge=1, le=500)
+    max_credits: int | None = Field(None, ge=1, le=500)  # default with a basket: 6 per distinct card
     idempotency_key: str = Field(min_length=8, max_length=128)
 
     @model_validator(mode="after")
-    def _card_mode_single(self):
+    def _shape(self):
+        from .. import contracts as C
+        if (self.items is None) == (self.basket is None):
+            raise ValueError("send either 'items' or 'basket'")
+        if self.basket is not None:
+            b = C.CanonicalBasket.model_validate(self.basket)
+            self.basket = b.model_dump()
+            self.items = [ResearchItem(catalog_id=i.card_id, quantity=i.quantity) for i in b.items]
+            cons = self.constraints.model_dump()
+            cons["currency"] = b.currency
+            cons["destination_country"] = cons.get("destination_country") or b.destination_country
+            if b.min_condition and not cons.get("conditions"):
+                cons["conditions"] = MIN_CONDITION_TO_ACCEPTED[b.min_condition]
+            self.constraints = Constraints.model_validate(cons)
+        if self.max_credits is None:
+            if self.basket is None:
+                raise ValueError("max_credits is required")
+            self.max_credits = min(500, 6 * len(self.items))
         if self.mode == "card" and len(self.items) != 1:
             raise ValueError("mode 'card' takes exactly one item")
         return self
@@ -55,6 +79,7 @@ class ResearchCreated(BaseModel):
     job_id: str
     status: str
     credits_reserved: int
+    basket_id: str | None = None  # echoed when the request sent a C1 basket (R-08)
     locked: bool = False  # pay-per-optimization: deck report is a locked preview until the fee is paid (Jaime)
 
 
