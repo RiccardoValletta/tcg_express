@@ -276,6 +276,14 @@ def get_research(job_id: str, after_seq: int = 0, s: Session = Depends(get_sessi
     }
 
 
+def _require_c2_access(s: Session, job: ResearchJob, u: User) -> None:
+    """C2/C2b show sellers and links, so they follow the report gate: an unpaid preview is locked (402); a paid
+    unlock (level "basket") or Pro/open is not, unless the fee config hides links after a free-plan unlock."""
+    level = billing.access_level(s, job, u.id)
+    if level == "preview" or (level == "basket" and not billing.fee_config()["free_unlock_shows_links"]):
+        _err(402, "report_locked", "unlock this report to see its sources", level=level)
+
+
 @router.get("/research/{job_id}/augmented")
 def get_augmented(job_id: str, s: Session = Depends(get_session), u: User = Depends(current_user)):
     """C2 `AugmentedBasket` for a finished job (B-09, Bassel; builder in agent/augmented.py). Owner-scoped 404.
@@ -287,9 +295,7 @@ def get_augmented(job_id: str, s: Session = Depends(get_session), u: User = Depe
     report = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none()
     if report is None:
         _err(409, "no_report", "this research job produced no report", job_status=job.status, job_error=job.error)
-    level = billing.access_level(s, job, u.id)
-    if level not in ("open", "full"):
-        _err(402, "report_locked", "unlock this report to see its sources", level=level)
+    _require_c2_access(s, job, u)
     return augmented.build_augmented_basket(job, report.body)
 
 
@@ -304,9 +310,7 @@ def get_card_research_page(job_id: str, card_id: str, s: Session = Depends(get_s
     report = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none()
     if report is None:
         _err(409, "no_report", "this research job produced no report", job_status=job.status, job_error=job.error)
-    level = billing.access_level(s, job, u.id)
-    if level not in ("open", "full"):
-        _err(402, "report_locked", "unlock this report to see its sources", level=level)
+    _require_c2_access(s, job, u)
     try:
         return augmented.build_card_research_page(job, report.body, card_id)
     except KeyError:

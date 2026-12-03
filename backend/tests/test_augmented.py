@@ -120,3 +120,23 @@ def test_unfinished_or_reportless_job_is_409(client, grant_credits, monkeypatch)
     r = client.get(f"/v1/research/{jid}/augmented", headers=H("aug-dan"))
     assert r.status_code == 409 and r.json()["error"] == "research_not_finished"
     assert r.json()["details"]["job_status"] == "queued"
+
+
+def test_paid_unlock_opens_c2_and_card_pages(client, grant_credits, monkeypatch):
+    """Riccardo's repro: PAY_PER_REPORT=true, deck job -> checkout -> mock-pay -> card page used to be 402
+    (a paid free-plan unlock is access level "basket", and the routes only allowed open/full)."""
+    monkeypatch.setenv("PAY_PER_REPORT", "true")
+    monkeypatch.delenv("FREE_UNLOCK_SHOWS_LINKS", raising=False)
+    grant_credits("aug-paid", 60, "g-aug-paid")
+    jid = _run(client, "aug-paid", DECK, shipping_unknown="estimate", shipping_estimate_minor=499)
+    assert client.get(f"/v1/research/{jid}/cards/sv3pt5-4", headers=H("aug-paid")).status_code == 402  # unpaid
+    cid = client.post("/v1/billing/checkout", headers=H("aug-paid"), json={"job_id": jid}).json()["checkout_id"]
+    assert client.post(f"/v1/billing/mock-pay/{cid}").json()["outcome"] == "unlocked"
+    assert client.get(f"/v1/research/{jid}/augmented", headers=H("aug-paid")).status_code == 200
+    for d in DECK:
+        r = client.get(f"/v1/research/{jid}/cards/{d['catalog_id']}", headers=H("aug-paid"))
+        assert r.status_code == 200, r.text
+        C.CardResearchPage.model_validate(r.json())
+    # the fee config can hide links after a free-plan unlock: then C2/C2b (which carry links) stay locked
+    monkeypatch.setenv("FREE_UNLOCK_SHOWS_LINKS", "false")
+    assert client.get(f"/v1/research/{jid}/cards/sv3pt5-4", headers=H("aug-paid")).status_code == 402
