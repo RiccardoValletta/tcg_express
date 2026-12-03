@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CardScout: build your deck, see the saving, pay once</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="flow.css">
+</head>
+<body>
+<!-- Demo flow (feat/jaime-demo-flow): deck → research → pay (embedded CREEM) → summary. Contract: docs/contracts.md -->
+<header class="top">
+  <div class="brand"><span class="logo">◆</span> CardScout <span class="tag">Pokémon · US · USD</span></div>
+  <div class="who">
+    <label>User <input id="user" maxlength="32" autocomplete="off"></label>
+    <span id="plan" class="pill" title="your plan">free</span>
+    <button id="goPro" class="ghost small">Go Pro</button>
+    <span id="mode" class="pill muted"></span>
+  </div>
+</header>
+
+<ol class="stepper" id="stepper">
+  <li data-step="1" class="active">1 · Deck</li>
+  <li data-step="2">2 · Best prices</li>
+  <li data-step="3">3 · Pay</li>
+  <li data-step="4">4 · Summary</li>
+</ol>
+
+<main>
+  <!-- STEP 1: deck builder -->
+  <section id="step1" class="card">
+    <h2>Build your deck</h2>
+    <p class="hint">Search a card, add it, set the quantity. Destination: <b>United States (USD)</b>.</p>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search cards, e.g. Charizard, Pidgey, 151 #6" autocomplete="off">
+      <span id="qStatus" class="status"></span>
+    </div>
+    <div id="results" class="results"></div>
+
+    <h3 class="sub">Deck <span id="deckCount" class="hint"></span></h3>
+    <table class="deck"><thead><tr><th></th><th>Card</th><th class="n">Quantity</th><th></th></tr></thead>
+      <tbody id="deck"><tr><td colspan="4" class="hint">No cards yet: search above and click “Add”.</td></tr></tbody></table>
+
+    <div class="opts">
+      <label>Minimum condition
+        <select id="cond">
+          <option value="">Any</option><option value="NM">Near Mint</option>
+          <option value="LP">Lightly Played or better</option><option value="MP">Moderately Played or better</option>
+        </select></label>
+      <label>Research depth <input id="depth" type="range" min="10" max="60" step="5" value="40">
+        <span id="depthText" class="hint"></span></label>
+    </div>
+    <div class="row"><button id="toResearch" class="primary" disabled>Find the best prices →</button>
+      <span class="hint">Research is free. You only pay to unlock the optimized basket.</span></div>
+  </section>
+
+  <!-- STEP 2: research + results -->
+  <section id="step2" class="card hidden">
+    <h2>Best prices for your deck</h2>
+    <div id="progress">
+      <div class="meter"><div id="meterFill"></div></div>
+      <p id="meterText" class="status">Starting research…</p>
+      <details><summary class="hint">Research steps</summary><ul id="timeline" class="timeline"></ul></details>
+    </div>
+    <div id="results2" class="hidden">
+      <div id="banner2"></div>
+      <table class="prices">
+        <thead><tr><th>Card</th><th class="n">Qty</th><th class="n">Market price</th><th class="n">Best price found</th><th class="n">Line total</th></tr></thead>
+        <tbody id="priceRows"></tbody>
+        <tfoot id="priceFoot"></tfoot>
+      </table>
+      <div class="totals" id="saveStats"></div>
+      <div id="feeLine" class="feeline"></div>
+      <div class="row">
+        <button id="back1" class="ghost">← Edit deck</button>
+        <button id="toPay" class="primary">Continue to payment →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: payment (embedded CREEM checkout) -->
+  <section id="step3" class="card hidden">
+    <h2>Unlock your optimized basket</h2>
+    <p id="payWhat" class="hint"></p>
+    <div id="payFrameWrap" class="paywrap"></div>
+    <div class="row">
+      <button id="back2" class="ghost">← Back to prices</button>
+      <span id="payStatus" class="status">Waiting for payment…</span>
+    </div>
+    <p class="hint">The basket unlocks only after CREEM's signed webhook is verified on our server; the page redirect alone unlocks nothing.</p>
+  </section>
+
+  <!-- STEP 4: summary -->
+  <section id="step4" class="card hidden">
+    <h2>Your saving</h2>
+    <div class="totals" id="sumStats"></div>
+    <div id="sumNote" class="hint"></div>
+    <h3 class="sub">Buy from these sellers</h3>
+    <p class="hint">CardScout doesn't place orders for you (CREEM sells our service, not the cards). Open each seller and check out there: everything from one seller ships together.</p>
+    <div id="sellers"></div>
+    <div id="unfulfilled"></div>
+    <div id="allSources"></div>
+    <div class="row"><button id="restart" class="ghost">Start a new deck</button></div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden"><div class="box">
+  <div class="mh"><b id="modalTitle">Checkout</b><button id="modalClose" class="ghost small">Close</button></div>
+  <div id="modalBody"></div></div></div>
+
+<footer>Prices are asking prices from listing pages, not sales history. Unknown shipping is never treated as free.
+  · <a href="./">Classic flow</a> · <a href="/docs">API</a></footer>
+<script src="flow.js"></script>
+</body>
+</html>

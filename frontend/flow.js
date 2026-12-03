@@ -1,0 +1,313 @@
+// CardScout demo flow (feat/jaime-demo-flow): deck → best prices (locked preview) → pay (embedded CREEM) → summary.
+// Built against docs/contracts.md "Pay-per-optimization unlock". Needs PAY_PER_REPORT=true on the server.
+"use strict";
+const $ = (id) => document.getElementById(id);
+const S = { items: [], jobId: null, lastSeq: 0, poll: null, payPoll: null, report: null, plan: "free", mocked: false, searchCache: {} };
+
+const user = () => localStorage.getItem("cs_user") || "demo";
+$("user").value = user();
+$("user").addEventListener("change", (e) => { localStorage.setItem("cs_user", e.target.value.trim() || "demo"); refreshPlan(); });
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts,
+    headers: { "Content-Type": "application/json", "X-Demo-User": user(), ...(opts.headers || {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  let data = null;
+  try { data = await res.json(); } catch { /* empty */ }
+  if (!res.ok) { const e = new Error((data && data.message) || res.statusText); e.status = res.status; e.data = data; throw e; }
+  return data;
+}
+const money = (m, cur = "USD") => (m == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: cur }).format(m / 100));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+const setStatus = (el, msg, cls = "") => { el.textContent = msg; el.className = "status " + cls; };
+const save = () => localStorage.setItem("cs_flow", JSON.stringify({ items: S.items, jobId: S.jobId }));
+
+function goto(step) {
+  for (let i = 1; i <= 4; i++) $("step" + i).classList.toggle("hidden", i !== step);
+  document.querySelectorAll("#stepper li").forEach((li) => {
+    const n = +li.dataset.step; li.classList.toggle("active", n === step); li.classList.toggle("done", n < step);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ---------- header: plan + mode ----------
+async function refreshPlan() {
+  try {
+    const p = await api("/v1/billing/plan");
+    S.plan = p.plan;
+    $("plan").textContent = p.plan === "pro" ? "Pro" : "Free plan";
+    $("plan").className = "pill" + (p.plan === "pro" ? " pro" : "");
+    $("goPro").classList.toggle("hidden", p.plan === "pro" || !p.subscription_available);
+    if (!p.pay_per_report) $("mode").textContent = "PAY_PER_REPORT is off: set it to true";
+    return p;
+  } catch { return null; }
+}
+(async () => {
+  try {
+    const h = await api("/health");
+    S.mocked = h.use_mocks;
+    $("mode").textContent = h.use_mocks ? "demo data · simulated payments" : "live · CREEM test mode";
+    $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted");
+  } catch { $("mode").textContent = "API offline"; }
+  await refreshPlan();
+})();
+
+// ---------- step 1: search + deck ----------
+let qTimer = null;
+$("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(search, 300); });
+async function search() {
+  const q = $("q").value.trim();
+  if (q.length < 2) { $("results").innerHTML = ""; setStatus($("qStatus"), ""); return; }
+  try {
+    const r = S.searchCache[q.toLowerCase()] || await api("/v1/cards/search?q=" + encodeURIComponent(q));
+    S.searchCache[q.toLowerCase()] = r;
+    renderResults(r.candidates || []);
+    setStatus($("qStatus"), `${(r.candidates || []).length} cards` + (r.mocked ? " · demo catalog" : ""));
+  } catch (e) { setStatus($("qStatus"), e.status === 429 ? "Too many searches: wait a moment" : "Search failed: " + e.message, "err"); }
+}
+function renderResults(cands) {
+  $("results").innerHTML = cands.length ? cands.map((c, i) => {
+    const inDeck = S.items.find((it) => it.card.catalog_id === c.catalog_id);
+    return `<div class="result ${inDeck ? "indeck" : ""}">
+      <img src="${esc(safeUrl(c.image_url))}" alt="" loading="lazy">
+      <div class="t">${esc(c.name)}</div>
+      <div class="s">${esc(c.set_name || "")} #${esc(c.collector_number || "")}${c.printed_total ? "/" + c.printed_total : ""}</div>
+      <button data-i="${i}" class="${inDeck ? "" : "primary"} small">${inDeck ? "+1 more" : "Add"}</button></div>`;
+  }).join("") : `<p class="hint">No card found.</p>`;
+  $("results").querySelectorAll("button").forEach((b) => b.onclick = () => addCard(cands[+b.dataset.i]));
+}
+function addCard(card) {
+  const it = S.items.find((x) => x.card.catalog_id === card.catalog_id);
+  if (it) it.quantity = Math.min(it.quantity + 1, 60); else S.items.push({ card, quantity: 1 });
+  renderDeck(); search();
+}
+function renderDeck() {
+  const n = S.items.reduce((a, it) => a + it.quantity, 0);
+  $("deckCount").textContent = n ? `· ${n} cards, ${S.items.length} different` : "";
+  $("deck").innerHTML = S.items.length ? S.items.map((it, i) => `<tr>
+      <td><img src="${esc(safeUrl(it.card.image_url))}" alt=""></td>
+      <td><b>${esc(it.card.name)}</b> <span class="hint">${esc(it.card.set_name || "")} #${esc(it.card.collector_number || "")}</span></td>
+      <td class="n"><span class="qty"><button data-i="${i}" data-d="-1">−</button>
+        <input data-i="${i}" value="${it.quantity}" inputmode="numeric"><button data-i="${i}" data-d="1">+</button></span></td>
+      <td class="n"><button class="ghost small" data-rm="${i}">Remove</button></td></tr>`).join("")
+    : `<tr><td colspan="4" class="hint">No cards yet: search above and click “Add”.</td></tr>`;
+  $("deck").querySelectorAll("button[data-d]").forEach((b) => b.onclick = () => {
+    const it = S.items[+b.dataset.i]; it.quantity = Math.max(1, Math.min(60, it.quantity + +b.dataset.d)); renderDeck();
+  });
+  $("deck").querySelectorAll("input").forEach((inp) => inp.onchange = () => {
+    const v = parseInt(inp.value, 10); S.items[+inp.dataset.i].quantity = Math.max(1, Math.min(60, isNaN(v) ? 1 : v)); renderDeck();
+  });
+  $("deck").querySelectorAll("button[data-rm]").forEach((b) => b.onclick = () => { S.items.splice(+b.dataset.rm, 1); renderDeck(); search(); });
+  $("toResearch").disabled = !S.items.length;
+  save();
+}
+const depthText = () => { $("depthText").textContent = `${$("depth").value} credits · more sources checked`; };
+$("depth").oninput = depthText; depthText();
+
+const CONDS = { "": null, NM: ["NM"], LP: ["NM", "LP"], MP: ["NM", "LP", "MP"] };
+
+// ---------- step 2: research ----------
+$("toResearch").onclick = async () => {
+  goto(2);
+  $("results2").classList.add("hidden"); $("progress").classList.remove("hidden");
+  $("timeline").innerHTML = ""; S.lastSeq = 0; $("meterFill").style.width = "0";
+  const cons = { currency: "USD", shipping_unknown: "estimate", shipping_estimate_minor: 499, destination_country: "US" };
+  if (CONDS[$("cond").value]) cons.conditions = CONDS[$("cond").value];
+  try {
+    const r = await api("/v1/research", { method: "POST", body: {
+      mode: "deck", items: S.items.map((it) => ({ catalog_id: it.card.catalog_id, quantity: it.quantity })),
+      constraints: cons, max_credits: +$("depth").value, idempotency_key: crypto.randomUUID() } });
+    S.jobId = r.job_id; save(); pollJob();
+  } catch (e) {
+    setStatus($("meterText"), e.status === 402 ? "This server still charges credits for research: set PAY_PER_REPORT=true and restart." : "Could not start research: " + e.message, "err");
+  }
+};
+function pollJob() {
+  clearTimeout(S.poll);
+  S.poll = setTimeout(async () => {
+    try {
+      const j = await api(`/v1/research/${S.jobId}?after_seq=${S.lastSeq}`);
+      for (const ev of j.events) {
+        S.lastSeq = Math.max(S.lastSeq, ev.seq);
+        const li = document.createElement("li");
+        li.innerHTML = `<span>${ev.status === "error" ? "✗" : "✓"}</span><span class="act">${esc(ev.action)}</span>
+          <span class="msg">${ev.mocked ? `<span class="chip warn">demo data</span>` : ""}${esc(ev.message)}</span><span class="cr">${ev.credits ? ev.credits + " cr" : ""}</span>`;
+        $("timeline").appendChild(li);
+      }
+      const used = j.credits.used, budget = j.credits.budget;
+      $("meterFill").style.width = Math.min(100, (100 * used) / budget) + "%";
+      setStatus($("meterText"), `${j.status}: ${used} of ${budget} research credits used`);
+      if (["succeeded", "failed", "cancelled"].includes(j.status)) {
+        if (j.status !== "succeeded" || !j.report) return setStatus($("meterText"), `Research ${j.status}: ${j.error || j.stop_reason || ""}`, "err");
+        S.report = j.report; renderPrices(j.report);
+      } else pollJob();
+    } catch (e) { setStatus($("meterText"), "Lost contact with the API: " + e.message, "err"); }
+  }, 900);
+}
+function renderPrices(rep) {
+  const p = rep.preview;
+  if (!p) { // server without pay-per-report: show a hint instead of a broken page
+    $("progress").classList.add("hidden"); $("results2").classList.remove("hidden");
+    $("banner2").innerHTML = `<div class="banner">This server returns the full report without a paywall (PAY_PER_REPORT is off).</div>`;
+    return;
+  }
+  const cur = p.currency;
+  $("progress").classList.add("hidden"); $("results2").classList.remove("hidden");
+  $("banner2").innerHTML = (rep.data_label !== "live" ? `<div class="banner">${rep.data_label === "fixture" ? "Demo data: placeholder listings, not live prices." : "Partly demo data."}</div>` : "")
+    + (p.partial ? `<div class="banner">Some cards couldn't be fully sourced: see the quantities marked missing.</div>` : "");
+  $("priceRows").innerHTML = p.lines.map((ln) => `<tr>
+    <td>${ln.image_url ? `<img src="${esc(safeUrl(ln.image_url))}" alt="">` : ""}<b>${esc(ln.name)}</b> <span class="hint">${esc(ln.set_name || "")} #${esc(ln.collector_number || "")}</span>
+      ${ln.missing ? `<span class="chip warn">${ln.missing} missing</span>` : ""}</td>
+    <td class="n">${ln.quantity}</td>
+    <td class="n" title="${esc(ln.market_source === "average_of_offers_found" ? "average of listings found (no market reference available)" : "market reference: " + (ln.market_source || "none"))}">${money(ln.market_unit_minor, cur)}${ln.market_source === "average_of_offers_found" ? " <span class='chip'>avg found</span>" : ""}</td>
+    <td class="n best">${money(ln.best_unit_minor, cur)}</td>
+    <td class="n">${money(ln.items_minor, cur)}</td></tr>`).join("");
+  $("priceFoot").innerHTML = `
+    <tr><td colspan="4">Cards subtotal</td><td class="n">${money(p.items_minor, cur)}</td></tr>
+    <tr><td colspan="4">Delivery, all sellers (${p.sellers} ${p.sellers === 1 ? "seller" : "sellers"})
+      ${p.shipping_estimated ? `<span class="chip warn">includes estimated shipping</span>` : ""}</td><td class="n">${money(p.delivery_minor, cur)}</td></tr>
+    <tr><td colspan="4">Total with CardScout</td><td class="n">${money(p.basket_total_minor, cur)}</td></tr>`;
+  $("saveStats").innerHTML = `
+    <div class="stat"><div class="k">Manual search (cheapest listing per card + its shipping)</div><div class="v">${money(p.baseline_total_minor, cur)}</div></div>
+    <div class="stat ours"><div class="k">With CardScout (optimized basket)</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
+    <div class="stat save"><div class="k">You save</div><div class="v">${p.savings_minor == null ? "–" : money(p.savings_minor, cur)}</div></div>`;
+  const a = rep.access || {}, fee = a.fee || {};
+  $("feeLine").innerHTML = rep.locked
+    ? `<span>Service fee to unlock the seller-grouped basket and buy links <span class="hint">(${esc(fee.why || "")})</span></span><b>${money(fee.fee_minor, fee.currency)}</b>`
+    : `<span>${a.plan === "pro" ? "Pro plan: no service fee, every source included." : "Already unlocked."}</span><b>${money(0, cur)}</b>`;
+  $("toPay").textContent = rep.locked ? "Continue to payment →" : "See summary →";
+}
+$("back1").onclick = () => goto(1);
+$("toPay").onclick = () => (S.report && !S.report.locked ? showSummary() : startPayment());
+
+// ---------- step 3: pay (embedded CREEM checkout) ----------
+async function startPayment() {
+  goto(3);
+  const fee = (S.report.access || {}).fee || {};
+  $("payWhat").textContent = `One optimized basket · ${money(fee.fee_minor, fee.currency)} · paid with CREEM (test mode: card 4111 1111 1111 1111, any future date, any CVC).`;
+  setStatus($("payStatus"), "Creating checkout…");
+  try {
+    const c = await api("/v1/billing/checkout", { method: "POST", body: { job_id: S.jobId, ui: "flow" } });
+    if (c.mocked) {
+      $("payFrameWrap").innerHTML = `<div class="mockpay"><b>Simulated CREEM checkout</b>
+        <div class="fakecard">CardScout deck optimization<br><b>${money(c.fee.fee_minor, c.fee.currency)}</b><br><span class="hint">Demo mode (USE_MOCKS=true): no real payment. In live mode the real CREEM checkout is embedded here.</span></div>
+        <button id="simPay" class="primary">Simulate successful payment</button></div>`;
+      $("simPay").onclick = async () => {
+        setStatus($("payStatus"), "Sending the (simulated, server-side) payment event…");
+        const r = await fetch(new URL(c.checkout_url, location.origin).pathname, { method: "POST" }).then((x) => x.json());
+        setStatus($("payStatus"), "Payment event: " + r.outcome); waitForUnlock();
+      };
+    } else {
+      $("payFrameWrap").innerHTML = `<iframe src="${esc(safeUrl(c.checkout_url))}" title="CREEM checkout" allow="payment *"></iframe>
+        <p class="hint" style="padding:6px 12px">Checkout not loading? <a href="${esc(safeUrl(c.checkout_url))}" target="_blank" rel="noopener">Open it in a new tab</a>; this page unlocks automatically.</p>`;
+      waitForUnlock();
+    }
+    setStatus($("payStatus"), "Waiting for the verified payment…");
+  } catch (e) {
+    if (e.data && e.data.error === "already_unlocked") return refreshReport().then(showSummary);
+    setStatus($("payStatus"), "Checkout failed: " + e.message, "err");
+  }
+}
+async function refreshReport() { const j = await api(`/v1/research/${S.jobId}`); S.report = j.report; return j.report; }
+function waitForUnlock() {
+  clearTimeout(S.payPoll);
+  S.payPoll = setTimeout(async () => {
+    try {
+      const rep = await refreshReport();
+      if (rep && !rep.locked) { setStatus($("payStatus"), "Payment verified ✓", "ok"); return showSummary(); }
+    } catch { /* keep polling */ }
+    waitForUnlock();
+  }, 1500);
+}
+window.addEventListener("message", (e) => {
+  if (e.origin === location.origin && e.data && e.data.type === "cardscout-checkout-returned") {
+    setStatus($("payStatus"), "Payment submitted: waiting for CREEM's verified webhook…"); waitForUnlock(); refreshPlan();
+  }
+});
+$("back2").onclick = () => { clearTimeout(S.payPoll); goto(2); };
+
+// ---------- step 4: summary ----------
+function showSummary() {
+  clearTimeout(S.payPoll);
+  goto(4);
+  const rep = S.report, p = rep.preview, cur = p.currency, a = rep.access || {};
+  const paid = a.plan === "pro" ? 0 : ((a.fee || {}).fee_minor || 0);
+  const net = p.savings_minor == null ? null : p.savings_minor - (a.fee && a.fee.currency === cur ? paid : 0);
+  $("sumStats").innerHTML = `
+    <div class="stat"><div class="k">Manual search would cost</div><div class="v">${money(p.baseline_total_minor, cur)}</div></div>
+    <div class="stat ours"><div class="k">You pay the sellers</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
+    <div class="stat"><div class="k">CardScout fee</div><div class="v">${money(paid, cur)}</div></div>
+    <div class="stat save"><div class="k">Net saving</div><div class="v">${money(net, cur)}</div></div>`;
+  $("sumNote").textContent = `${p.cards} cards · ${p.sellers} seller${p.sellers === 1 ? "" : "s"} · ${p.offers_found} listings compared` + (p.shipping_estimated ? " · some shipping is estimated" : "");
+  const offers = Object.fromEntries((rep.offers || []).map((o) => [o.offer_id, o]));
+  const name = (id) => (rep.cards && rep.cards[id] && rep.cards[id].card.name) || id;
+  $("sellers").innerHTML = (rep.basket.basket || []).map((g) => {
+    const first = g.lines.find((l) => l.url);
+    return `<div class="seller"><div class="sh"><span>${esc(g.seller_key)}</span><span>${money(g.subtotal_minor, cur)}</span></div>
+      <table><tr><th>Card</th><th class="n">Qty</th><th class="n">Unit</th><th>Listing</th></tr>
+      ${g.lines.map((l) => `<tr><td>${esc(name(l.card_id))} ${l.shipping_estimated ? `<span class="chip warn">shipping estimated</span>` : ""}${l.stock_assumed ? `<span class="chip warn">stock assumed</span>` : ""}</td>
+        <td class="n">${l.quantity}</td><td class="n">${money(l.unit_price_minor, cur)}</td>
+        <td>${l.url ? `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">Buy at seller ↗</a>` : `<span class="hint">link is a Pro feature</span>`}
+          ${offers[l.offer_id] && offers[l.offer_id].observed_at ? `<span class="hint"> · seen ${esc(offers[l.offer_id].observed_at.slice(0, 10))}</span>` : ""}</td></tr>`).join("")}
+      <tr><td colspan="2">Order shipping</td><td class="n">${money(g.order_shipping_minor, cur)}</td><td>${first ? "" : ""}</td></tr></table></div>`;
+  }).join("");
+  $("unfulfilled").innerHTML = (rep.basket.unfulfilled || []).length
+    ? `<div class="banner">Not found: ${rep.basket.unfulfilled.map((u) => `${u.missing}× ${esc(name(u.card_id))}`).join(", ")}</div>` : "";
+  if (a.level === "full") {
+    $("allSources").innerHTML = `<h3 class="sub">All sources found <span class="chip good">Pro</span></h3>
+      <table><tr><th>Card</th><th>Source</th><th class="n">Price</th><th class="n">Shipping</th><th></th></tr>
+      ${(rep.offers || []).map((o) => `<tr><td>${esc(name(o.card_id))}</td><td>${esc(o.seller_name || o.source)}</td>
+        <td class="n">${money(o.price_minor, o.currency || cur)}</td><td class="n">${o.shipping_minor == null ? "unknown" : money(o.shipping_minor, o.currency || cur)}</td>
+        <td><a href="${esc(safeUrl(o.url))}" target="_blank" rel="noopener">open ↗</a></td></tr>`).join("")}</table>`;
+  } else {
+    $("allSources").innerHTML = rep.offers_hidden ? `<div class="locknote">${rep.offers_hidden} more listings were compared for this deck.
+      <b>Go Pro</b> to see every source and skip the service fee. <button class="small" onclick="goPro()">Go Pro</button></div>` : "";
+  }
+}
+$("restart").onclick = () => { S.jobId = null; S.report = null; save(); goto(1); };
+
+// ---------- Pro subscription ----------
+async function goPro() {
+  try {
+    const c = await api("/v1/billing/subscribe?ui=flow", { method: "POST" });
+    $("modal").classList.remove("hidden"); $("modalTitle").textContent = "CardScout Pro";
+    if (c.mocked) {
+      $("modalBody").innerHTML = `<div class="mockpay"><b>Simulated CREEM subscription checkout</b>
+        <div class="fakecard">CardScout Pro · monthly<br><span class="hint">No service fee, every source link. Demo mode: no real payment.</span></div>
+        <button id="simSub" class="primary">Simulate subscription</button></div>`;
+      $("simSub").onclick = async () => { await fetch(new URL(c.checkout_url, location.origin).pathname, { method: "POST" }); await afterPro(); };
+    } else {
+      $("modalBody").innerHTML = `<iframe src="${esc(safeUrl(c.checkout_url))}" title="CREEM subscription" allow="payment *"></iframe>`;
+      const tick = async () => { const p = await refreshPlan(); if (p && p.plan === "pro") return afterPro(); if (!$("modal").classList.contains("hidden")) setTimeout(tick, 2000); };
+      setTimeout(tick, 2000);
+    }
+  } catch (e) { alert("Could not start the subscription: " + e.message); }
+}
+async function afterPro() {
+  $("modal").classList.add("hidden"); await refreshPlan();
+  if (S.jobId) { await refreshReport(); if (!$("step2").classList.contains("hidden")) renderPrices(S.report); else if (!$("step4").classList.contains("hidden") || !$("step3").classList.contains("hidden")) showSummary(); }
+}
+window.goPro = goPro;
+$("goPro").onclick = goPro;
+$("modalClose").onclick = () => $("modal").classList.add("hidden");
+
+// ---------- boot: restore deck; handle the CREEM return (inside the iframe or after a full redirect) ----------
+(function boot() {
+  const params = new URLSearchParams(location.search);
+  try { const st = JSON.parse(localStorage.getItem("cs_flow") || "{}"); S.items = st.items || []; S.jobId = st.jobId || null; } catch { /* fresh */ }
+  if (params.get("checkout") === "returned") {
+    if (window.top !== window) { // we are the success page inside the embedded checkout
+      window.parent.postMessage({ type: "cardscout-checkout-returned", kind: params.get("kind"), job_id: params.get("job_id") }, location.origin);
+      document.body.innerHTML = `<div class="mockpay"><b>Payment submitted ✓</b><p class="hint">Waiting for the verified webhook…</p></div>`;
+      return;
+    }
+    history.replaceState(null, "", location.pathname);
+    if (params.get("kind") === "optimization" && (params.get("job_id") || S.jobId)) {
+      S.jobId = params.get("job_id") || S.jobId; save();
+      goto(3); $("payWhat").textContent = "Returned from CREEM."; setStatus($("payStatus"), "Waiting for the verified payment…");
+      renderDeck(); return waitForUnlock();
+    }
+  }
+  renderDeck();
+})();

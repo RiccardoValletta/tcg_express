@@ -65,3 +65,4 @@ class DeckParseRequest(BaseModel):
 class CheckoutRequest(BaseModel):
     pack: str = "credits_small"
     job_id: str | None = Field(None, max_length=64)  # set -> pay-per-optimization checkout for that job (Jaime)
+    ui: Literal["app", "flow"] | None = None  # which page CREEM's success redirect returns to

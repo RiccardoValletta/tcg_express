@@ -169,7 +169,7 @@ def get_credits(s: Session = Depends(get_session), u: User = Depends(current_use
 @router.post("/billing/checkout", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
 def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_session), u: User = Depends(current_user)):
     if body.job_id:
-        return _optimization_checkout(s, u, body.job_id)
+        return _optimization_checkout(s, u, body.job_id, body.ui)
     if body.pack not in CREDIT_PACKS:
         _err(400, "unknown_pack", "unknown credit pack")
     product_id = settings.creem_product_id(body.pack)
@@ -192,12 +192,12 @@ def _billing_error(e: billing.BillingError):
     _err(e.status, e.code, e.message, **e.details)
 
 
-def _success_url(kind: str, job_id: str | None = None) -> str:
-    q = f"?kind={kind}" + (f"&job_id={job_id}" if job_id else "")
+def _success_url(kind: str, job_id: str | None = None, ui: str | None = None) -> str:
+    q = f"?kind={kind}" + (f"&job_id={job_id}" if job_id else "") + (f"&ui={ui}" if ui else "")
     return f"{settings.public_base_url}/v1/billing/return{q}"
 
 
-def _optimization_checkout(s: Session, u: User, job_id: str) -> dict:
+def _optimization_checkout(s: Session, u: User, job_id: str, ui: str | None = None) -> dict:
     job = s.get(ResearchJob, job_id)
     rep = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none() if job else None
     try:
@@ -215,7 +215,7 @@ def _optimization_checkout(s: Session, u: User, job_id: str) -> dict:
     out = {"checkout_id": cs.id, "job_id": job_id, "fee": fee, "mocked": settings.use_mocks}
     if settings.use_mocks:
         return {**out, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}"}
-    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("optimization", job_id),
+    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("optimization", job_id, ui),
                                 metadata={"user_id": u.id, "checkout_session_id": cs.id, "job_id": job_id,
                                           "kind": billing.KIND_OPTIMIZATION},
                                 custom_price=billing.custom_price_for(fee))
@@ -233,7 +233,8 @@ def billing_plan(s: Session = Depends(get_session), u: User = Depends(current_us
 
 
 @router.post("/billing/subscribe", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
-def billing_subscribe(s: Session = Depends(get_session), u: User = Depends(current_user)):
+def billing_subscribe(ui: str | None = Query(None, pattern="^(app|flow)$"), s: Session = Depends(get_session),
+                      u: User = Depends(current_user)):
     """CREEM checkout for the Pro subscription (no service fee, every source link)."""
     if billing.plan(s, u.id)["plan"] == "pro":
         _err(409, "already_subscribed", "you already have an active Pro plan")
@@ -246,7 +247,7 @@ def billing_subscribe(s: Session = Depends(get_session), u: User = Depends(curre
     s.flush()
     if settings.use_mocks:
         return {"checkout_id": cs.id, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}", "mocked": True}
-    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("subscription"),
+    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("subscription", ui=ui),
                                 metadata={"user_id": u.id, "checkout_session_id": cs.id, "kind": billing.KIND_SUBSCRIPTION})
     cs.provider_checkout_id = res["provider_checkout_id"]
     return {"checkout_id": cs.id, "checkout_url": res["checkout_url"], "mocked": False}
@@ -254,13 +255,14 @@ def billing_subscribe(s: Session = Depends(get_session), u: User = Depends(curre
 
 @router.get("/billing/return", include_in_schema=False)
 def billing_return(kind: str | None = Query(None, pattern="^(optimization|subscription|credits)$"),
-                   job_id: str | None = Query(None, pattern=r"^[A-Za-z0-9\-]{1,64}$")):
+                   job_id: str | None = Query(None, pattern=r"^[A-Za-z0-9\-]{1,64}$"),
+                   ui: str | None = Query(None, pattern="^(app|flow)$")):
     """Redirect target (also inside the embedded checkout iframe). NOT proof of payment: the UI polls
     GET /v1/research/{id} (unlock) or GET /v1/billing/plan / GET /v1/credits until the webhook lands."""
     from fastapi.responses import RedirectResponse
 
     q = "?checkout=returned" + (f"&kind={kind}" if kind else "") + (f"&job_id={job_id}" if job_id else "")
-    return RedirectResponse("/app/" + q)
+    return RedirectResponse(("/app/flow.html" if ui == "flow" else "/app/") + q)
 
 
 @router.post("/billing/mock-pay/{checkout_id}")

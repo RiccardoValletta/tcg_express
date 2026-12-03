@@ -164,6 +164,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q` 64 passed (8 new, simulated signed events). Real CREEM test checkouts created for both products; `custom_price` accepted (not yet checked that the page shows the overridden amount). **Not verified:** a real paid unlock/subscription through the webhook; the UI for the new flow (owner: Riccardo, requested).
 - **Pitch evidence** — "You see what you'd save before you pay. $1.99 unlocks the exact basket; Pro subscribers skip the fee and see every source."
 
+### 2026-12-03 11:59 Helsinki — Demo flow page: deck → best prices → pay → summary (branch `feat/jaime-demo-flow`)
+
+- **Decision and reason** — The team's demo flow needs a UI for the pay-per-optimization backend. Built as a separate page (`/app/flow.html`) on a branch so the lead's main app is untouched until approved. Steps: deck builder with card search and quantities (minimum condition and research depth options) → best-prices table (market price, best price found, delivery for all sellers, manual-search total vs CardScout total, saving, fee) → payment with the CREEM checkout **embedded in an iframe** (CREEM sends `frame-ancestors *`; simulated in mock mode) → summary (net saving after fee, seller-grouped buy links, Pro upsell; Pro shows every source).
+- **Judging criteria** — Demo (one clear story: see the saving, pay once, buy), CREEM integration (checkout inside our page, webhook-verified unlock), business logic (free vs Pro, net saving after fee).
+- **Where it lives** — `frontend/flow.html`, `frontend/flow.js`, `frontend/flow.css`; return target `GET /v1/billing/return?ui=flow` in `backend/app/api/routes.py`.
+- **Deployment** — Local only, branch not merged.
+- **Verification** — Headless Chrome run in mock mode (`USE_MOCKS=true`, `PAY_PER_REPORT=true`): search "charm"/"charizard" → 9-card deck → research succeeded (18/40 credits) → manual $27.79 vs ours $20.89, save $6.90, fee $1.99 → simulated payment → summary net saving $4.91 with 3 buy links → simulated Pro → 10 source rows; no console errors. **Demo data** (placeholder listings) and **simulated payments**. **Not verified:** a real CREEM payment inside the iframe (3-D Secure/popup behavior unknown); the "open in a new tab" fallback link is on the page.
+- **Pitch evidence** — "Manual search: $27.79. CardScout: $20.89. Pay $1.99, keep $4.91."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

@@ -144,6 +144,8 @@ def main() -> int:
 
     if args.mock:
         env["USE_MOCKS"] = "true"
+        if not (os.environ.get("FREE_DAILY_SEARCHES") or dotenv.get("FREE_DAILY_SEARCHES")):
+            env["FREE_DAILY_SEARCHES"] = "1000"  # search-as-you-type on the demo catalog
         if not (os.environ.get("DATABASE_URL") or dotenv.get("DATABASE_URL")):
             env["DATABASE_URL"] = "sqlite:///./cardscout_mock.db"  # keep replay data out of the live DB
     else:
@@ -163,7 +165,7 @@ def main() -> int:
         if not wait_until_up(url):
             say("server did not come up; see the log above")
             return 1
-        say(f"web app: {url}/   ·   API docs: {url}/docs   ·   health: {url}/health")
+        say(f"web app: {url}/   ·   new demo flow: {url}/app/flow.html   ·   API docs: {url}/docs")
         if args.creem:
             if args.mock:
                 say("--creem ignored in --mock mode (mock checkout needs no webhook)")
