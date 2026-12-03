@@ -5,7 +5,7 @@ const S = { lines: [], jobId: null, lastSeq: 0, poll: null, checkoutId: null };
 
 const user = () => localStorage.getItem("cs_user") || "demo";
 $("user").value = user();
-$("user").addEventListener("change", (e) => { localStorage.setItem("cs_user", e.target.value.trim() || "demo"); refreshCredits(); });
+$("user").addEventListener("change", (e) => { localStorage.setItem("cs_user", e.target.value.trim() || "demo"); refreshCredits(); checkLastRun(); });
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -236,12 +236,23 @@ function renderReport(rep) {
   $("limits").innerHTML = `<h3>Limitations</h3><ul class="hint">${(rep.limitations || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
 }
 
-$("restart").onclick = () => { S.jobId = null; goto(1); };
+$("restart").onclick = () => { S.jobId = null; goto(1); checkLastRun(); };
+
+// Demo safety: reopen the latest finished basket (keeps its own data label/banner).
+async function checkLastRun() {
+  try {
+    const r = await api("/v1/research-latest?mode=deck");
+    $("lastRun").classList.remove("hidden");
+    $("lastRun").title = `finished ${r.finished_at || ""}`;
+    $("lastRun").onclick = () => { renderReport(r.report); goto(4); };
+  } catch { $("lastRun").classList.add("hidden"); }
+}
 
 // ---------- boot ----------
 (async function boot() {
   await health();
   await refreshCredits();
+  checkLastRun();
   const params = new URLSearchParams(location.search);
   if (params.get("checkout") === "returned") {
     const saved = localStorage.getItem("cs_pending_deck");

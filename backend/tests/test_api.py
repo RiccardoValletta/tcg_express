@@ -150,3 +150,12 @@ def test_failed_job_charges_nothing(client, grant_credits, monkeypatch):
     assert job["status"] == "failed"
     b = client.get("/v1/credits", headers=H("ivy")).json()
     assert b["available"] == 10 and b["reserved"] == 0
+
+
+def test_latest_research_is_owner_scoped(client, grant_credits):
+    assert client.get("/v1/research-latest?mode=deck", headers=H("nobody")).status_code == 404
+    grant_credits("lara", 60, "g-lara")
+    jid = research(client, "lara", "deck", [{"catalog_id": "sv3pt5-4", "quantity": 2}], 10).json()["job_id"]
+    r = client.get("/v1/research-latest?mode=deck", headers=H("lara")).json()
+    assert r["job_id"] == jid and r["report"]["mode"] == "deck"
+    assert client.get("/v1/research-latest?mode=deck", headers=H("mallory")).status_code == 404

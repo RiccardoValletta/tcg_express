@@ -127,6 +127,20 @@ def get_research(job_id: str, after_seq: int = 0, s: Session = Depends(get_sessi
     }
 
 
+@router.get("/research-latest")
+def latest_research(mode: str = Query("deck", pattern="^(card|deck)$"), s: Session = Depends(get_session),
+                    u: User = Depends(current_user)):
+    """The caller's most recent finished report (demo safety: "Show last result"). Owner-scoped."""
+    row = s.execute(select(ResearchJob, Report).join(Report, Report.job_id == ResearchJob.id)
+                    .where(ResearchJob.user_id == u.id, ResearchJob.mode == mode)
+                    .order_by(ResearchJob.created_at.desc()).limit(1)).first()
+    if row is None:
+        _err(404, "not_found", "no finished research yet")
+    job, rep = row
+    return {"job_id": job.id, "status": job.status, "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+            "report": rep.body}
+
+
 @router.post("/research/{job_id}/cancel")
 def cancel_research(job_id: str, s: Session = Depends(get_session), u: User = Depends(current_user)):
     job = _owned_job(s, job_id, u)

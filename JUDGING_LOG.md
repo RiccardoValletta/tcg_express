@@ -83,6 +83,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Ran the exact UI call sequence through the API in replay mode (`USE_MOCKS=true`). Deck parse picked Charizard ex #6 over #199 by collector number; the **simulated** payment granted 50 credits once; research succeeded with 25 events; basket optimal at $20.89 vs a $27.79 baseline (saving $6.90, **synthetic fixture prices**). 52 tests still pass. Browser check by Riccardo at 11:01: full replay flow works in the browser. Not verified: against a real CREEM checkout or live Keenable data.
 - **Pitch evidence** — The basket screen: seller-grouped totals, "You save", links to each listing, and a "Replay data" banner whenever data isn't live.
 
+### 2026-12-03 11:01 Helsinki — "Show last result" for demo safety
+
+- **Decision and reason** — If the live lookup fails on stage, the presenter can reopen the latest finished basket instead of debugging. It keeps its own data label, so replayed data still shows the "Replay data" banner.
+- **Judging criteria** — Demo (it runs even if a live call fails), without overstating results.
+- **Where it lives** — Deck screen → "Show last result" → `GET /v1/research-latest` (`backend/app/api/routes.py`), `frontend/app.js`.
+- **Deployment** — Local.
+- **Verification** — `pytest -q`: 53 passed, including `test_latest_research_is_owner_scoped` (another user gets 404).
+- **Pitch evidence** — n/a (a fallback, not a feature to pitch).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

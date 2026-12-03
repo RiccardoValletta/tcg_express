@@ -75,6 +75,7 @@ Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; 
 - `POST /v1/research {mode, items: [{catalog_id, quantity}], constraints, max_credits, idempotency_key}` → `202 {job_id, status, credits_reserved}` · `402 insufficient_credits {available, requested}`
 - `GET /v1/research/{id}?after_seq=0` → `{job_id, mode, status, stop_reason, error, credits: {budget, used, reserved_remaining}, events: JobEvent[], report: Report|null}` (404 if not owner)
 - `POST /v1/research/{id}/cancel` → `{job_id, status, cancel_requested}`
+- `GET /v1/research-latest?mode=deck|card` → caller's most recent finished `{job_id, status, finished_at, report}` (404 if none). Demo safety: "Show last result".
 - `GET /v1/credits` → `{available, reserved, spent, packs: [{pack, credits, price_minor, currency, available}]}`
 - `POST /v1/billing/checkout {pack}` → `{checkout_id, checkout_url, mocked}`. Redirect to `checkout_url`; on return, poll `/v1/credits`.
 - `GET /v1/billing/return`: redirect landing → 307 to `/app/?checkout=returned`; **not** proof of payment.
@@ -129,5 +130,6 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck, synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 11:01: added `GET /v1/research-latest`. Affects: nobody (additive).
 - 10:58: frontend served at `/app/`; `/v1/billing/return` now redirects to the app. Affects: Jaime (CREEM success_url flow).
 - 10:10: v0 contract. Affects: everyone.
