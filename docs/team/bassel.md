@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py` (+ `backend/fixtures/replay_deck.json`)
-- **Last updated:** 16:42
+- **Last updated:** 16:48
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + token budget (reserved by the API, D-14).
@@ -29,6 +29,7 @@
 - Not working on the demo (Riccardo/Jaime own it). `.env`: `DEV_TOKENS`/`DEV_PRO` cleared 16:12.
 
 ## Done
+- 16:48 Fix: shipping is checked against the page like price; unbacked or conditional 'free' shipping becomes unknown, never 0.
 - 16:42 Fix: off-topic search results (other cards, catch-all listings, non-card pages) are dropped before any token is spent reading them.
 - 16:15 Fix: a paid unlock (`PAY_PER_REPORT=true`, level `basket`) no longer gets 402 on C2 / the research page (Riccardo's repro, PR #47).
 - 16:05 Fix: a listing whose photo is another card is excluded (hyped.cards $115 on card A, Riccardo's find, PR #44); card A replay re-captured live.
@@ -47,6 +48,7 @@
 
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 16:48 fix/bassel-shipping-audit — shipping audit of all 24 recorded pages: every extracted value matched its page; added code checks like the price check (amount on page, 'free' backed by the page, 'free over $X' not applied below $X) → unbacked shipping becomes unknown, never 0 (files: backend/app/integrations/llm.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 16:42 fix/bassel-keenable-topic-stock — bug fix: search results that don't name this card (+ number or set) are dropped before reading (`normalize.candidate_topic_problem`); live check over 10 demo cards: 2 of 278 dropped (Pidgeotto 017 for Pidgey 016, a 'Choose your card' listing), no real listing lost. Stock: policy/C2/basket already exclude sold-out; ranking doesn't → request to Jaime (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 16:18 fix/bassel-brief-tidy — brief brought up to date after the freeze: Now/Done/Next/Requests rewritten, stale items closed (files: docs/team/bassel.md)
 - 16:09 fix/bassel-c2-paid-access — bug fix (Riccardo's repro): with PAY_PER_REPORT=true a paid free-plan unlock (level `basket`) got 402 on /augmented and /cards/{card}; both now follow the report gate (only an unpaid preview is locked; links-hidden fee config stays locked) (files: backend/app/api/routes.py, backend/tests/test_augmented.py)

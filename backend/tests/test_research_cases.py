@@ -172,3 +172,29 @@ def test_search_listings_applies_the_topic_check(monkeypatch):
     monkeypatch.setattr(tools.keenable, "search", lambda *a, **k: hits)
     got = tools.search_listings(DEMO["sv3pt5-199"]["card"], "shops")
     assert [g["url"] for g in got] == ["https://shop.example/products/charizard-ex-199-165"]
+
+
+def test_shipping_must_be_backed_by_the_page():
+    """Bug fix (shipping audit): shipping gets the same code check as price. Unbacked shipping becomes unknown, never 0."""
+    from app.integrations.llm import validate_extraction as v
+    ex = lambda ship, price="8.00": {**EX, "price": price, "shipping": ship}  # noqa: E731
+    assert v(ex("1.49", "1.00"), "US $1.00 Shipping: US $1.49 eBay Standard Envelope") == []
+    assert v(ex("0.99", "1.00"), "US $1.00 Shipping: US $1.49") == ["shipping_not_in_page"]            # made up
+    assert v(ex("0", "6.99"), "US $6.99 Shipping: Free eBay Standard Envelope") == []                    # eBay format
+    assert v(ex("0", "299.99"), "Price: $299.99 Free shipping Returns: 30 days") == []
+    assert v(ex("0"), "Charizard ex $8.00 Add to cart") == ["free_shipping_not_in_page"]                 # no free claim
+    page = "Charizard ex $8.00 Free shipping on orders over $100 Ships from Raleigh, NC"
+    assert v(ex("0"), page) == ["free_shipping_threshold_not_met"]                                       # $8 < $100
+    assert v(ex("0", "318.00"), "**Free US Shipping**On Orders Over $200 $318.00") == []                 # $318 qualifies
+    assert v(ex("0", "40.00"), "$40.00 Free shipping only on orders $75+") == ["free_shipping_threshold_not_met"]
+
+
+def test_unbacked_shipping_becomes_unknown_in_the_offer():
+    from app.agent.tools import build_offer
+    card = DEMO["sv3pt5-4"]["card"]
+    page = "Charmander 004/165 Scarlet & Violet 151. Price $1.00. Free shipping on orders over $50. Add to cart."
+    o = build_offer(card, {"url": "https://shop.example/charmander", "acquired_at": None},
+                    {**EX, "price": "1.00", "shipping": "0", "shipping_scope": "per_order"}, page, "fixture")
+    assert o["shipping_minor"] is None and o["shipping_scope"] == "unknown"   # unknown, not free
+    assert "free_shipping_threshold_not_met" in o["caveats"]
+    assert o["price_minor"] == 100                                           # the price itself is untouched
