@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -16,7 +17,7 @@ from ..db import SessionLocal, get_session, session_scope
 from ..integrations import catalog, creem
 from ..models.orm import CacheEntry, CheckoutSession, JobEvent, PaymentEvent, Report, ResearchJob, User
 from ..services import billing, credits
-from ..services.deck_parser import parse_deck
+from ..services.deck_parser import SET_CODES, parse_deck
 from . import schemas
 from .deps import current_user, rate_limit
 
@@ -33,7 +34,9 @@ def _cached(s: Session, key: str, fn):
     fresh = e and (datetime.now(timezone.utc) - e.stored_at.replace(tzinfo=timezone.utc)) < timedelta(seconds=settings.cache_ttl_s)
     if fresh:
         return e.value["v"], True
+    s.commit()  # don't hold the DB lock during the (slow) catalog call
     v = fn()
+    e = s.get(CacheEntry, key)
     if e:
         e.value, e.stored_at = {"v": v}, datetime.now(timezone.utc)
     else:
@@ -77,14 +80,54 @@ def demo_catalog(_u: User = Depends(current_user)):
 def deck_parse(body: schemas.DeckParseRequest, _u: User = Depends(current_user)):
     """Validate lines and list catalog candidates per line. The user confirms identities before paying."""
     parsed = parse_deck(body.text)
+    items = parsed["items"]
+
+    def key_of(it):
+        set_id = SET_CODES.get((it["set"] or "").upper(), it["set"])
+        q = {"name": it["name"], "set": set_id, "number": it["number"]}
+        return set_id, "deckcards:" + json.dumps(q, sort_keys=True).lower()
+
+    results: dict[int, tuple[list, str | None]] = {}
+    if settings.use_mocks:
+        results = {i: (_fixture_candidates(it["name"]), None) for i, it in enumerate(items)}
+    else:
+        # 1) cache read (short transaction), 2) catalog lookups in parallel with no DB lock held, 3) cache write
+        cached: dict[int, list] = {}
+        with session_scope() as s:
+            for i, it in enumerate(items):
+                e = s.get(CacheEntry, key_of(it)[1])
+                if e and (datetime.now(timezone.utc) - e.stored_at.replace(tzinfo=timezone.utc)).total_seconds() < settings.cache_ttl_s:
+                    cached[i] = e.value["v"]
+        todo = [i for i in range(len(items)) if i not in cached]
+
+        def lookup(i):
+            it = items[i]
+            try:
+                return i, catalog.search_cards(it["name"], key_of(it)[0], it["number"], limit=5), None
+            except Exception as e:  # noqa: BLE001
+                return i, _fixture_candidates(it["name"]), f"catalog unavailable: {type(e).__name__}"
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            fetched = list(pool.map(lookup, todo))
+        with session_scope() as s:
+            for i, cands, warn in fetched:
+                if warn is None:
+                    k = key_of(items[i])[1]
+                    e = s.get(CacheEntry, k)
+                    if e:
+                        e.value, e.stored_at = {"v": cands}, datetime.now(timezone.utc)
+                    else:
+                        s.add(CacheEntry(key=k, value={"v": cands}))
+        results = {i: (c, None) for i, c in cached.items()} | {i: (c, w) for i, c, w in fetched}
     out = []
-    for it in parsed["items"]:
-        try:
-            cands = (_fixture_candidates(it["name"]) if settings.use_mocks
-                     else catalog.search_cards(it["name"], it["set"], it["number"], limit=5))
-        except Exception as e:  # noqa: BLE001
-            cands, it["warning"] = _fixture_candidates(it["name"]), f"catalog unavailable: {type(e).__name__}"
-        out.append({**it, "candidates": cands, "ambiguous": len(cands) != 1})
+    for i, it in enumerate(items):
+        cands, warn = results[i]
+        if it["number"]:  # exact printing first
+            cands = sorted(cands, key=lambda c: str(c.get("collector_number")) != str(it["number"]))
+        row = {**it, "candidates": cands, "ambiguous": len(cands) != 1}
+        if warn:
+            row["warning"] = warn
+        out.append(row)
     return {"items": out, "errors": parsed["errors"]}
 
 

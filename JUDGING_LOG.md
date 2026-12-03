@@ -182,6 +182,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome, mock mode: "pik" → Pikachu, "chariz" → 3 Charizard ex, "151 #6", "obsidian", "double rare" all match; 10-card deck → research 59/60 credits → manual $299.04 vs ours $291.18 (save $7.86) → simulated pay → net $5.87, 2 sellers, 10 buy links; no console errors. **Demo data** only. `pytest -q` 65 passed.
 - **Pitch evidence** — n/a (demo reliability).
 
+### 2026-12-03 12:19 Helsinki — Live card lookup: exact printings, 75 s → 7 s, no DB lock during network calls
+
+- **Decision and reason** — In live mode the deck check took 75 s, and two lines matched two printings each (Charmander #4 also Detective Pikachu, Charmeleon #5 also POP 5) because the catalog has no short code for 151 ("MEW"). Fixes: a set-code map (MEW→sv3pt5, OBF→sv3, … Scarlet & Violet era), parallel cached lookups, exact numbers first. Separately, a request could hold the SQLite write lock during slow catalog calls. Jaime's flow page searches on every pause in typing, which would block research progress and CREEM webhook processing. The lock is now released after the user lookup and before catalog calls.
+- **Judging criteria** — Demo (live search and checks don't stall), technical execution (exact identity; no lock contention with the worker or the webhook).
+- **Where it lives** — `backend/app/api/routes.py` (`deck_parse`, `_cached`), `backend/app/api/deps.py` (`current_user`), `backend/app/services/deck_parser.py` (`SET_CODES`).
+- **Deployment** — Local.
+- **Verification** — Live run against pokemontcg.io, beginner deck: 6/6 lines resolved to exactly one card; 7.0 s cold, 0.0 s cached (was 75 s with 2 ambiguous). `pytest -q`: 65 passed, including Jaime's billing tests.
+- **Pitch evidence** — n/a (reliability).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

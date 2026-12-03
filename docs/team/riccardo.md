@@ -30,6 +30,7 @@
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 12:19 — live lookup: set-code map, parallel + cached deck check (75 s → 7 s), release DB lock before network calls (files: backend/app/api/routes.py, deps.py, services/deck_parser.py)
 - 11:19 — accepted pay-per-optimization contract; UI deck request now uses labeled shipping estimate $4.99; run.py linked in README (files: docs/contracts.md, frontend/app.js, README.md)
 - 11:17 — "Suggest a beginner deck" button (Charizard ex / Pidgeot ex core) + synthetic replay offers (files: frontend/*, backend/fixtures/demo_fixtures.json)
 - 11:01 — "Show last result" (GET /v1/research-latest) for demo safety + test (files: backend/app/api/routes.py, frontend/*, backend/tests/test_api.py)

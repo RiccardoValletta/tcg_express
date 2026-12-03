@@ -14,6 +14,13 @@ PAREN_SET = re.compile(r"^(?P<name>.+?)\s*\((?P<set>[A-Za-z0-9.\-]{2,10})\)\s*(?
 PTCGL = re.compile(r"^(?P<name>.+?)\s+(?P<set>[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9]+)?)\s+(?P<num>[A-Za-z]{0,3}\d{1,4}[a-z]?)$")
 HEADER = re.compile(r"^\s*(pok[eé]mon|trainer|energy|total cards)\s*[:\-]?\s*\d*\s*$", re.I)
 
+# Pokémon TCG Live set codes -> pokemontcg.io set ids (Scarlet & Violet era). Some sets (e.g. 151) have no
+# ptcgoCode in the catalog, so the deck code alone can't find the exact printing without this map.
+SET_CODES = {
+    "SVI": "sv1", "PAL": "sv2", "OBF": "sv3", "MEW": "sv3pt5", "PAR": "sv4", "PAF": "sv4pt5",
+    "TEF": "sv5", "TWM": "sv6", "SFA": "sv6pt5", "SCR": "sv7", "SSP": "sv8", "PRE": "sv8pt5",
+}
+
 MAX_COPIES = 60  # a whole deck; per-card legality is not enforced (basic energy may exceed 4)
 
 

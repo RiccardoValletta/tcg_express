@@ -47,6 +47,9 @@ def current_user(
         s.flush()
         if settings.signup_bonus_credits > 0:
             credits.grant(s, u.id, settings.signup_bonus_credits, key=f"signup-bonus:{u.id}", note="signup bonus")
+    # Release the SQLite write lock (BEGIN IMMEDIATE) now: handlers may make slow network calls and must not
+    # block the research worker or other requests meanwhile. Later queries open a new transaction lazily.
+    s.commit()
     return u
 
 
