@@ -25,7 +25,10 @@ frontend/ infra/ scripts/ docs/ .kiro/   Riccardo
 ## Module functions
 ### `integrations/keenable.py` (Bassel)
 ```python
-def search(query: str, max_results=10, snippet_max_length=400, mode="pro") -> list[SearchResult]
+def search(query: str, max_results=10, snippet_max_length=400, mode="pro",
+           exclude_domains: list[str] | None = None,  # hosts or suffixes (".co.uk") never returned
+           query_time: str | None = None,             # ISO time: search the web as it stood then (Keenable time machine); None = now
+           ) -> list[SearchResult]                     # [{title, url, snippet|None, acquired_at|None, published_at|None}]
 def fetch(urls: list[str], max_age_hours: int | None = None) -> list[FetchResult]  # None = stored copy ok
 ```
 ### `integrations/catalog.py` (Bassel)
@@ -143,6 +146,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 14:44: documented `keenable.search(exclude_domains, query_time)` and `published_at` in results (Bassel's request; already in code). Affects: nobody (additive).
 - 14:35: added `GET /v1/cards/{card_id}/image` (card image cache, R-11). Env `CARD_IMAGE_DIR`. Affects: nobody (additive).
 - 14:00: `/v1/cards/search` and `/v1/deck/parse` use the local card database (R-10); search response adds optional `source`, `catalog_built_at`. Same `CardCandidate` shape and ids. Affects: nobody (additive); Bassel: `resolve_card` still calls pokemontcg.io for reference prices.
 - 11:19: accepted Jaime's pay-per-optimization contract (checkout takes `job_id`; basket locked until the verified webhook). Affects: Jaime (backend), Riccardo (UI), Bassel (none).

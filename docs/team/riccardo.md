@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 14:35
+- **Last updated:** 14:44
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -32,6 +32,7 @@
 - 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 14:44 docs/contract-keenable-search-args — documented keenable.search exclude_domains/query_time (Bassel's request); approved Bassel's PR #16 (B-09 route in routes.py) (files: docs/contracts.md)
 - 14:35 feat/riccardo-R-11-image-cache — card image cache served from our disk, TCGdex fallback, prefetch script, flow.js cardImg; new env CARD_IMAGE_DIR (files: backend/app/api/card_images.py, backend/app/api/routes.py, scripts/prefetch_card_images.py, frontend/flow.js, backend/tests/test_card_images.py, .env.example, README.md, docs/contracts.md, TASKS.md, JUDGING_LOG.md)
 - 14:20 feat/riccardo-R-05a-search-tests — search endpoint tests: hit, empty, 422, local vs upstream rate limits, demo mode, catalog-down labeled fallback / 502 (files: backend/tests/test_search_api.py, TASKS.md)
 - 14:00 feat/riccardo-R-10-local-card-db — local card database from pokemontcg-data (API deprecated, offline 2027-03-01): instant offline partial search, no upstream quota; new data file + build script (files: scripts/build_card_db.py, backend/fixtures/cards_en.json.gz, backend/app/api/card_search.py, backend/app/api/routes.py, backend/tests/test_card_search.py, docs/contracts.md, README.md, TASKS.md)
