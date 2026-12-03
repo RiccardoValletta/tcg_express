@@ -12,16 +12,24 @@ FEE_MAX_MINOR, FEE_CURRENCY). CREEM charges the fee via the product price or `cu
 CREEM can't sell the cards themselves (physical goods/marketplaces are prohibited for CREEM merchants), so the
 user buys at each seller from the unlocked, seller-grouped basket.
 
+Per-card source unlock (J-18, D-10 revised; takes precedence over the per-basket gate when PAY_PER_CARD=true):
+prices are free for everyone (price, shipping, condition, freshness, totals), but the *source* of a card (seller
+identity, listing URL, eBay item id, evidence links, seller investigation) is paid. Pro subscribers see every
+source; free users unlock the sources of chosen cards in one CREEM checkout (CARD_UNLOCK_FEE_MINOR per card,
+total >= 100 minor). The signed webhook unlocks exactly those cards of that job once (PK job_id + card_id).
+Access levels add "per_card" (free plan, some cards may be unlocked).
+
 All settings are read from the environment at call time (tests flip them with monkeypatch).
 """
 from __future__ import annotations
 
 import copy
 import os
+import re
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, select
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -30,6 +38,8 @@ from ..models.orm import CheckoutSession, ResearchJob, now
 
 KIND_OPTIMIZATION = "deck_optimization"   # CheckoutSession.pack value
 KIND_SUBSCRIPTION = "pro_subscription"
+KIND_CARD_UNLOCK = "card_unlock"
+CREEM_MIN_PRICE_MINOR = 100  # CREEM custom_price minimum
 ACTIVE_SUB_STATUSES = {"active", "paid", "trialing", "scheduled_cancel"}  # scheduled_cancel = active until period end
 
 
@@ -64,6 +74,29 @@ class OptimizationCheckout(Base):
     fee_model: Mapped[str] = mapped_column(String(32))
 
 
+class CardUnlock(Base):
+    """One row per (job, card) whose sources were bought: the composite primary key makes it exactly-once."""
+    __tablename__ = "card_unlocks"
+    job_id: Mapped[str] = mapped_column(ForeignKey("research_jobs.id"), primary_key=True)
+    card_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    via: Mapped[str] = mapped_column(String(16))  # payment | mock_payment
+    checkout_session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    payment_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class CardUnlockCheckout(Base):
+    """Links a CREEM checkout session to the job + cards it unlocks and the fee quoted for it."""
+    __tablename__ = "card_unlock_checkouts"
+    checkout_session_id: Mapped[str] = mapped_column(ForeignKey("checkout_sessions.id"), primary_key=True)
+    job_id: Mapped[str] = mapped_column(ForeignKey("research_jobs.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    card_ids: Mapped[list] = mapped_column(JSON)
+    fee_minor: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3))
+
+
 class Subscription(Base):
     __tablename__ = "subscriptions"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -96,6 +129,24 @@ def optimization_product_id() -> str:
 
 def subscription_product_id() -> str:
     return os.getenv("CREEM_PRODUCT_SUBSCRIPTION", "")
+
+
+def pay_per_card() -> bool:
+    return _flag("PAY_PER_CARD", False)
+
+
+def card_unlock_product_id() -> str:
+    return os.getenv("CREEM_PRODUCT_CARD_UNLOCK", "")
+
+
+def research_is_free(mode: str) -> bool:
+    """Research runs on a job-only allowance (no purchased credits) when we sell the result, not the steps."""
+    return pay_per_card() or (pay_per_report() and mode == "deck")
+
+
+def card_fee_config() -> dict:
+    return {"per_card_minor": max(_int("CARD_UNLOCK_FEE_MINOR", 100), 1),
+            "currency": (os.getenv("FEE_CURRENCY") or "USD").upper()}
 
 
 def fee_config() -> dict:
@@ -134,6 +185,18 @@ def quote_fee(preview: dict | None, plan_name: str) -> dict:
     else:
         fee, why = cfg["flat_minor"], "flat service fee per optimized basket"
     return {"fee_minor": int(fee), "currency": cur, "model": cfg["model"], "waived": False, "why": why}
+
+
+def quote_card_fee(n_cards: int, plan_name: str) -> dict:
+    cfg = card_fee_config()
+    base = {"model": "per_card", "per_card_minor": cfg["per_card_minor"], "cards": n_cards, "currency": cfg["currency"]}
+    if plan_name == "pro":
+        return {**base, "fee_minor": 0, "waived": True, "why": "Pro plan: every source included"}
+    raw = cfg["per_card_minor"] * n_cards
+    fee = max(raw, CREEM_MIN_PRICE_MINOR) if n_cards else 0
+    why = f"{cfg['per_card_minor']} per card x {n_cards}" + (
+        f" (CREEM minimum charge {CREEM_MIN_PRICE_MINOR})" if fee > raw else "")
+    return {**base, "fee_minor": int(fee), "waived": False, "why": why}
 
 
 # ---------- preview (what the user sees before paying: real totals, no sellers or URLs) ----------
@@ -207,7 +270,13 @@ def _unlock_row(s: Session, job_id: str) -> JobUnlock | None:
     return s.get(JobUnlock, job_id)
 
 
+def unlocked_cards(s: Session, job_id: str) -> set[str]:
+    return set(s.execute(select(CardUnlock.card_id).where(CardUnlock.job_id == job_id)).scalars())
+
+
 def access_level(s: Session, job: ResearchJob, user_id: str) -> str:
+    if pay_per_card():
+        return "full" if plan(s, user_id)["plan"] == "pro" else "per_card"
     if not pay_per_report() or job.mode != "deck":
         return "open"
     if plan(s, user_id)["plan"] == "pro":
@@ -226,6 +295,88 @@ def _strip_links(obj: Any) -> Any:
     return obj
 
 
+_SOURCE_FIELDS = ("url", "seller_key", "seller_name", "external_id", "seller_reputation")
+
+
+def _source_family(host: str | None) -> str:
+    return "ebay" if host and "ebay." in host else "shop"
+
+
+def _hide_source(offer: dict) -> dict:
+    """Keep the price facts, drop who sells it and where (any link anywhere in the offer). The shop host is
+    replaced by its family ("ebay" | "shop") so the source can't be looked up."""
+    o = {k: v for k, v in offer.items() if k not in ("evidence", "seller_investigation")}
+    if "source" in o:
+        o["source"] = _source_family(o.get("source"))
+    for k in _SOURCE_FIELDS:
+        if k in o:
+            o[k] = None
+    o = _strip_links(o)
+    o["evidence"] = []
+    o["source_locked"] = True
+    return o
+
+
+def gate_report_per_card(s: Session, job: ResearchJob, user_id: str, body: dict, level: str) -> dict:
+    pl = plan(s, user_id)
+    cards = list((body.get("cards") or {}).keys())
+    out = copy.deepcopy(body)
+    if level == "full":
+        locked: set[str] = set()
+        unlocked = set(cards)
+    else:
+        unlocked = unlocked_cards(s, job.id) & set(cards)
+        locked = set(cards) - unlocked
+    card_of = {o.get("offer_id"): o.get("card_id") for o in body.get("offers") or []}
+    if locked:
+        out["offers"] = [_hide_source(o) if o.get("card_id") in locked else o for o in out.get("offers") or []]
+        rk = out.get("ranking")
+        if rk:
+            rk["ranked"] = [_hide_source(o) if o.get("card_id") in locked else o for o in rk.get("ranked") or []]
+            rk["excluded"] = [{**e, "url": None} if card_of.get(e.get("offer_id")) in locked else e
+                              for e in rk.get("excluded") or []]
+        b = out.get("basket")
+        if b:
+            for g in b.get("basket") or []:
+                lines = g.get("lines") or []
+                for ln in lines:
+                    if ln.get("card_id") in locked:
+                        ln["url"], ln["source_locked"] = None, True
+                if lines and all(ln.get("card_id") in locked for ln in lines):
+                    g["seller_key"], g["source_locked"] = None, True
+        for cid in locked:  # price guides / reference pages are buy sources too; the catalog image stays
+            entry = out["cards"][cid]
+            image = (entry.get("card") or {}).get("image_url")
+            entry = _strip_links(entry)
+            if isinstance(entry.get("card"), dict):
+                entry["card"]["image_url"] = image
+            out["cards"][cid] = entry
+    out.update({
+        "locked": bool(locked),
+        "preview": build_preview(body),  # link-free totals (the flow page renders these)
+        "access": {"level": level, "plan": pl["plan"], "unlocked_cards": sorted(unlocked),
+                   "locked_cards": sorted(locked), "card_fee": quote_card_fee(1, pl["plan"]),
+                   "fee": quote_card_fee(len(locked), pl["plan"])},
+    })
+    return out
+
+
+_URL = re.compile(r"https?://\S+")
+_HOST = re.compile(r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b", re.I)
+
+
+def gate_events(s: Session, job: ResearchJob, user_id: str, events: list[dict], body: dict | None) -> list[dict]:
+    """Progress messages name the shop host of each extracted listing. While any card of the job is still
+    locked (or the report isn't ready yet), replace links with "[link hidden]" and hosts with their family."""
+    if not pay_per_card() or access_level(s, job, user_id) == "full":
+        return events
+    cards = set((body or {}).get("cards") or {})
+    if body is not None and cards and not (cards - unlocked_cards(s, job.id)):
+        return events
+    hide = lambda m: _HOST.sub(lambda h: _source_family(h.group(0).lower()), _URL.sub("[link hidden]", m))  # noqa: E731
+    return [{**ev, "message": hide(ev.get("message") or "")} for ev in events]
+
+
 def gate_report(s: Session, job: ResearchJob, user_id: str, body: dict | None) -> dict | None:
     """Return the report as the caller may see it. `open` returns the stored body unchanged."""
     if body is None:
@@ -233,6 +384,8 @@ def gate_report(s: Session, job: ResearchJob, user_id: str, body: dict | None) -
     level = access_level(s, job, user_id)
     if level == "open":
         return body
+    if pay_per_card():
+        return gate_report_per_card(s, job, user_id, body, level)
     pl = plan(s, user_id)
     preview = build_preview(body)
     fee = quote_fee(preview, pl["plan"])
@@ -297,6 +450,51 @@ def custom_price_for(fee: dict) -> int:
     return max(int(fee["fee_minor"]), 100)
 
 
+def unlock_cards(s: Session, job_id: str, card_ids: list[str], user_id: str, via: str,
+                 checkout_session_id: str | None = None, payment_ref: str | None = None) -> int:
+    """Exactly once per (job, card). Returns how many cards this call unlocked."""
+    created = 0
+    for cid in card_ids:
+        if s.get(CardUnlock, (job_id, cid)):
+            continue
+        try:
+            with s.begin_nested():
+                s.add(CardUnlock(job_id=job_id, card_id=cid, user_id=user_id, via=via,
+                                 checkout_session_id=checkout_session_id, payment_ref=payment_ref))
+            created += 1
+        except IntegrityError:
+            pass
+    return created
+
+
+def prepare_card_checkout(s: Session, user_id: str, job: ResearchJob | None, report_body: dict | None,
+                          card_ids: list[str] | None) -> dict:
+    """Validate and quote a per-card source unlock. `card_ids` None = every still-locked card.
+    Returns {fee, card_ids, product_id}. Raises BillingError."""
+    if job is None or job.user_id != user_id:
+        raise BillingError(404, "not_found", "research job not found")
+    if job.status != "succeeded" or report_body is None:
+        raise BillingError(409, "not_ready", "the research is not finished yet", status=job.status)
+    pl = plan(s, user_id)
+    if pl["plan"] == "pro":
+        raise BillingError(409, "already_unlocked", "Pro plan: every source is already included")
+    cards = list((report_body.get("cards") or {}).keys())
+    wanted = cards if card_ids is None else list(dict.fromkeys(card_ids))
+    unknown = [c for c in wanted if c not in cards]
+    if unknown:
+        raise BillingError(400, "unknown_card", "card not in this research job", card_ids=unknown)
+    done = unlocked_cards(s, job.id)
+    todo = [c for c in wanted if c not in done]
+    if not todo:
+        raise BillingError(409, "already_unlocked", "these sources are already unlocked")
+    return {"fee": quote_card_fee(len(todo), pl["plan"]), "card_ids": todo, "product_id": card_unlock_product_id()}
+
+
+def record_card_checkout(s: Session, cs: CheckoutSession, job_id: str, card_ids: list[str], fee: dict) -> None:
+    s.add(CardUnlockCheckout(checkout_session_id=cs.id, job_id=job_id, user_id=cs.user_id, card_ids=card_ids,
+                             fee_minor=fee["fee_minor"], currency=fee["currency"]))
+
+
 # ---------- webhook handling ----------
 def _id(x: Any) -> str | None:
     if isinstance(x, dict):
@@ -306,11 +504,12 @@ def _id(x: Any) -> str | None:
 
 def handle_checkout_completed(s: Session, cs: CheckoutSession, obj: dict, mocked: bool) -> str | None:
     """Returns an outcome for our kinds, or None for credit packs (handled by the caller)."""
-    if cs.pack not in (KIND_OPTIMIZATION, KIND_SUBSCRIPTION):
+    if cs.pack not in (KIND_OPTIMIZATION, KIND_SUBSCRIPTION, KIND_CARD_UNLOCK):
         return None
     product_id = _id(obj.get("product"))
     order = obj.get("order") or {}
-    expected = optimization_product_id() if cs.pack == KIND_OPTIMIZATION else subscription_product_id()
+    expected = {KIND_OPTIMIZATION: optimization_product_id(), KIND_SUBSCRIPTION: subscription_product_id(),
+                KIND_CARD_UNLOCK: card_unlock_product_id()}[cs.pack]
     if not mocked and (not expected or product_id != expected or product_id != cs.product_id):
         return "rejected_product_mismatch"
     if order.get("status") not in (None, "paid"):
@@ -324,6 +523,13 @@ def handle_checkout_completed(s: Session, cs: CheckoutSession, obj: dict, mocked
         created = unlock(s, oc.job_id, cs.user_id, "mock_payment" if mocked else "payment", cs.id,
                          str(order.get("id") or obj.get("id")), oc.fee_minor, oc.currency)
         return "unlocked" if created else "duplicate_unlock"
+    if cs.pack == KIND_CARD_UNLOCK:
+        cc = s.get(CardUnlockCheckout, cs.id)
+        if cc is None:
+            return "rejected_unknown_checkout"
+        n = unlock_cards(s, cc.job_id, list(cc.card_ids), cs.user_id, "mock_payment" if mocked else "payment",
+                         cs.id, str(order.get("id") or obj.get("id")))
+        return "unlocked" if n else "duplicate_unlock"
     sub_obj = obj.get("subscription")
     sub_id = _id(sub_obj) or (f"sub_mock_{cs.id}" if mocked else None)
     sub = s.get(Subscription, cs.user_id)

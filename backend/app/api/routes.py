@@ -139,15 +139,15 @@ def create_research(body: schemas.ResearchRequest, s: Session = Depends(get_sess
                                                    ResearchJob.idempotency_key == body.idempotency_key)).scalar_one_or_none()
     if existing:
         return schemas.ResearchCreated(job_id=existing.id, status=existing.status, credits_reserved=existing.budget_credits,
-                                       locked=billing.pay_per_report() and existing.mode == "deck")
+                                       locked=billing.research_is_free(existing.mode))
     job = ResearchJob(user_id=u.id, mode=body.mode, input={"items": [i.model_dump() for i in body.items]},
                       constraints=body.constraints.model_dump(), budget_credits=body.max_credits,
                       idempotency_key=body.idempotency_key)
     s.add(job)
     s.flush()
-    sponsored = billing.pay_per_report() and body.mode == "deck"
+    sponsored = billing.research_is_free(body.mode)
     try:
-        if sponsored:  # pay-per-optimization: research is free and bounded; the result is sold, not the steps
+        if sponsored:  # pay-per-card / per-optimization: research is free and bounded; we sell the result, not the steps
             credits.sponsor_research(s, u.id, job.id, body.max_credits)
         else:
             credits.reserve(s, u.id, job.id, body.max_credits)
@@ -177,9 +177,10 @@ def get_research(job_id: str, after_seq: int = 0, s: Session = Depends(get_sessi
         "job_id": job.id, "mode": job.mode, "status": job.status, "stop_reason": job.stop_reason, "error": job.error,
         "credits": {"budget": job.budget_credits, "used": job.used_credits,
                     "reserved_remaining": credits.job_reserved_remaining(s, job.id)},
-        "events": [{"seq": e.seq, "action": e.action, "status": e.status, "reason_code": e.reason_code,
-                    "message": e.message, "credits": e.credits, "mocked": e.mocked, "ts": e.ts.isoformat()}
-                   for e in events],
+        "events": billing.gate_events(s, job, u.id, [
+            {"seq": e.seq, "action": e.action, "status": e.status, "reason_code": e.reason_code,
+             "message": e.message, "credits": e.credits, "mocked": e.mocked, "ts": e.ts.isoformat()}
+            for e in events], report.body if report else None),
         "report": billing.gate_report(s, job, u.id, report.body if report else None),
     }
 
@@ -220,6 +221,8 @@ def get_credits(s: Session = Depends(get_session), u: User = Depends(current_use
 
 @router.post("/billing/checkout", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
 def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_session), u: User = Depends(current_user)):
+    if body.job_id and billing.pay_per_card():
+        return _card_unlock_checkout(s, u, body.job_id, body.card_ids, body.ui)
     if body.job_id:
         return _optimization_checkout(s, u, body.job_id, body.ui)
     if body.pack not in CREDIT_PACKS:
@@ -275,11 +278,39 @@ def _optimization_checkout(s: Session, u: User, job_id: str, ui: str | None = No
     return {**out, "checkout_url": res["checkout_url"]}
 
 
+def _card_unlock_checkout(s: Session, u: User, job_id: str, card_ids: list[str] | None, ui: str | None = None) -> dict:
+    """Per-card source unlock (Jaime, J-18): one CREEM checkout for the chosen cards' seller + link."""
+    job = s.get(ResearchJob, job_id)
+    rep = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none() if job else None
+    try:
+        q = billing.prepare_card_checkout(s, u.id, job, rep.body if rep else None, card_ids)
+    except billing.BillingError as e:
+        _billing_error(e)
+    fee, product_id, cards = q["fee"], q["product_id"], q["card_ids"]
+    if not settings.use_mocks and not product_id:
+        _err(503, "billing_not_configured", "CREEM_PRODUCT_CARD_UNLOCK is not set")
+    cs = CheckoutSession(user_id=u.id, pack=billing.KIND_CARD_UNLOCK, product_id=product_id or "mock",
+                         mocked=settings.use_mocks)
+    s.add(cs)
+    s.flush()
+    billing.record_card_checkout(s, cs, job_id, cards, fee)
+    out = {"checkout_id": cs.id, "job_id": job_id, "card_ids": cards, "fee": fee, "mocked": settings.use_mocks}
+    if settings.use_mocks:
+        return {**out, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}"}
+    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("optimization", job_id, ui),
+                                metadata={"user_id": u.id, "checkout_session_id": cs.id, "job_id": job_id,
+                                          "kind": billing.KIND_CARD_UNLOCK, "cards": str(len(cards))},
+                                custom_price=billing.custom_price_for(fee))
+    cs.provider_checkout_id = res["provider_checkout_id"]
+    return {**out, "checkout_url": res["checkout_url"]}
+
+
 @router.get("/billing/plan")
 def billing_plan(s: Session = Depends(get_session), u: User = Depends(current_user)):
     """Caller's plan (free | pro) and how the service fee is computed."""
     cfg = billing.fee_config()
-    return {**billing.plan(s, u.id), "pay_per_report": billing.pay_per_report(),
+    return {**billing.plan(s, u.id), "pay_per_report": billing.pay_per_report(), "pay_per_card": billing.pay_per_card(),
+            "card_fee": billing.quote_card_fee(1, billing.plan(s, u.id)["plan"]),
             "fee": {k: cfg[k] for k in ("model", "flat_minor", "percent", "min_minor", "max_minor", "currency")},
             "subscription_available": bool(billing.subscription_product_id()) or settings.use_mocks}
 
