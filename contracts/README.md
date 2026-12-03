@@ -135,6 +135,10 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 14:26: **C2 signed off by Bassel (B-01).** `AugmentedBasket`/`Research`/`Listing` v1 checked against real
+  runner output (live card + deck runs 12:24): all fields producible; the gaps (unpriced offers, eBay without seller
+  name, unknown condition, wrong-item outliers) are covered by the D-15 builder rules, no payload change.
+  C1 in (`CanonicalBasket`) accepted as signed by Riccardo (R-02).
 - 2026-12-03 14:10: C2 builder rules (D-15, Bassel; reviewed with Jaime + Riccardo): unpriced/unmatched offers excluded,
   eBay `vendor_id` fallback, unknown condition in the average, reference outliers (<0.3× / >3×) out of the average
   and best_listing, no reference → no outlier check. No model change. The earlier source-lock proposal is dropped
