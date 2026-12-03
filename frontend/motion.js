@@ -229,18 +229,18 @@
       later(t + 300, () => set(el, pileX + i * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
       t += 820;
     });
-    // J-33 suspense: the last card covering the hit lifts, hovers and trembles over it, slowly slides a little to
-    // let the hit's glow peek out, holds, and only then is whipped onto the pile.
+    // J-33 suspense: the last card covering the hit lifts, hovers and trembles over it, slowly slides a little
+    // aside, and only then is whipped onto the pile. No glow before the reveal: the holo starts with "shine".
     const cover = els[n - 2], ci = n - 2;
     if (cover) {
       t += 250;
       later(t, () => { cover.style.zIndex = 100 + ci; cover.classList.add("pk-tease"); set(cover, stackX + 4, -20, -1, 1.05); });
-      later(t + 1700, () => { cover.classList.add("pk-slowmove"); hit.classList.add("pk-peek"); set(cover, stackX - 30, -16, -5, 1.05); });
-      later(t + 3000, () => { cover.classList.remove("pk-tease", "pk-slowmove"); cover.classList.add("pk-whip"); set(cover, stackX - 80, -26, -12); });
-      later(t + 3220, () => set(cover, pileX + ci * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
-      t += 3400;
+      later(t + 1000, () => { cover.classList.add("pk-slowmove"); set(cover, stackX - 30, -16, -5, 1.05); });
+      later(t + 1900, () => { cover.classList.remove("pk-tease", "pk-slowmove"); cover.classList.add("pk-whip"); set(cover, stackX - 80, -26, -12); });
+      later(t + 2120, () => set(cover, pileX + ci * pileStep, rnd(-6, 12), rnd(-10, 10), 0.8));
+      t += 2300;
     }
-    later(t + 350, () => { hit.classList.remove("pk-peek"); stage.classList.add("pk-hitting"); hit.style.zIndex = 300; set(hit, 0, -8, 0, 1.12); });
+    later(t + 350, () => { stage.classList.add("pk-hitting"); hit.style.zIndex = 300; set(hit, 0, -8, 0, 1.12); });
     later(t + 850, () => { hit.classList.add("shine"); stage.querySelector(".pk-burst").classList.add("go"); });
     later(t + 3600, () => { stage.classList.remove("pk-hitting"); els.forEach((el, i) => {   // off they go, next pack
       el.classList.add("gone");

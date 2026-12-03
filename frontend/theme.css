@@ -474,11 +474,9 @@ details.cs-log { margin-top: 10px; }
   80% { translate: -3px -7px; rotate: -2.2deg; }
   88% { translate: 2px -6px; rotate: 1.4deg; }
 }
-.pk-stage .pk-card.pk-slowmove { transition: transform 1.2s cubic-bezier(.4, 0, .2, 1), opacity .4s, filter .5s; }
+.pk-stage .pk-card.pk-slowmove { transition: transform .85s cubic-bezier(.4, 0, .2, 1), opacity .4s, filter .5s; }
 .pk-stage .pk-card.pk-whip { transition: transform .22s cubic-bezier(.6, 0, .9, .6), opacity .4s, filter .5s; }
-.pk-card.pk-peek .pk-face { box-shadow: 0 0 0 2px #ffe9a8, 0 0 26px 6px rgba(255, 196, 64, .7), 0 0 60px 12px rgba(176, 92, 255, .45);
-  animation: pk-glow 1.2s ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-card.pk-tease, .pk-card.pk-peek .pk-face { animation: none !important; }
+  .pk-card.pk-tease { animation: none !important; }
 }

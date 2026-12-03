@@ -489,7 +489,7 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 
 ### 2026-12-03 16:47 Helsinki — Pack animation: TCG Express card back and a real reveal (J-33, fix)
 
-- **Decision and reason** — Bug fix after the freeze. In the research animation the card covering the hit left as fast as every other card, so the reveal had no suspense, and the card backs still showed the old "CS" mark. The backs now carry the TCG Express name (foil frame, speed lines, emblem; a first version to iterate on), and the wrapper says "TCG Express". The deal is slower, and the last card over the hit lifts, hovers and trembles, slides aside just enough for the hit's glow to peek out, and only then flies off.
+- **Decision and reason** — Bug fix after the freeze. In the research animation the card covering the hit left as fast as every other card, so the reveal had no suspense, and the card backs still showed the old "CS" mark. The backs now carry the TCG Express name (foil frame, speed lines, emblem; a first version to iterate on), and the wrapper says "TCG Express". The deal is slower, and the last card over the hit lifts, hovers and trembles, slides aside just enough for the hit's glow to peek out, and only then flies off. **16:52 follow-up (J-33b):** the wait before the hit is shorter (about 1.9 s), and the hit shows no glow or holo until it is revealed, so nothing gives it away from under the cover card.
 - **Judging criteria** — Demo (the live research wait holds attention), creativity.
 - **Where it lives** — Deck page step 2 → `frontend/motion.js` (`playPack`), `frontend/theme.css` (J-33 block); branch `fix/jaime-J-33-pack-suspense`.
 - **Deployment** — Local.
