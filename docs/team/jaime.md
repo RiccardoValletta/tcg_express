@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 13:53
+- **Last updated:** 14:10
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -39,6 +39,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 14:10 integration/checkpoint-1 — synced main: merged PR #1 (R-02 C1 sign-off) + PR #7 (B-06/B-07 average + best listing), PR #6 builder rules without the source lock (D-15); tag checkpoint-1 (files: contracts/README.md, backend/app/contracts.py, contracts/schemas/, TASKS.md, JUDGING_LOG.md)
 - 14:09 feat/jaime-J-20-tokens — J-20 token business model (D-14): subscription window spent before purchased tokens, unused window expires, failed work free; `/v1/credits` shows the window; live CREEM subscription verified; `MOCK_PAYMENTS` switch (files: backend/app/services/credits.py, backend/app/services/billing.py, backend/app/api/routes.py, backend/tests/test_tokens.py, backend/tests/conftest.py, run.py, .env.example, TASKS.md, JUDGING_LOG.md)
 - 14:00 — D-14 decided with the team; claimed J-20; J-18 superseded, PR #4 closed (files: TASKS.md)
 - 13:53 feat/jaime-J-20-page-identity — J-21 (was J-20) mobile layout fixes for the new theme (CSS only) + rebased on main (files: frontend/theme.css, TASKS.md)

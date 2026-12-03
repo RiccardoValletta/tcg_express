@@ -110,7 +110,8 @@ class Listing(_Model):
     """One observed vendor listing (asking price, not a sale)."""
     listing_id: str
     card_id: str
-    vendor_id: str = Field(description="stable seller key, e.g. 'shopa.example:ShopA' or 'ebay:seller_name'")
+    vendor_id: str = Field(description="stable seller key, e.g. 'shopa.example:ShopA', 'ebay:seller_name' "
+                                       "or 'ebay:item:<id>' when eBay shows no seller name")
     vendor_name: str | None = None
     source: str = Field(description="'ebay' or the shop host, e.g. 'shopa.example'")
     listing_url: str = Field(pattern=r"^https?://")

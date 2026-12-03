@@ -406,7 +406,7 @@
           "type": "integer"
         },
         "vendor_id": {
-          "description": "stable seller key, e.g. 'shopa.example:ShopA' or 'ebay:seller_name'",
+          "description": "stable seller key, e.g. 'shopa.example:ShopA', 'ebay:seller_name' or 'ebay:item:<id>' when eBay shows no seller name",
           "title": "Vendor Id",
           "type": "string"
         },
