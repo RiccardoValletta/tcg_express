@@ -263,6 +263,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `backend/tests/test_research_numbers.py`: 12 tests. They reproduce the C2 fixture averages (27¢, 33¢, $7.50) and best listings exactly (4× Charmander → ShopA 25¢, not eBay 20¢ with 2 in stock). The live $66.20 Charizard case can't be best. Not yet wired into the API (B-09).
 - **Pitch evidence** — "The cheapest listing isn't always the best offer: we pick the cheapest one that can actually fill your order, and we don't let a suspicious price fake the average."
 
+### 2026-12-03 14:10 Helsinki — Checkpoint 1: main re-synced with every open contract and research PR
+
+- **Decision and reason** — Three branches were open against the shared contracts, so we merged them together and tagged a checkpoint to branch from again. Merged: Riccardo's C1 sign-off with a real card→basket producer (PR #1); Bassel's fair average and best offer per card (PR #7); and Bassel's research rules from PR #6 (unpriced or unmatched offers excluded, eBay item-id fallback, unknown condition noted, price outliers excluded but shown), **without** the per-card source lock, which belonged to the superseded J-18 (D-14 tokens: research results are not hidden).
+- **Judging criteria** — Technical execution (typed hand-offs signed off, research numbers tested), business logic (honest averages: asking prices only, outliers explained).
+- **Where it lives** — `backend/app/api/canonical.py`, `backend/app/services/normalize.py` (`average_asking_price`, `best_qualifying_listing`), `backend/app/contracts.py`, `contracts/README.md` → C2 builder rules, `TASKS.md` D-15. Tag `checkpoint-1`.
+- **Deployment** — n/a.
+- **Verification** — `pytest -q` on the integrated tree (see the checkpoint commit). Fixture mode only; no live sponsor calls in the suite.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
