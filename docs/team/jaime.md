@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 16:16
+- **Last updated:** 16:21
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -42,8 +42,11 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 16:21 fix/jaime-J-31-realistic-pack — suspense opening: face-down stack, back 2–4 cards cut to the front, stack turned face up, each card peeled onto a loose pile on the right, hit drawn to the centre with the pile dimmed (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 16:16 fix/jaime-J-32-landing-add — landing-page cards (grid + hero fan) are links that open the deck builder with that card added; `?add=<id>` cleaned after use, id lookup fallback; after the freeze with Jaime's approval (files: frontend/landing.html, frontend/landing.js, frontend/landing.css, frontend/flow.js, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
+- 16:14 fix/jaime-J-31-realistic-pack — pack library: each loop assembles a new pack from per-set pools (incl. rare/hit slot) over the deck's sets + 12 recent sets; deck cards rotated in as 1–2 guests, least-recently-shown first, no repeats, only loaded art (files: frontend/motion.js, backend/app/api/routes.py, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:06 fix/jaime-J-30-browser-fallback — deck browser falls back to the chase list when `/v1/cards/cached` is missing (server started before J-30) or empty, else invites a search instead of "No card found" (files: frontend/flow.js, backend/tests/test_landing.py)
+- 16:03 fix/jaime-J-31-realistic-pack — research animation opens a realistic booster (energy, 4 commons, 3 uncommons, reverse holo, 1 hit) from the hit's set via GET /v1/cards/pack-pool; holographic wrapper (files: frontend/motion.js, frontend/theme.css, backend/app/api/routes.py, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:02 feat/jaime-J-30-deck-browser — deck builder: pre-filled card browser (cached cards, filter-as-you-type, 15 per page) on the left, deck panel on the right, trash icon instead of "Remove"; after the freeze with Jaime's approval (files: frontend/flow.html, frontend/flow.js, frontend/flow.css, backend/app/api/routes.py, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 15:56 fix/jaime-J-29-pack-real-cards — pack no longer covers the cards as they come out; packs hold only real cards (deck + cached chase list), no CSS energy art (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 15:53 fix/jaime-logo-home — logo (top left) links to the landing page on every page (files: frontend/landing.html, frontend/flow.html, frontend/card.html, frontend/index.html, frontend/styles.css, backend/tests/test_landing.py)
@@ -77,6 +80,7 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Riccardo (FYI, J-31): new public read-only route `GET /v1/cards/pack-pool?set_id=` in `routes.py` (commons/uncommons/basic energy of a set for the research animation; warms the image cache once per set in a background thread).
 - [open] To Riccardo (**review**, J-26 adds files in your dirs): new `frontend/landing.{html,css,js}`, `GET /v1/cards/chase` in `api/routes.py`, root `/` now redirects to `/app/landing.html` in `main.py`. Contract addition: `GET /v1/cards/chase?limit=24&per_set=3` (public) → `{cards: (CardCandidate & {image, cached, chase_tier})[], basis: "rarity", source, note}`.
 - [open] To Riccardo (**review**, J-24 touches your files): `frontend/flow.js` / `flow.html` / `theme.css`: price table and summary use `report.preview.comparison` (D-16), "Cards not found" section, seller names in headings, sources not used marked with the reason. Preview gains `comparison`, `not_found` and per-line `research_avg_unit_minor`, `research_best_unit_minor`, `best_covers_quantity`, `comparable_listings`, `best_line_minor`, `stock_note` (additive).
 - [open] To Bassel: in `runner.py` card mode, pass the catalog market price to ranking: `ranking.rank_offers(st.offers, cons, reference_minor=<USD tcgplayer market_minor of st.card or None>)` so offers < 0.5× market are flagged `price_far_below_market` and ranked last (today only the 0.6× median check applies).
