@@ -99,3 +99,20 @@ def test_normal_prices_are_not_flagged():
     offers = [_rank_offer("n1", 29999, "A"), _rank_offer("n2", 31800, "B")]
     r = rank_offers(offers, {"currency": "USD"}, reference_minor=32337)
     assert not any(o["price_suspicious"] for o in r["ranked"])
+
+
+def test_best_above_cheaper_listings_explains_the_stock_rule():
+    """J-35: Charizard ex case: best price $5.40 above the $5.05 average, because the cheaper listings don't state
+    enough stock for 3 copies. The line says so; no note when the cheapest listing already covers the quantity."""
+    r = _report()
+    r["cards"]["b"]["quantity"] = 3
+    r["offers"] = [_offer("a1", "a", 20, qty=10, seller="S1"), _offer("a2", "a", 40, qty=10, seller="S2"),
+                   _offer("b1", "b", 470, qty=1, seller="S1"), _offer("b2", "b", 450, qty=None, seller="S2"),
+                   _offer("b3", "b", 540, qty=5, seller="S3")]
+    lines = {ln["card_id"]: ln for ln in build_preview(r)["lines"]}
+    b = lines["b"]
+    assert b["research_best_unit_minor"] == 540 and b["best_covers_quantity"] is True
+    assert b["research_best_unit_minor"] > b["research_avg_unit_minor"]  # (470+450+540)/3 = 487
+    assert b["cheapest_unit_minor"] == 450
+    assert "at least 3 in stock" in b["best_note"] and "$4.50" in b["best_note"]
+    assert lines["a"]["best_note"] is None  # the cheapest listing covers 4 copies: nothing to explain
