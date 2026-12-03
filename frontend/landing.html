@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CardScout: find the cards you're chasing</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body class="landing">
+<!-- Landing page (J-26, Jaime). Hero: fanned chase cards + CTA to the build-a-deck page (flow.html).
+     Grid: GET /v1/cards/chase (rarity-ranked, cached art first). -->
+<header class="top">
+  <div class="brand"><span class="logo">◆</span> CardScout <span class="tag">Pokémon · US · USD</span></div>
+  <nav><a class="ghost small btnlink" href="flow.html">Build a deck</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="fan" id="fan" aria-hidden="true">
+      <img class="fan-card left" alt="">
+      <img class="fan-card mid" alt="">
+      <img class="fan-card right" alt="">
+    </div>
+    <div class="pitch">
+      <h1>Find the cards you're chasing.<br><span class="foil-text">Pay less for the whole deck.</span></h1>
+      <p class="lead">CardScout researches live listings across eBay and independent shops, then shows the cheapest
+        way to buy your cards, with shipping counted and a link to every seller.</p>
+      <a class="cta" href="flow.html" id="cta">Find your cards <span aria-hidden="true">→</span></a>
+      <p class="small muted">Prices, shipping and a seller link for every card in your deck.</p>
+    </div>
+  </section>
+
+  <section class="chase">
+    <div class="chase-head">
+      <h2>Top chase cards</h2>
+      <p class="muted small" id="chaseNote">The rarest printings from the newest sets.</p>
+    </div>
+    <div class="chase-grid" id="chaseGrid" aria-live="polite">
+      <div class="chase-empty muted">Loading cards…</div>
+    </div>
+  </section>
+</main>
+
+<script src="landing.js"></script>
+</body>
+</html>
