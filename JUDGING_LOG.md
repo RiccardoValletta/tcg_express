@@ -110,6 +110,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `python3 scripts/sponsor_check.py creem`: list products ✓ (200, 1 product), create checkout ✓ (200, checkout URL returned), webhook secret present. **Not yet verified:** a completed test payment and its webhook reaching the local backend.
 - **Pitch evidence** — n/a yet.
 
+### 2026-12-03 11:17 Helsinki — "Suggest a beginner deck" button
+
+- **Decision and reason** — New players often don't know what to buy. One click fills in the core Pokémon line (14 cards) of the Charizard ex / Pidgeot ex deck, ranked the #1 beginner deck by CBR (Nov 2026) and listed as a budget deck under $40, then checks the cards. Only the Pokémon core is included, so one research run (≤40 credits) can price it; Trainers and Energy are left out, and the UI says so.
+- **Judging criteria** — Business logic (a concrete beginner/player use case), creativity, demo (one-click start).
+- **Where it lives** — Deck screen → "✨ Suggest a beginner deck" → `frontend/app.js` (`BEGINNER_DECK`, with source link); replay offers for the new cards in `backend/fixtures/demo_fixtures.json` (**synthetic**, labeled in `_meta`).
+- **Deployment** — Local.
+- **Verification** — Deck choice researched via Keenable search (CBR ranking, deck guides). All printings checked in pokemontcg.io (sv3-125, sv3-164, sv3pt5-4/16/17; sv3pt5-5 checked earlier). Replay run: six cards resolved exactly, 36/40 credits, optimal basket $23.64 vs $38.53 baseline (synthetic prices). `pytest -q` green. Not verified with live offers yet.
+- **Pitch evidence** — "New to the game? One click gives you the most recommended beginner deck, and the cheapest way to buy it."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

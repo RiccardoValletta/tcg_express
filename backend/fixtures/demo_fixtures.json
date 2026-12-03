@@ -3,7 +3,8 @@
   "kind": "fixture",
   "label": "DEMO FIXTURE \u2014 not live data",
   "sv3pt5-199": "URLs observed via Keenable on 2026-12-03. Values observed live: ebay itm/335980554558 ($289.99, free shipping, BjornShopTCG 100%/3625) and ccgcastle ($399.75, 5 in stock). All other prices/shipping/sellers are ILLUSTRATIVE.",
-  "deck": "synthetic offers on *.example hosts for the offline deck demo"
+  "deck": "synthetic offers on *.example hosts for the offline deck demo",
+  "starter_deck": "sv3-125, sv3-164, sv3pt5-16, sv3pt5-17: synthetic offers on *.example hosts for the offline beginner-deck demo (identities verified in pokemontcg.io)"
  },
  "cards": {
   "sv3pt5-199": {
@@ -535,6 +536,470 @@
       "notes": ""
      },
      "page_text": "Charizard ex 6/165 $6.90 shipping 1.50"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3-125": {
+   "card": {
+    "catalog_id": "sv3-125",
+    "game": "pokemon",
+    "name": "Charizard ex",
+    "set_name": "Obsidian Flames",
+    "set_code": "sv3",
+    "collector_number": "125",
+    "printed_total": 197,
+    "rarity": "Double Rare",
+    "language": "en",
+    "release_date": null,
+    "image_url": "https://images.pokemontcg.io/sv3/125.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/9700481002",
+      "title": "Charizard ex 125/197",
+      "snippet": "$4.80",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3-125",
+      "title": "Charizard ex 125/197",
+      "snippet": "$5.40",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3-125",
+      "title": "Charizard ex 125/197",
+      "snippet": "$4.95",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3-125": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Obsidian Flames",
+      "collector_number": "125/197",
+      "price": "5.40",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 3,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 125/197 $5.40 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3-125": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Obsidian Flames",
+      "collector_number": "125/197",
+      "price": "4.95",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 125/197 $4.95 shipping 0.99"
+    },
+    "https://ebay.com/itm/9700481002": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Charizard ex",
+      "set_name": "Obsidian Flames",
+      "collector_number": "125/197",
+      "price": "4.80",
+      "currency": "USD",
+      "shipping": "1.50",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ebay_seller4",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Charizard ex 125/197 $4.80 shipping 1.50"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3-164": {
+   "card": {
+    "catalog_id": "sv3-164",
+    "game": "pokemon",
+    "name": "Pidgeot ex",
+    "set_name": "Obsidian Flames",
+    "set_code": "sv3",
+    "collector_number": "164",
+    "printed_total": 197,
+    "rarity": "Double Rare",
+    "language": "en",
+    "release_date": null,
+    "image_url": "https://images.pokemontcg.io/sv3/164.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/9700484002",
+      "title": "Pidgeot ex 164/197",
+      "snippet": "$1.40",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3-164",
+      "title": "Pidgeot ex 164/197",
+      "snippet": "$1.85",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3-164",
+      "title": "Pidgeot ex 164/197",
+      "snippet": "$1.60",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3-164": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgeot ex",
+      "set_name": "Obsidian Flames",
+      "collector_number": "164/197",
+      "price": "1.85",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgeot ex 164/197 $1.85 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3-164": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgeot ex",
+      "set_name": "Obsidian Flames",
+      "collector_number": "164/197",
+      "price": "1.60",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgeot ex 164/197 $1.60 shipping 0.99"
+    },
+    "https://ebay.com/itm/9700484002": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgeot ex",
+      "set_name": "Obsidian Flames",
+      "collector_number": "164/197",
+      "price": "1.40",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 3,
+      "seller_name": "ebay_seller5",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgeot ex 164/197 $1.40 shipping 1.25"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-16": {
+   "card": {
+    "catalog_id": "sv3pt5-16",
+    "game": "pokemon",
+    "name": "Pidgey",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "16",
+    "printed_total": 165,
+    "rarity": "Common",
+    "language": "en",
+    "release_date": null,
+    "image_url": "https://images.pokemontcg.io/sv3pt5/16.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/9700713002",
+      "title": "Pidgey 16/165",
+      "snippet": "$0.15",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-16",
+      "title": "Pidgey 16/165",
+      "snippet": "$0.20",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-16",
+      "title": "Pidgey 16/165",
+      "snippet": "$0.30",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-16": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgey",
+      "set_name": "151",
+      "collector_number": "16/165",
+      "price": "0.20",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 6,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgey 16/165 $0.20 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-16": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgey",
+      "set_name": "151",
+      "collector_number": "16/165",
+      "price": "0.30",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 4,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgey 16/165 $0.30 shipping 0.99"
+    },
+    "https://ebay.com/itm/9700713002": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgey",
+      "set_name": "151",
+      "collector_number": "16/165",
+      "price": "0.15",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ebay_seller6",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgey 16/165 $0.15 shipping 1.25"
+    }
+   },
+   "sellers": {},
+   "comparables": []
+  },
+  "sv3pt5-17": {
+   "card": {
+    "catalog_id": "sv3pt5-17",
+    "game": "pokemon",
+    "name": "Pidgeotto",
+    "set_name": "151",
+    "set_code": "sv3pt5",
+    "collector_number": "17",
+    "printed_total": 165,
+    "rarity": "Common",
+    "language": "en",
+    "release_date": null,
+    "image_url": "https://images.pokemontcg.io/sv3pt5/17.png",
+    "reference_prices": []
+   },
+   "search": {
+    "ebay": [
+     {
+      "url": "https://ebay.com/itm/9700714002",
+      "title": "Pidgeotto 17/165",
+      "snippet": "$0.25",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "ebay",
+      "query_variant": "ebay"
+     }
+    ],
+    "shops": [
+     {
+      "url": "https://shopa.example/products/sv3pt5-17",
+      "title": "Pidgeotto 17/165",
+      "snippet": "$0.30",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopa.example",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://shopb.example/products/sv3pt5-17",
+      "title": "Pidgeotto 17/165",
+      "snippet": "$0.35",
+      "acquired_at": "2026-12-03T08:00:00Z",
+      "source": "shopb.example",
+      "query_variant": "shops"
+     }
+    ]
+   },
+   "extractions": {
+    "https://shopa.example/products/sv3pt5-17": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgeotto",
+      "set_name": "151",
+      "collector_number": "17/165",
+      "price": "0.30",
+      "currency": "USD",
+      "shipping": "3.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 3,
+      "seller_name": "ShopA",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgeotto 17/165 $0.30 shipping 3.99"
+    },
+    "https://shopb.example/products/sv3pt5-17": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgeotto",
+      "set_name": "151",
+      "collector_number": "17/165",
+      "price": "0.35",
+      "currency": "USD",
+      "shipping": "0.99",
+      "shipping_scope": "per_order",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 2,
+      "seller_name": "ShopB",
+      "seller_feedback_pct": null,
+      "seller_feedback_count": null,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgeotto 17/165 $0.35 shipping 0.99"
+    },
+    "https://ebay.com/itm/9700714002": {
+     "ex": {
+      "is_single_listing": true,
+      "card_name": "Pidgeotto",
+      "set_name": "151",
+      "collector_number": "17/165",
+      "price": "0.25",
+      "currency": "USD",
+      "shipping": "1.25",
+      "shipping_scope": "per_item",
+      "condition": "NM",
+      "grade": null,
+      "language": "en",
+      "quantity_available": 1,
+      "seller_name": "ebay_seller7",
+      "seller_feedback_pct": 99.5,
+      "seller_feedback_count": 800,
+      "in_stock": true,
+      "notes": ""
+     },
+     "page_text": "Pidgeotto 17/165 $0.25 shipping 1.25"
     }
    },
    "sellers": {},

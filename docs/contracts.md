@@ -127,7 +127,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 
 ## Fixtures
 - `backend/fixtures/demo_fixtures.json` → `cards[catalog_id] = {card, search: {ebay, shops}, extractions: {url: {ex, page_text}}, sellers, comparables}`. `_meta` says which values were observed live vs illustrative. Changing the **shape** is a contract change.
-- Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck, synthetic `*.example` shops).
+- Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
 - 11:01: added `GET /v1/research-latest`. Affects: nobody (additive).

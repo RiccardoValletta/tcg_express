@@ -29,6 +29,7 @@
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 11:17 — "Suggest a beginner deck" button (Charizard ex / Pidgeot ex core) + synthetic replay offers (files: frontend/*, backend/fixtures/demo_fixtures.json)
 - 11:01 — "Show last result" (GET /v1/research-latest) for demo safety + test (files: backend/app/api/routes.py, frontend/*, backend/tests/test_api.py)
 - 10:58 — Lovable dropped; local deck-flow UI served at /app/, billing return redirects into it (files: frontend/*, backend/app/main.py, backend/app/api/routes.py)
 - 10:28 — deps installed, pytest 52 passed; JUDGING_LOG updated (files: JUDGING_LOG.md, docs/checklist.md)

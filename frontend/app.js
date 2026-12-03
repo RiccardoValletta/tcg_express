@@ -57,6 +57,22 @@ async function health() {
 }
 
 // ---------- step 1: deck ----------
+// Beginner suggestion: core Pokémon line of Charizard ex / Pidgeot ex, ranked #1 in CBR's
+// "10 Best Pokémon TCG Decks for Beginners" (Nov 2026) and listed as a budget deck. Printings verified in the catalog.
+const BEGINNER_DECK = {
+  name: "Charizard ex / Pidgeot ex",
+  text: ["4 Charmander (MEW) 4", "2 Charmeleon (MEW) 5", "3 Charizard ex (OBF) 125",
+         "2 Pidgey (MEW) 16", "1 Pidgeotto (MEW) 17", "2 Pidgeot ex (OBF) 164"].join("\n"),
+  why: "Ranked the #1 beginner deck by CBR (Nov 2026): one clear plan (Pidgeot ex finds any card each turn, Charizard ex gets stronger as you fall behind) and cheap to build.",
+  source: "https://cbr.com/best-beginner-pokemon-tcg-decks-list",
+};
+$("suggest").onclick = () => {
+  $("deck").value = BEGINNER_DECK.text;
+  $("suggestNote").innerHTML = `<b>Suggested: ${esc(BEGINNER_DECK.name)} core (14 Pokémon).</b> ${esc(BEGINNER_DECK.why)}
+    The 46 Trainer and Energy cards are not included (cheap staples). <a href="${esc(BEGINNER_DECK.source)}" target="_blank" rel="noopener noreferrer">Source ↗</a>`;
+  $("suggestNote").classList.remove("hidden");
+  $("parse").click();
+};
 $("parse").onclick = async () => {
   setStatus($("parseStatus"), "Checking cards…");
   $("lines").innerHTML = ""; $("parseErrors").innerHTML = ""; $("toPay").disabled = true;
