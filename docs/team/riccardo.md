@@ -30,6 +30,7 @@
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 12:21 — demo = Jaime's flow page: beginner-deck button, open timeline with reason codes + Keenable tags, / → flow (files: frontend/flow.*, backend/app/main.py)
 - 12:19 — live lookup: set-code map, parallel + cached deck check (75 s → 7 s), release DB lock before network calls (files: backend/app/api/routes.py, deps.py, services/deck_parser.py)
 - 11:19 — accepted pay-per-optimization contract; UI deck request now uses labeled shipping estimate $4.99; run.py linked in README (files: docs/contracts.md, frontend/app.js, README.md)
 - 11:17 — "Suggest a beginner deck" button (Charizard ex / Pidgeot ex core) + synthetic replay offers (files: frontend/*, backend/fixtures/demo_fixtures.json)

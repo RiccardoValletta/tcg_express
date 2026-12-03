@@ -4,7 +4,7 @@
 
 **Project** — CardScout  
 **Pitch in one sentence** — For trading-card players and collectors, CardScout is a buyer-side research agent with a credit wallet: it gathers live listing evidence across marketplaces and turns it into a verified card report or the cheapest seller-grouped deck basket, so buyers stop overpaying on prices and shipping.  
-**Demo target** — Local web app: `cd backend && uvicorn app.main:app --port 8000` → http://localhost:8000/ (offline replay: `USE_MOCKS=true`). Deployed URL: _not deployed_.  
+**Demo target** — Jaime's flow page: `python run.py --creem` (with `PAY_PER_REPORT=true`) → http://localhost:8000/ (redirects to `/app/flow.html`). Offline replay: `python run.py --mock`. Deployed URL: _not deployed_.  
 **Demo revision** — `main` @ 2026-12-03 10:28. Test suite: 52 passed (offline fixture mode). Live end-to-end run: not yet verified.
 
 ## CREEM + Keenable integration (20 points)
@@ -190,6 +190,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — Local.
 - **Verification** — Live run against pokemontcg.io, beginner deck: 6/6 lines resolved to exactly one card; 7.0 s cold, 0.0 s cached (was 75 s with 2 ambiguous). `pytest -q`: 65 passed, including Jaime's billing tests.
 - **Pitch evidence** — n/a (reliability).
+
+### 2026-12-03 12:21 Helsinki — Demo page = flow page, with the beginner deck and a visible Keenable timeline
+
+- **Decision and reason** — The team demos one page: Jaime's flow (`/app/flow.html`: deck → best prices (locked preview) → embedded CREEM pay → summary). `/` now redirects there. Added: "✨ Suggest a beginner deck" (Charizard ex / Pidgeot ex core, resolved via `POST /v1/deck/parse` in live and replay mode). The research timeline is now open by default, shows each step's reason code, and tags live Keenable steps with **Keenable**, so judges see both sponsors in one flow.
+- **Judging criteria** — CREEM + Keenable integration (both visible in one flow), demo, business logic (preview → pay to unlock).
+- **Where it lives** — `frontend/flow.html`, `frontend/flow.js` (`BEGINNER_DECK`, `KEENABLE_STEPS`), root redirect in `backend/app/main.py`.
+- **Deployment** — Local.
+- **Verification** — API sequence of the page in replay mode with `PAY_PER_REPORT=true`: beginner deck resolved 6/6 → 46 research events → locked preview $23.64 vs $38.53 baseline, saving $14.89, fee $1.99 (**synthetic prices**) → simulated payment `unlocked` → basket with 2 sellers. The locked response contains no listing/seller URLs (only catalog card images). `pytest -q`: 65 passed. Not verified: in a browser after this change; live CREEM unlock on this machine.
+- **Pitch evidence** — "One click for a beginner deck, see the saving for free, pay €1.99 to unlock the exact basket."
 
 ## Judge presentation
 

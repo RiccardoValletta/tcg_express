@@ -128,6 +128,40 @@ const depthText = () => { $("depthText").textContent = `${$("depth").value} cred
 const autoDepth = () => { if (!depthTouched) { $("depth").value = Math.min(100, Math.max(20, 6 * S.items.length)); depthText(); } };
 $("depth").oninput = () => { depthTouched = true; depthText(); }; depthText();
 
+const KEENABLE_STEPS = new Set(["search_listings", "extract_listing", "investigate_seller", "find_comparables"]);
+
+// ---------- beginner deck suggestion (Riccardo) ----------
+// Core Pokémon line of Charizard ex / Pidgeot ex: #1 in CBR's "10 Best Pokémon TCG Decks for Beginners" (Nov 2026),
+// also listed as a budget deck. Printings verified in the catalog. Resolved via POST /v1/deck/parse (live or demo).
+const BEGINNER_DECK = {
+  name: "Charizard ex / Pidgeot ex",
+  text: ["4 Charmander (MEW) 4", "2 Charmeleon (MEW) 5", "3 Charizard ex (OBF) 125",
+         "2 Pidgey (MEW) 16", "1 Pidgeotto (MEW) 17", "2 Pidgeot ex (OBF) 164"].join("\n"),
+  why: "Ranked the #1 beginner deck by CBR (Nov 2026): one clear plan and cheap to build.",
+  source: "https://cbr.com/best-beginner-pokemon-tcg-decks-list",
+};
+$("suggest").onclick = async () => {
+  setStatus($("qStatus"), "Finding the beginner deck cards…");
+  $("suggest").disabled = true;
+  try {
+    const r = await api("/v1/deck/parse", { method: "POST", body: { text: BEGINNER_DECK.text } });
+    const picked = [], missing = [];
+    for (const it of r.items) {
+      const exact = it.candidates.filter((c) => String(c.collector_number) === String(it.number));
+      const card = exact.length ? exact[0] : null;
+      if (card) picked.push({ card, quantity: it.quantity }); else missing.push(it.raw);
+    }
+    S.items = picked;
+    renderDeck(); search();
+    $("suggestNote").innerHTML = `<b>Suggested: ${esc(BEGINNER_DECK.name)} core (${picked.reduce((a, x) => a + x.quantity, 0)} Pokémon).</b>
+      ${esc(BEGINNER_DECK.why)} Trainer and Energy cards are not included. <a href="${esc(BEGINNER_DECK.source)}" target="_blank" rel="noopener noreferrer">Source ↗</a>`
+      + (missing.length ? ` <span class="chip warn">not found: ${esc(missing.join(", "))}</span>` : "");
+    $("suggestNote").classList.remove("hidden");
+    setStatus($("qStatus"), `${picked.length} cards added`, "ok");
+  } catch (e) { setStatus($("qStatus"), "Could not load the suggestion: " + e.message, "err"); }
+  $("suggest").disabled = false;
+};
+
 const CONDS = { "": null, NM: ["NM"], LP: ["NM", "LP"], MP: ["NM", "LP", "MP"] };
 
 // ---------- step 2: research ----------
@@ -155,8 +189,9 @@ function pollJob() {
         S.lastSeq = Math.max(S.lastSeq, ev.seq);
         const li = document.createElement("li");
         li.innerHTML = `<span>${ev.status === "error" ? "✗" : "✓"}</span><span class="act">${esc(ev.action)}</span>
-          <span class="msg">${ev.mocked ? `<span class="chip warn">demo data</span>` : ""}${esc(ev.message)}</span><span class="cr">${ev.credits ? ev.credits + " cr" : ""}</span>`;
+          <span class="msg">${KEENABLE_STEPS.has(ev.action) && !ev.mocked ? `<span class="chip good">Keenable</span>` : ""}${ev.reason_code ? `<span class="chip">${esc(ev.reason_code.replaceAll("_", " "))}</span>` : ""}${ev.mocked ? `<span class="chip warn">demo data</span>` : ""}${esc(ev.message)}</span><span class="cr">${ev.credits ? ev.credits + " cr" : ""}</span>`;
         $("timeline").appendChild(li);
+        $("timeline").scrollTop = $("timeline").scrollHeight;
       }
       const used = j.credits.used, budget = j.credits.budget;
       $("meterFill").style.width = Math.min(100, (100 * used) / budget) + "%";

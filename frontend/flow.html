@@ -33,8 +33,10 @@
     <p class="hint">Search a card, add it, set the quantity. Destination: <b>United States (USD)</b>.</p>
     <div class="search">
       <input id="q" type="search" placeholder="Search cards: name, set or number, e.g. Charizard, Pikachu, 151 #6" autocomplete="off">
+      <button id="suggest" type="button" title="Fill the deck with a beginner-friendly core">✨ Suggest a beginner deck</button>
       <span id="qStatus" class="status"></span>
     </div>
+    <div id="suggestNote" class="hint hidden"></div>
     <div id="results" class="results"></div>
 
     <h3 class="sub">Deck <span id="deckCount" class="hint"></span></h3>
@@ -60,7 +62,7 @@
     <div id="progress">
       <div class="meter"><div id="meterFill"></div></div>
       <p id="meterText" class="status">Starting research…</p>
-      <details><summary class="hint">Research steps</summary><ul id="timeline" class="timeline"></ul></details>
+      <details open><summary class="hint">Live research steps (Keenable search &amp; fetch, priced per step)</summary><ul id="timeline" class="timeline"></ul></details>
     </div>
     <div id="results2" class="hidden">
       <div id="banner2"></div>

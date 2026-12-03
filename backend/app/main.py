@@ -44,7 +44,7 @@ if FRONTEND_DIR.is_dir():  # local web app, same origin as the API (Lovable skip
 
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse("/app/" if FRONTEND_DIR.is_dir() else "/docs")
+    return RedirectResponse("/app/flow.html" if FRONTEND_DIR.is_dir() else "/docs")  # demo page (Jaime's flow)
 
 
 @app.get("/health")
