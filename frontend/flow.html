@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CardScout: build your deck, see the saving, pay once</title>
+  <title>CardScout: build your deck, find the cheapest basket</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="flow.css">
   <link rel="stylesheet" href="theme.css">
@@ -14,6 +14,8 @@
   <div class="brand"><span class="logo">◆</span> CardScout <span class="tag">Pokémon · US · USD</span></div>
   <div class="who">
     <label>User <input id="user" maxlength="32" autocomplete="off"></label>
+    <span id="tokens" class="pill" title="research tokens you can spend now">– tokens</span>
+    <button id="buyTokens" class="ghost small">Buy tokens</button>
     <span id="plan" class="pill" title="your plan">free</span>
     <button id="goPro" class="ghost small">Go Pro</button>
     <span id="mode" class="pill muted"></span>
@@ -23,8 +25,8 @@
 <ol class="stepper" id="stepper">
   <li data-step="1" class="active">1 · Deck</li>
   <li data-step="2">2 · Best prices</li>
-  <li data-step="3">3 · Pay</li>
-  <li data-step="4">4 · Summary</li>
+  <li data-step="3" id="payStep" class="hidden">Pay</li>
+  <li data-step="4">3 · Buy</li>
 </ol>
 
 <main>
@@ -50,11 +52,12 @@
           <option value="">Any</option><option value="NM">Near Mint</option>
           <option value="LP">Lightly Played or better</option><option value="MP">Moderately Played or better</option>
         </select></label>
-      <label>Research depth <input id="depth" type="range" min="10" max="100" step="5" value="20">
+      <label>Research budget <input id="depth" type="range" min="10" max="100" step="5" value="20">
         <span id="depthText" class="hint"></span></label>
     </div>
     <div class="row"><button id="toResearch" class="primary" disabled>Find the best prices →</button>
-      <span class="hint">Research is free. You only pay to unlock the optimized basket.</span></div>
+      <span class="hint" id="costHint">Research spends tokens (about one per step); unused tokens come back. Sellers and buy links are shown as soon as it's done.</span></div>
+    <div id="noTokens" class="hidden"></div>
   </section>
 
   <!-- STEP 2: research + results -->
@@ -99,7 +102,7 @@
     <div class="totals" id="sumStats"></div>
     <div id="sumNote" class="hint"></div>
     <h3 class="sub">Buy from these sellers</h3>
-    <p class="hint">CardScout doesn't place orders for you (CREEM sells our service, not the cards). Open each seller and check out there: everything from one seller ships together.</p>
+    <p class="hint">CardScout doesn't place orders for you (CREEM sells research tokens, not the cards). Open each seller and check out there: everything from one seller ships together.</p>
     <div id="sellers"></div>
     <div id="unfulfilled"></div>
     <div id="allSources"></div>

@@ -147,6 +147,8 @@ def main() -> int:
         env["USE_MOCKS"] = "true"
         if not (os.environ.get("FREE_DAILY_SEARCHES") or dotenv.get("FREE_DAILY_SEARCHES")):
             env["FREE_DAILY_SEARCHES"] = "1000"  # search-as-you-type on the demo catalog
+        if not (os.environ.get("SIGNUP_BONUS_CREDITS") or dotenv.get("SIGNUP_BONUS_CREDITS")):
+            env["SIGNUP_BONUS_CREDITS"] = "100"  # demo users start with tokens (D-14), so research runs out of the box
         if not (os.environ.get("DATABASE_URL") or dotenv.get("DATABASE_URL")):
             env["DATABASE_URL"] = "sqlite:///./cardscout_mock.db"  # keep replay data out of the live DB
         if args.creem:  # replay research, real CREEM test-mode payments through the signed webhook

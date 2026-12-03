@@ -244,6 +244,9 @@ def gate_report(s: Session, job: ResearchJob, user_id: str, body: dict | None) -
         return None
     level = access_level(s, job, user_id)
     if level == "open":
+        # Token model (D-14): nothing is hidden. Deck reports also get the per-card price summary the UI tabulates.
+        if job.mode == "deck" and body.get("basket") is not None and "preview" not in body:
+            return {**body, "locked": False, "preview": build_preview(body)}
         return body
     pl = plan(s, user_id)
     preview = build_preview(body)

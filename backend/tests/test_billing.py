@@ -170,3 +170,27 @@ def test_free_unlock_can_hide_links(client, monkeypatch):
 def test_demo_catalog_lists_every_replay_card(client):
     cards = client.get("/v1/cards/demo-catalog", headers=H("ppr_cat")).json()["cards"]
     assert len(cards) >= 10 and {"sv3pt5-25", "sv3pt5-151", "sv3pt5-6"} <= {c["catalog_id"] for c in cards}
+
+
+def test_token_mode_deck_report_is_open_with_price_summary(client, monkeypatch):
+    """D-14: with PAY_PER_REPORT off, a deck report is never locked, keeps every link, and carries the preview table."""
+    monkeypatch.setenv("PAY_PER_REPORT", "false")
+    import dataclasses
+    from app.api import deps
+    monkeypatch.setattr(deps, "settings", dataclasses.replace(deps.settings, signup_bonus_credits=100))
+    h = {"X-Demo-User": "tok_user"}
+    client.get("/v1/credits", headers=h)
+    r = client.post("/v1/research", headers=h, json={"mode": "deck", "items": [{"catalog_id": "sv3pt5-4", "quantity": 2}],
+                    "constraints": {"currency": "USD", "shipping_unknown": "estimate", "shipping_estimate_minor": 499},
+                    "max_credits": 20, "idempotency_key": "tokenmode-1"})
+    assert r.status_code == 202, r.text
+    import time
+    for _ in range(100):
+        j = client.get(f"/v1/research/{r.json()['job_id']}", headers=h).json()
+        if j["status"] in ("succeeded", "failed"):
+            break
+        time.sleep(0.05)
+    rep = j["report"]
+    assert j["status"] == "succeeded" and rep["locked"] is False and "access" not in rep
+    assert rep["preview"]["lines"] and rep["preview"]["basket_total_minor"] is not None
+    assert any(ln.get("url") for g in rep["basket"]["basket"] for ln in g["lines"])  # buy links are public

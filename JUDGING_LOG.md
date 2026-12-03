@@ -285,6 +285,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Pitch evidence** — n/a.
 
 
+### 2026-12-03 14:28 Helsinki — Demo page follows the token model (J-22)
+
+- **Decision and reason** — The demo page still showed the old "$1.99 fee to unlock the basket" step, which contradicts D-14 (tokens pay for research; results and links are public). The page now shows the user's tokens in the header (plus the Pro window), prices the research budget in tokens, refuses an over-budget run with a clear "not enough tokens" notice and **Buy tokens** (CREEM token pack) / **Go Pro** (CREEM subscription) buttons, and goes straight from the prices to the seller-grouped basket with every buy link and all sources found. No fee line, no pay step.
+- **Judging criteria** — CREEM integration (CREEM sells the tokens that fund each research run, visible in the header and at the point of need), business logic (pay for research effort, never for hiding results), demo.
+- **Where it lives** — `frontend/flow.js` (`refreshTokens`, `outOfTokens`, `buyTokens`), `frontend/flow.html`; `backend/app/services/billing.py` (`gate_report` adds the price summary to open deck reports); `run.py --mock` gives demo users 100 signup tokens.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` (new `test_token_mode_deck_report_is_open_with_price_summary`). Headless Chrome, mock mode, token model: 100 tokens → beginner deck research used 35 → summary $38.53 vs $23.64 (save $14.89), 7 seller links + 18 sources → 100-token budget refused with the notice → simulated pack +50 → simulated Pro 60/5 h. No console errors. **Demo data and simulated payments**; the real CREEM pack checkout inside the page modal is not yet verified live.
+- **Pitch evidence** — "Research costs tokens, never the answer: once the agent has searched, you see every seller and link."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
