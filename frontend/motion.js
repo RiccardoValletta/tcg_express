@@ -67,7 +67,7 @@
 
   // ---------- 4. research: card scanner while the agent works ----------
   const progress = $("progress"), timeline = $("timeline"), meterText = $("meterText");
-  let scan = null, scanTimer = null;
+  // (scan state lives with the pack-opening code below)
   // Flavor lines while the agent works (J-25). Playful, not status: the factual line below them counts the real steps.
   const FLAVOR = [
     "Ripping open booster packs…", "Sleeving the pulls…", "Double-sleeving the chase card…",
@@ -84,27 +84,101 @@
     lastFlavor = i; return FLAVOR[i];
   }
   let flavorTimer = null;
-  function deckImages() {
-    try { return (JSON.parse(localStorage.getItem("cs_flow") || "{}").items || []).map((it) => it.card && it.card.image_url).filter((u) => /^https?:\/\//.test(u || "")); }
-    catch { return []; }
+  // ---------- pack opening (J-26) ----------
+  // Built from the deck the user is researching (flow.js keeps it in localStorage "cs_flow").
+  // Two cases, same show: a multi-card deck puts a few deck cards + filler energy in each pack and the rarest deck card
+  // is the holo chase; a single card is itself the chase. Decorative only: the factual step counts sit below it.
+  const RARITY_RANK = [[/special illustration|hyper|secret|gold/i, 6], [/illustration/i, 5], [/ultra|full art/i, 4],
+    [/double rare|\bex\b|\bv(max|star)?\b/i, 3], [/holo|rare/i, 2]];
+  const rank = (c) => { for (const [re, n] of RARITY_RANK) if (re.test(`${c.rarity || ""} ${c.name || ""}`)) return n; return 1; };
+  const ENERGY = [["Fire", "#ff7a45", "#ffcf6b", "🔥"], ["Water", "#3aa0ff", "#9fe3ff", "💧"], ["Grass", "#3fbf6a", "#c7f59a", "🍃"],
+    ["Lightning", "#f5c400", "#fff5a6", "⚡"], ["Psychic", "#b05cff", "#ffb3f0", "🌀"], ["Fighting", "#c8743a", "#ffd2a3", "✊"]];
+  function deckCards() {
+    try {
+      return (JSON.parse(localStorage.getItem("cs_flow") || "{}").items || []).map((it) => it.card || {}).filter((c) => c.catalog_id)
+        .map((c) => ({ id: c.catalog_id, img: `/v1/cards/${encodeURIComponent(c.catalog_id)}/image`,
+          fallback: /^https?:\/\//.test(c.image_url || "") ? c.image_url : "", name: c.name, rarity: c.rarity }));
+    } catch { return []; }
+  }
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  function packContents(deck) {
+    if (!deck.length) return { cards: Array.from({ length: 5 }, () => ({ energy: pick(ENERGY) })), chase: { energy: ENERGY[4], blank: true } };
+    const top = Math.max(...deck.map(rank));
+    const chase = pick(deck.filter((c) => rank(c) === top));
+    const others = shuffle(deck.filter((c) => c !== chase)).slice(0, 3);
+    const fill = Array.from({ length: 5 - others.length }, () => ({ energy: pick(ENERGY) }));
+    return { cards: shuffle([...others, ...fill]), chase };
+  }
+  function faceHtml(c) {
+    if (c.energy) {
+      const [type, a, b, glyph] = c.energy;
+      return `<div class="pk-energy" style="--e1:${a};--e2:${b}"><span class="pk-orb">${glyph}</span><span class="pk-etype">${type} Energy</span></div>`;
+    }
+    return `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
+  }
+  const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}"><div class="pk-inner"><div class="pk-back"><span>CS</span></div>
+    <div class="pk-face">${faceHtml(c)}</div></div></div>`;
+
+  let scan = null, timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  function playPack(stage) {
+    if (!scan) return;
+    const deck = deckCards();
+    const { cards, chase } = packContents(deck);
+    stage.innerHTML = `<div class="pk-burst"></div>
+      <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><b>CardScout</b><small>BOOSTER · DECK SCOUT</small></div><div class="pk-crimp"></div></div>
+      ${cards.map((c) => cardHtml(c)).join("")}${cardHtml(chase, "pk-chase")}`;
+    const pack = stage.querySelector(".pk-pack"), els = [...stage.querySelectorAll(".pk-card")];
+    const n = els.length - 1, spread = Math.min(92, (stage.clientWidth - 170) / Math.max(n - 1, 1));
+    els.forEach((el, i) => { el.style.setProperty("--x", `${(i - n / 2) * 2}px`); el.style.setProperty("--y", "70px"); el.style.zIndex = 10 + i; });
+    requestAnimationFrame(() => pack.classList.add("in"));
+    later(800, () => pack.classList.add("wiggle"));
+    later(1500, () => pack.classList.add("torn"));
+    later(2000, () => {                       // cards rise out, pack falls away
+      els.forEach((el, i) => { el.classList.add("out"); el.style.setProperty("--y", `${-6 - i * 2}px`); });
+      pack.classList.add("drop");
+    });
+    let t = 2900;
+    els.slice(0, n).forEach((el, i) => {      // reveal each card, then fan it out
+      later(t, () => el.classList.add("flip"));
+      later(t + 520, () => {
+        el.style.setProperty("--x", `${(i - (n - 1) / 2) * spread}px`);
+        el.style.setProperty("--y", `${Math.abs(i - (n - 1) / 2) * 10 + 18}px`);
+        el.style.setProperty("--r", `${(i - (n - 1) / 2) * 6}deg`);
+        el.style.setProperty("--s", ".78");
+      });
+      t += 760;
+    });
+    const ch = els[n];
+    later(t + 150, () => { ch.style.zIndex = 40; ch.style.setProperty("--s", "1.12"); ch.style.setProperty("--y", "-10px"); });
+    later(t + 650, () => { ch.classList.add("flip", "shine"); stage.querySelector(".pk-burst").classList.add("go"); });
+    later(t + 3300, () => els.forEach((el, i) => {   // off they go, next pack
+      el.classList.add("gone");
+      el.style.setProperty("--x", `${(i % 2 ? 1 : -1) * (420 + Math.random() * 200)}px`);
+      el.style.setProperty("--y", `${-160 + Math.random() * 280}px`);
+      el.style.setProperty("--r", `${(Math.random() - .5) * 140}deg`);
+    }));
+    later(t + 4100, () => playPack(stage));
+  }
+  function staticPack(stage) {               // reduced motion: the result of a pack, no movement
+    const { cards, chase } = packContents(deckCards());
+    stage.innerHTML = cards.map((c) => cardHtml(c, "out flip")).join("") + cardHtml(chase, "pk-chase out flip shine");
+    const els = [...stage.querySelectorAll(".pk-card")], n = els.length - 1;
+    els.slice(0, n).forEach((el, i) => { el.style.setProperty("--x", `${(i - (n - 1) / 2) * 70}px`); el.style.setProperty("--y", "18px");
+      el.style.setProperty("--r", `${(i - (n - 1) / 2) * 6}deg`); el.style.setProperty("--s", ".72"); el.style.zIndex = 10 + i; });
+    els[n].style.zIndex = 40; els[n].style.setProperty("--s", "1.05");
   }
   function startScan() {
     if (scan) return;
-    const imgs = deckImages().slice(0, 5);
-    const n = Math.max(imgs.length, 3), spread = 14;
-    const cards = Array.from({ length: n }, (_, i) => {
-      const r = (i - (n - 1) / 2) * spread;
-      return imgs[i] ? `<img src="${attr(imgs[i])}" alt="" style="--r:${r}deg">` : `<div class="ph" style="--r:${r}deg"></div>`;
-    }).join("");
     scan = document.createElement("div");
-    scan.className = "cs-scan"; scan.setAttribute("aria-hidden", "true");
-    scan.innerHTML = `<div class="cs-fan">${cards}</div>
+    scan.className = "cs-scan cs-pack"; scan.setAttribute("aria-hidden", "true");
+    scan.innerHTML = `<div class="pk-stage"></div>
       <div class="cs-say"><b>Scouting the best prices…</b><span class="cs-line">${nextFlavor()}</span>
       <span class="cs-facts"><span class="cs-count">0</span> research steps · <span class="cs-keen">0</span> via Keenable</span></div>`;
     progress.prepend(scan);
-    let k = 0;
-    const fan = scan.querySelectorAll(".cs-fan img, .cs-fan .ph");
-    if (!calm) scanTimer = setInterval(() => { fan.forEach((el, i) => el.classList.toggle("on", i === k % fan.length)); k++; }, 900);
+    const stage = scan.querySelector(".pk-stage");
+    if (calm) staticPack(stage); else playPack(stage);
     const line = scan.querySelector(".cs-line");
     flavorTimer = setInterval(() => {
       if (calm) { line.textContent = nextFlavor(); return; }
@@ -112,7 +186,7 @@
       setTimeout(() => { line.textContent = nextFlavor(); line.classList.remove("cs-swap"); }, 250);
     }, calm ? 5000 : 2800);
   }
-  function stopScan() { clearInterval(scanTimer); clearInterval(flavorTimer); if (scan) scan.remove(); scan = null; }
+  function stopScan() { timers.forEach(clearTimeout); timers = []; clearInterval(flavorTimer); if (scan) scan.remove(); scan = null; }
   // the panel starts visible in the markup, so also sync when step 2 opens or the timeline is reset for a new run
   const syncScan = () => (progress.classList.contains("hidden") || $("step2").classList.contains("hidden") ? stopScan() : startScan());
   watch(progress, syncScan, { attributes: true, attributeFilter: ["class"] });
