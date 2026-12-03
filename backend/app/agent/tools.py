@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from ..integrations import catalog, keenable, llm
-from ..services.normalize import external_id_of, match_card, safe_public_url, source_of
+from ..services.normalize import external_id_of, image_identity_conflict, match_card, safe_public_url, source_of
 
 PRICE_GUIDE_HOSTS = {
     "pricecharting.com", "pokevalues.com", "sparkl.gg", "poketograde.com", "cardtrack.com", "doubleholo.com",
@@ -85,6 +85,9 @@ def build_offer(card: dict, candidate: dict, ex: dict, page_text: str, retrieved
     conf, reasons = match_card(card, ex)
     if not ex.get("is_single_listing"):
         conf, reasons = 0.0, reasons + ["not_a_single_listing"]
+    other = image_identity_conflict(card, page_text)
+    if other:  # title says this card, product image is another card's catalog image
+        conf, reasons = 0.0, reasons + [f"image_shows_other_card:{other}"]
     if "price_not_in_page" in problems:
         ex = {**ex, "price": None}
     url = candidate["url"]

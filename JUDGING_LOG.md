@@ -420,6 +420,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q` 187 passed. Headless Chrome click-through in live and replay mode (add, pages, trash, filter, research start). Card list is identity only; no prices are shown before research.
 - **Pitch evidence** — n/a (demo usability).
 
+### 2026-12-03 16:02 Helsinki — Bug fix: a listing whose photo is another card is not this card
+
+- **Decision and reason** — Riccardo found that card A's best offer in the replay (hyped.cards, $115, titled "Charizard ex SIR 199/165") shows the catalog image of a different card (`sv3pt5/6`, the regular Charizard ex). The extraction check now reads catalog image references on the page, including URL-encoded ones inside image-proxy links. If the page shows images from the card's own set but none of this card, the listing's identity is unconfirmed (`image_shows_other_card:sv3pt5/6`) and it's excluded from the ranking, the average and the best offer.
+- **Judging criteria** — Business logic and technical execution (evidence-based identity checks beyond the title text).
+- **Where it lives** — `backend/app/services/normalize.py` (`image_identity_conflict`), `backend/app/agent/tools.py` (`build_offer`).
+- **Deployment** — Local; branch `fix/bassel-image-identity` → PR. Card A replay re-captured live after the fix (2026-12-03 14:00 UTC, 11 live steps, 0 mocked).
+- **Verification** — Across all 23 recorded pages, only hyped.cards is flagged. Unit test `test_research_cases.py::test_listing_whose_image_is_another_card_is_not_this_card`; full `pytest -q` green. On the replay, card A's ranking leads with eBay $299.99, and C2's best offer is tier1games $325 (stock stated; the cheaper ones don't state stock). Deck saving re-checked: optimal basket $41.14 = baseline, **$0 saving**, because each card's cheapest offer is at a different seller in this data.
+- **Pitch evidence** — "We don't trust a listing title alone: if the photo is a different card, it's out."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

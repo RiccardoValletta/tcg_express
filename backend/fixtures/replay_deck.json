@@ -1,8 +1,8 @@
 {
  "_meta": {
   "kind": "replay",
-  "captured_at": "2026-12-03T12:57:35Z",
-  "label": "REPLAY of a live Keenable + Claude run captured 2026-12-03T12:57:35Z: recorded evidence, not live prices",
+  "captured_at": "2026-12-03T14:00:46Z",
+  "label": "REPLAY of a live Keenable + Claude run captured 2026-12-03T14:00:46Z: recorded evidence, not live prices",
   "how": "python -m app.agent.capture_replay (backend/app/agent/capture_replay.py)",
   "runs": [
    {
@@ -73,7 +73,7 @@
    },
    {
     "name": "card",
-    "job_id": "eb0b2955-3c58-42ae-b9af-96feb86b9ffd",
+    "job_id": "ef7e3137-e984-45d7-bab7-e1d950fca721",
     "mode": "card",
     "items": [
      {
@@ -87,20 +87,20 @@
     "budget": 12,
     "stop_reason": "diminishing_returns",
     "metrics": {
-     "actions": 12,
-     "credits_used": 12,
+     "actions": 11,
+     "credits_used": 11,
      "credits_budget": 12,
-     "live_steps": 12,
+     "live_steps": 11,
      "mocked_steps": 0,
-     "llm_tokens": 16177,
-     "latency_s": 63.25
+     "llm_tokens": 16216,
+     "latency_s": 76.42
     },
     "events": [
      "start done budget 12 credits, mode card",
      "resolve_card done Charizard ex 199/165 151",
      "search_listings done 15 candidate listings (ebay)",
      "search_listings done 15 candidate listings (shops)",
-     "extract_listing done hyped.cards: 115.0 USD match=1.0",
+     "extract_listing done hyped.cards: 115.0 USD match=0.0",
      "extract_listing done ebay: 400.0 USD match=1.0",
      "extract_listing done avacynstcg.com: 305.99 USD match=1.0",
      "extract_listing done ebay: 299.99 USD match=1.0",
@@ -109,14 +109,13 @@
      "extract_listing done tier1games.com: 325.0 USD match=1.0",
      "extract_listing done ebay: ?  match=1.0",
      "investigate_seller done seller name unknown on listing page",
-     "investigate_seller done 5 independent pages mention this seller",
-     "stop done stopped: diminishing_returns after 12 actions, 12/12 credits",
-     "finish_report done report ready; released 0 unused credits"
+     "stop done stopped: diminishing_returns after 11 actions, 11/12 credits",
+     "finish_report done report ready; released 1 unused credits"
     ]
    }
   ],
   "captured_at_per_run": {
-   "card": "2026-12-03T12:57:35Z"
+   "card": "2026-12-03T14:00:46Z"
   }
  },
  "cards": {
@@ -1474,19 +1473,19 @@
       "query_variant": "shops"
      },
      {
+      "url": "https://hyped.cards/shop/product/2",
+      "title": "Hyped Cards & Collectibles",
+      "snippet": "# Charizard ex SIR 199/165\nThe Special Illustration Rare Charizard ex from the Scarlet & Violet 151 set. One of the most sought-after cards in modern Pokémon TCG. This stunning full-art card features Charizard in dynamic action with beautiful holographic effects.\n$115.002 in stock\n1\nAuthenticated\nFree Ship $75+\nEasy Returns\n### WHAT'S INCLUDED\n- Special Illustration Rare (SIR)\n- Card Number: 199/165\n- Set: Scarlet & Violet 151\n- Near Mint condition\n- Shipped in protective top loader\n-",
+      "acquired_at": "2026-12-03T09:55:04Z",
+      "source": "hyped.cards",
+      "query_variant": "shops"
+     },
+     {
       "url": "https://nobleknight.com/P/2148081205/Charizard-ex---199-165-SIR-199-165-Holo",
       "title": "Charizard ex - 199/165 (SIR) #199/165 (Holo)",
       "snippet": "# Charizard ex - 199/165 (SIR) #199/165 (Holo)\nBy: [Pokemon Company International](https://nobleknight.com/publisher/pokemon-company-international)\nProduct Line: [Pokemon - SV: Scarlet and Violet 151](https://nobleknight.com/Products/Pokemon---SVto-Scarlet-and-Violet-151)\nIn-Stock, Ready to Ship\n\n## Product details\n- Price: $379.95",
       "acquired_at": "2026-11-27T20:23:47Z",
       "source": "nobleknight.com",
-      "query_variant": "shops"
-     },
-     {
-      "url": "https://hyped.cards/shop/product/2",
-      "title": "Hyped Cards & Collectibles",
-      "snippet": "# Charizard ex SIR 199/165\nThe Special Illustration Rare Charizard ex from the Scarlet & Violet 151 set. One of the most sought-after cards in modern Pokémon TCG. This stunning full-art card features Charizard in dynamic action with beautiful holographic effects.\n$115.002 in stock\n1\nAuthenticated\nFree Ship $75+\nEasy Returns\n### WHAT'S INCLUDED\n- Special Illustration Rare (SIR)\n- Card Number: 199/165\n- Set: Scarlet & Violet 151\n- Near Mint condition\n- Shipped in protective top loader\n-",
-      "acquired_at": "2026-10-24T22:27:02Z",
-      "source": "hyped.cards",
       "query_variant": "shops"
      },
      {
@@ -1498,11 +1497,27 @@
       "query_variant": "shops"
      },
      {
+      "url": "https://avacynstcg.com/products/charizard-ex-199-165-mew-199-165",
+      "title": "Charizard ex (199/165)",
+      "snippet": "[## Charizard ex (199/165) ](https://avacynstcg.com/products/charizard-ex-199-165-mew-199-165)\nFrom $305.99 USD\nFrom $305.99 USD\nSale Sold out\n**Charizard ex - 199/165**\n- Set: SV: Scarlet & Violet 151\n- Rarity: Special Illustration Rare\n- Condition: Near Mint\n- Language: English",
+      "acquired_at": "2026-12-03T10:19:24Z",
+      "source": "avacynstcg.com",
+      "query_variant": "shops"
+     },
+     {
       "url": "https://poke-collect.com/products/charizard-ex-199-165-scarlet-violet-151-special-illustration-rare-lightly-played",
       "title": "Charizard ex - 199/165 - Scarlet & Violet 151 Special Illustration Rar | Poke-Collect",
       "snippet": "# Charizard ex - 199/165 - Scarlet & Violet 151 Special Illustration Rare (Lightly Played)\n$318.00\n$318.00\n\nCharizard ex, Scarlet & Violet: 151 #199/165.\n- Set: Scarlet & Violet: 151\n- Card number: 199/165\n- Rarity/printing: Special Illustration Rare, Holo\n- Language: English\n- Condition: Lightly Played\n\n## Product details\n- Availability: Out of stock",
       "acquired_at": "2026-10-25T19:15:03Z",
       "source": "poke-collect.com",
+      "query_variant": "shops"
+     },
+     {
+      "url": "https://forgegamesandhobbies.com/product/charizard-ex-199-165-sv-scarlet-violet-151-458719",
+      "title": "Charizard ex - 199/165 — SV: Scarlet & Violet 151",
+      "snippet": "# Charizard ex - 199/165\n1 in stockNM✦ Holofoil\n$292.23\nOrder online for **same-day pickup** at The Forge Games & Hobbies, 3450 Seminole Trail Suite 105, Charlottesville, VA 22901.\nCard condition is graded NM / LP / MP / HP / DMG; each condition is priced separately from live market data.",
+      "acquired_at": "2026-12-03T09:56:12Z",
+      "source": "forgegamesandhobbies.com",
       "query_variant": "shops"
      },
      {
@@ -1522,27 +1537,11 @@
       "query_variant": "shops"
      },
      {
-      "url": "https://avacynstcg.com/products/charizard-ex-199-165-mew-199-165",
-      "title": "Charizard ex (199/165)",
-      "snippet": "[## Charizard ex (199/165) ](/products/charizard-ex-199-165-mew-199-165)\nFrom $305.99 USD\nFrom $305.99 USD\nSale Sold out\n**Charizard ex - 199/165**\n- Set: SV: Scarlet & Violet 151\n- Rarity: Special Illustration Rare\n- Condition: Near Mint\n- Language: English",
-      "acquired_at": "2026-10-19T03:11:42Z",
-      "source": "avacynstcg.com",
-      "query_variant": "shops"
-     },
-     {
       "url": "https://astralsociety-us.com/products/charizard-ex-199-165-psa-9-pokemon-151",
       "title": "Charizard ex (199/165) | PSA 9 - Pokémon 151",
       "snippet": "[## Charizard ex (199/165) | PSA 9 - Pokémon 151 ](/products/charizard-ex-199-165-psa-9-pokemon-151)\n\n$399.95\n$399.95\nSAVE Sold out\n**Only 1 left** · in stock and ready to ship\nEstimated delivery: **3–7 business days** Orders ship within 1–2 business days, with tracking.\n\n- Processing Time:** 1-2 business days**\n- Shipping: **3–5 business days**\n- Shipping cost: **$2.95**\n- Free shipping on **orders over $50**",
       "acquired_at": "2026-10-25T09:07:57Z",
       "source": "astralsociety-us.com",
-      "query_variant": "shops"
-     },
-     {
-      "url": "https://forgegamesandhobbies.com/product/charizard-ex-199-165-sv-scarlet-violet-151-458719",
-      "title": "Charizard ex - 199/165 — SV: Scarlet & Violet 151",
-      "snippet": "# Charizard ex - 199/165\n1 in stockNM✦ Holofoil\n$321.26\nOrder online for **same-day pickup** at The Forge Games & Hobbies, 3450 Seminole Trail Suite 105, Charlottesville, VA 22901.\nCard condition is graded NM / LP / MP / HP / DMG; each condition is priced separately from live market data.",
-      "acquired_at": "2026-11-02T16:36:10Z",
-      "source": "forgegamesandhobbies.com",
       "query_variant": "shops"
      },
      {
@@ -1562,6 +1561,14 @@
       "query_variant": "shops"
      },
      {
+      "url": "https://theballersbank.com/products/pokemon-scarlet-and-violet-151-charizard-ex-199-165-illustration-rare-lp-p9405753",
+      "title": "Charizard ex 199/165 Illustration Rare | Pokemon 151",
+      "snippet": "# Pokemon Scarlet and Violet 151 Charizard ex 199/165 Illustration Rare | LP\n$350.93\n- **4.9** · 154 reviews\n- Ships from San Jose in 3–4 days\n- Secure checkout\nDetails\nThis is a Pokemon Scarlet and Violet 151 Charizard ex 199/165 Illustration Rare single card in lightly played condition. We source and verify every card we sell to ensure you get exactly what you're paying for.\nCharizard ex is one of the most sought-after cards in the Pokemon Scarlet and Violet 151 expansion. The 199/165",
+      "acquired_at": "2026-12-03T09:55:37Z",
+      "source": "theballersbank.com",
+      "query_variant": "shops"
+     },
+     {
       "url": "https://getwecollect.com/c/sv3pt5-199",
       "title": "Charizard ex · $280.76",
       "snippet": "# Charizard ex\nUngraded Holofoil · #199 · [151](https://getwecollect.com/set/sv3pt5)\n## Ungraded · Holofoil\n$280.76\n7 days: up 0.5%\nLow**$235.50**\n## Printings & variants\n- Holofoil (the price above)$280.761 day: up 0.4%\n\n## Card details\n- **Set** 151\n- **Series** Scarlet & Violet\n- **Number** 199/165\n- **Rarity** Special Illustration Rare\n- **Released** September 22, 2023\n- **Artist** miki kudo\n- **Game** Pokémon",
@@ -1575,14 +1582,6 @@
       "snippet": "Vendor: [Pokémon](/collections/vendors?q=Pok%C3%A9mon)\nType: [Pokemon Single](/collections/types?q=Pokemon+Single)\n$729.00 CAD\n$729.00 CAD\n[Shipping](/policies/shipping-policy) calculated at checkout.\nHurry up, only **1** item left in stock.\n| Set: | Scarlet & Violet 151 |\n|---|---|\n| Type: | Fire |\n| Rarity: | Special Illustration Rare |\n| Retreat cost: | Colorless,Colorless |\n- Free Shipping over $200 cad\n- Flat Rate Shipping: $15 Cad\n- Lettermail for TCG\n\n# Charizard ex",
       "acquired_at": "2026-06-14T19:59:47Z",
       "source": "trinityhobby.com",
-      "query_variant": "shops"
-     },
-     {
-      "url": "https://collectorstorellc.tcgplayerpro.com/catalog/Pokemon/SV%20Scarlet%20and%20Violet%20151/Charizard%20ex%20199%20165/517045",
-      "title": "Charizard ex - 199/165 | Collector Store LLC",
-      "snippet": "Buying Singles? Get Free Shipping on Orders over $5.00\n\n| Set Name | SV: Scarlet & Violet 151 |\n| Rarity | Special Illustration Rare |\n| Card Number / Rarity | 199/165 / Special Illustration Rare |\n| Card Type / HP / Stage | Fire / 330 / Stage 2 |\n| Attack 1 | [R] Brave Wing (60+) if this Pokemon has any damage counters on it, this attack does 100 more damage. |\n| Attack 2 | [RRRR] Explosive Vortex (330) Discard 3 Energy from this Pokemon. |\n| Weakness / Resistance / Retreat Cost | Wx2 / None /",
-      "acquired_at": "2026-10-16T12:51:18Z",
-      "source": "collectorstorellc.tcgplayerpro.com",
       "query_variant": "shops"
      }
     ]
@@ -1606,7 +1605,7 @@
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": true,
-      "notes": "Free shipping only on orders $75+ (this item qualifies at $115.00). Low stock. Image URL references a different card image (sv3pt5/6). Language not stated."
+      "notes": "Free shipping only on orders $75+ (this item qualifies at $115.00); exact shipping cost otherwise not stated. Low stock. Image URL references a different card (sv3pt5/6), so verify the photo matches 199/165. Language not stated."
      },
      "page_text": "![Charizard ex SIR 199/165](https://hyped.cards/_next/image?url=https%3A%2F%2Fimages.pokemontcg.io%2Fsv3pt5%2F6_hires.png&w=3840&q=75)\n\nPokemon 151SinglesLOW STOCK\n\n# Charizard ex SIR 199/165\n\nThe Special Illustration Rare Charizard ex from the Scarlet & Violet 151 set. One of the most sought-after cards in modern Pokémon TCG. This stunning full-art card features Charizard in dynamic action with beautiful holographic effects.\n\n$115.002 in stock\n\n1\n\nAuthenticated\n\nFree Ship $75+\n\nEasy Returns\n\n### WHAT'S INCLUDED\n\n- Special Illustration Rare (SIR)\n- Card Number: 199/165\n- Set: Scarlet & Violet 151\n- Near Mint condition\n- Shipped in protective top loader\n- Perfect for collectors and players\n\n## YOU MAY ALSO LIKE"
     },
@@ -1628,7 +1627,7 @@
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": null,
-      "notes": "Page shows a date (Wed, Mar 18, 06:05 PM) that may indicate a sold/ended listing; listing status is unclear. Authenticity Guarantee applies: item ships to eBay Authentication Center first. Shipping and condition are not stated."
+      "notes": "Date shown (Wed, Mar 18, 06:05 PM) may indicate ended/sold listing; Authenticity Guarantee - ships to eBay authenticator first; condition, shipping, and seller feedback not stated."
      },
      "page_text": "[](https://www.ebay.com)\n\n![Charizard ex 199/165 Pokemon Scarlet & Violet 151 SIR Special Illustration Rare](https://i.ebayimg.com/images/g/FnAAAeSwJwZpsY8a/s-l500.jpg)\n\nCharizard ex 199/165 Pokemon Scarlet & Violet 151 SIR Special Illustration Rare\n\nUS $400.00US $400.00\n\nWed, Mar 18, 06:05 PMWed, Mar 18, 06:05 PM\n\n[Sell one like this](https://www.ebay.com/sl/list?itemId=327039767087&mode=SellLikeItem&_trksid=p4429486.m2548.l2792)\n\n[Seller's other items](https://www.ebay.com/sch/i.html?sid=dragonsportscards&_pgn=1&isRefine=true&_trksid=p4429486.m2548.l49496)\n\n## Authenticity Guarantee\n\n[Learn moreOpen layer to learn about Authenticity Guarantee program](https://www.ebay.com/cdp/vas?iswebview=false&bp_Id=bp-7055500071&optionality=MANDATORY)\n\nHow it works\n\nMake a purchase\n\nShop our ever-expanding range of eligible items.\n\nSeller ships to eBay\n\nYour item is sent to an eBay Authentication Center.\n\nExperts authenticate\n\nIf your item does not pass inspection, we will provide a full refund.\n\neBay ships to you\n\nWe repackage your item with its authentication card."
     },
@@ -1650,7 +1649,7 @@
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": null,
-      "notes": "Price shown as 'From $305.99', so other variants/conditions may differ. Page shows both 'Sale' and 'Sold out' labels, so stock status is unclear. Shipping not stated. Seller name inferred from domain."
+      "notes": "Price shown as 'From $305.99' (other variants/conditions may differ). Page shows both 'Sale' and 'Sold out' labels, so stock status is unclear. Shipping not stated. Seller name inferred from the domain."
      },
      "page_text": "# Charizard ex (199/165)\n\n[## Charizard ex (199/165) ](https://avacynstcg.com/products/charizard-ex-199-165-mew-199-165)\n\n From $305.99 USD\n\n From $305.99 USD\n\n Sale Sold out\n\n**Charizard ex - 199/165**\n\n- Set: SV: Scarlet & Violet 151\n- Rarity: Special Illustration Rare\n- Condition: Near Mint\n- Language: English\n\n[ View full details ](https://avacynstcg.com/products/charizard-ex-199-165-mew-199-165)"
     },
@@ -1672,7 +1671,7 @@
       "seller_feedback_pct": 100,
       "seller_feedback_count": 11352,
       "in_stock": null,
-      "notes": "Stock photo only; listing condition not stated (reviews mention pre-owned). 30-day returns, seller pays return shipping."
+      "notes": "Stock photo used; listing item condition not stated (reviews mention pre-owned, one mentions a slab). 30-day returns, seller pays return shipping."
      },
      "page_text": "## Picture 1 of 6\n\n![Stock photo](https://i.ebayimg.com/images/g/yKcAAOSwfphm69~l/s-l1600.jpg)\nStock photo\n\n# Charizard ex 199/165 Sv: Scarlet & Violet 151 Holo\n\nbravo4minnesota (11352)\n\n100% positive feedback\n\nPrice:\n\n$299.99\n\nFree shipping\n\nReturns:\n\n30 days returns. Seller pays for return shipping.\n\n## About this product\n\n### Product Identifiers\n\nManufacturerThe Pokémon Company\n\neBay Product ID (ePID)17062924371\n\n### Product Key Features\n\nSetSv: Scarlet & Violet 151\n\nSpecialityEX\n\nHP330\n\nRaritySpecial Illustration Rare\n\nGamePokémon TCG\n\nLanguageEnglish\n\nIllustratorMiki Kudo\n\nCard NameCharizard ex\n\nStageStage 2\n\nCard TypePokémon\n\nCard Number199/165\n\nFinishHolo\n\n### Additional Product Features\n\nAttack #2[R][R][R][R] Explosive Vortex (330)\n\nAttack #1[R] Brave Wing (60+)\n\nWeaknessx2 [W]\n\nAdditional DescriptionCharizard ex\n\nRetreat CostCC\n\n- Feb 04, 2026\n\n#### Absolutely gorgeous card! Excellent cond...\n\nAbsolutely gorgeous card! Excellent condition and great quality! Worth every penny! Thanks!!\n\nVerified purchase: YesCondition: Pre-owned\n- Oct 26, 2025\n\n#### Pokemon\n\nAwesome card looks great I have been trying to pull this card for a while now decided it’s better to just buy at this point thank you very much for the nice card\n\nVerified purchase: YesCondition: Pre-owned\n- Jan 01, 2026\n\n#### Amazing card. Great quality mint! Card l...\n\nAmazing card. Great quality mint! Card looks pristine! Thank you!\n\nVerified purchase: YesCondition: Pre-owned\n- Mar 01, 2025\n\n#### Very easy to work with and got exactly w...\n\nVery easy to work with and got exactly what i paid for!!\n\nVerified purchase: YesCondition: Pre-owned\n- Mar 14, 2025\n\n#### Amazing slab and amazing card the chase ...\n\nAmazing slab and amazing card the chase card i needed\n\nVerified purchase: YesCondition: Pre-owned\n- Jun 25, 2025\n\n#### Beautiful, thank you very much, quality ...\n\nBeautiful, thank you very much, quality is great\n\nVerified purchase: YesCondition: Pre-owned\n- Aug 25, 2025\n\n#### Very cool!\n\nCool and nostalgic! Its fun to watch my grandchild get into it as much as her Dad and Uncles did when they were kids!!\n\nVerified purchase: YesCondition: Pre-owned\n- Feb 12, 2025\n\n#### Great quality, no bend to the Charizard ...\n\nGreat quality, no bend to the Charizard card, and authentic\n\nVerified purchase: YesCondition: Pre-owned\n- Jun 17, 2025\n\n#### An awesome card in really great conditio...\n\nAn awesome card in really great condition.\n\nVerified purchase: YesCondition: Pre-owned\n- Apr 09, 2025\n\n#### Great quality card, looks at least a 9 J...\n\nGreat quality card, looks at least a 9 Just needed it to complete the 151 master set\n\nVerified purchase: YesCondition: Pre-owned\n\n## Best Selling in CCG Individual Cards\n\n## Save on CCG Individual Cards"
     },
@@ -1690,11 +1689,11 @@
       "grade": null,
       "language": "en",
       "quantity_available": null,
-      "seller_name": "Poke-Collect",
+      "seller_name": "Poke Collect",
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": null,
-      "notes": "Free US shipping on orders over $200 (item price exceeds threshold); free local pickup in Madison, AL. Pictures are of the exact card. Stock status not stated."
+      "notes": "Free US shipping on orders over $200 (this item qualifies at $318.00); free local pickup in Madison, AL. Pictures are of the exact card. Stock status and quantity are not stated."
      },
      "page_text": "Scarlet & Violet: 151\n\n# Charizard ex\n\nSpecial Illustration RareNo. 199/165\n\n$318.00\n\n![](https://poke-collect.com/cdn/shop/files/PokeCollect_Coins_b45f5078-ccb8-4277-87b5-7c38a10f9e0e.png?v=1723056762&width=96)\n\nThis Purchase Earns **636 Collector Coins**\n\nSign In to Earn up to 10 Coins Per $1\n\nHow It Works\n\n- **Free US Shipping**On Orders Over $200\n- [**Local Pickup**Free in Madison, AL](https://poke-collect.com/pages/local-pickup-policy)\n- ![](https://poke-collect.com/cdn/shop/files/PokeCollect_Coins_b45f5078-ccb8-4277-87b5-7c38a10f9e0e.png?v=1723056762&width=96)**Earn Collector Coins**On Every Order\n- **Secure Checkout**\n\nDescription\n\nCharizard ex, Scarlet & Violet: 151 #199/165.\n\n- Set: Scarlet & Violet: 151\n- Card number: 199/165\n- Rarity/printing: Special Illustration Rare, Holo\n- Language: English\n- Condition: Lightly Played\n\nCard pictures are real and of this exact card. Please see condition guidelines."
     },
@@ -1716,7 +1715,7 @@
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": true,
-      "notes": "Or Best Offer. More than 10 available, 28 sold. Free USPS Ground Advantage shipping. Condition value not stated. 30-day returns, buyer pays return shipping."
+      "notes": "Or Best Offer. More than 10 available, 28 sold. Free USPS Ground Advantage shipping. Condition value not stated on page. 30-day returns, buyer pays return shipping."
      },
      "page_text": "US $66.20or Best Offer or 4 interest-free payments of $16.55 available with Condition: More than 10 available28 sold Shipping: FreeUSPS Ground Advantage®. Located in: United States, United States Delivery: Estimated between Fri, Mar 13 and Wed, Mar 18 to 51503 Returns: 30 days returns. Buyer pays for return shipping. If you use an eBay shipping label, it will be deducted from your refund amount. About this item Item specifics Condition Speciality EX Rarity Special Illustration Rare Stage Stage 2 HP 330 Game Pokémon TCG Card Type Pokémon Language English Set Sv: Scarlet & Violet 151 Finish Holo Manufacturer The Pokémon Company Card Name Charizard ex Card Number 199/165 Illustrator Miki Kudo Item description from the seller"
     },
@@ -1738,7 +1737,7 @@
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": null,
-      "notes": "Conflicting stock status: page shows 'Sold out' label but quick order table lists 1 in stock (English/Holofoil/Near Mint). Shipping not stated."
+      "notes": "Page shows conflicting stock signals: 'Sold out' label but quick order table lists 1 in stock (English / Holofoil / Near Mint). Shipping not stated. Seller name inferred from domain."
      },
      "page_text": "# Charizard ex - 199/165 - SV: Scarlet & Violet 151 - 199/165\n\n[## Charizard ex - 199/165 - SV: Scarlet & Violet 151 - 199/165 ](https://tier1games.com/products/charizard-ex-199-165-mew-199-165)\n\n $325.00 USD\n\n $325.00 USD\n\n Sale Sold out\n\nSpecial illustration rare · SV: Scarlet & Violet 151 · #199/165 (MEW)\n\n[ View full details ](https://tier1games.com/products/charizard-ex-199-165-mew-199-165)\n\n## Quick Order\n\n| Variant | Quantity Available | Quantity | Price | Variant Total |\n|---|---|---|---|---|\n| English / Holofoil / Near Mint | 1 in stock | | $325.00 | $0.00 |\n\nTotal Items 0\n\nSubtotal $0.00"
     },
@@ -1760,7 +1759,7 @@
       "seller_feedback_pct": null,
       "seller_feedback_count": null,
       "in_stock": null,
-      "notes": "Ungraded, near mint or better per item specifics. Price, shipping, and seller are not shown in the page text. Names in the reviews are sellers of other past purchases, not this listing's seller. Item specifics list 'Signed By 5ban Graphics' and PSA autograph authentication, but also 'Autographed: No', so these specifics are inconsistent."
+      "notes": "Ungraded - Near mint or better per item specifics. Price, shipping, seller, and availability are not shown in the page text. Item specifics oddly list 'Signed By 5ban Graphics' and PSA autograph authentication while also stating Autographed: No. The sellers named in the reviews are product-level reviews, not this listing's seller."
      },
      "page_text": "About this item Item specifics Condition Ungraded - Near mint or better: Not in original packaging or professionally graded Country of Origin United States Convention/Event Pokémon League Card Size Standard Autographed No Character Charizard Signed By 5ban Graphics Creature/Monster Type Dragon Year Manufactured 2023 Material Card Stock Franchise Pokémon Vintage No Autograph Authentication Professional Sports Authenticator (PSA) Features Alternative Art, Full Art Set Sv: Scarlet & Violet 151 Speciality EX HP 330 Rarity Special Illustration Rare Game Pokémon TCG Language English Illustrator Miki Kudo Card Name Charizard ex Manufacturer The Pokémon Company Stage Stage 2 Card Type Pokémon Card Number 199/165 Finish Holo About this product Product Identifiers Manufacturer The Pokémon Company eBay Product ID (ePID) 17062924371 Product Key Features Set Sv: Scarlet & Violet 151 Speciality EX HP 330 Rarity Special Illustration Rare Game Pokémon TCG Language English Illustrator Miki Kudo Card Name Charizard ex Stage Stage 2 Card Type Pokémon Card Number 199/165 Finish Holo Additional Product Features Attack #2 [R][R][R][R] Explosive Vortex (330) Attack #1 [R] Brave Wing (60+) Weakness x2 [W] Additional Description Charizard ex Retreat Cost CC Item description from the seller Feb 04, 2026Top favorable review Absolutely gorgeous card! Excellent cond... Verified purchase: YesCondition: Pre-OwnedSold by: coloradokartendienst Oct 26, 2025 Pokemon Verified purchase: YesCondition: Pre-OwnedSold by: kb3777 Jan 01, 2026 Amazing card. Great quality mint! Card l... Verified purchase: YesCondition: Pre-OwnedSold by: comcg_427 Mar 01, 2025 Very easy to work with and got exactly w... Verified purchase: YesCondition: Pre-OwnedSold by: hi5_cards Mar 14, 2025 Amazing slab and amazing card the chase ... Verified purchase: YesCondition: Pre-OwnedSold by: zandgemporium"
     }
@@ -1770,37 +1769,6 @@
      "offer_id": "2628cdb5ce3d6205",
      "evidence": [],
      "summary": "seller name unknown on listing page"
-    },
-    "ffc1ad8b286bdec4": {
-     "offer_id": "ffc1ad8b286bdec4",
-     "evidence": [
-      {
-       "url": "https://hyped.cards/community",
-       "title": "Hyped Cards & Collectibles",
-       "snippet": "FEED\nFlex\n\n2 hours ago\nRipped: 3x 151 Booster Bundles\nStopped by the shop this morning and grabbed a few bundles. Finally hit the God Pack! Still shaking. 🔥\n\nRipped: Evolving Skies ETB\nHit this beautiful Umbreon VMAX Alt Art! The moonlight art is absolutely stunning. Best pull of the year!"
-      },
-      {
-       "url": "https://hobbysupermarket.com/stores/hyped-cards-and-collectibles-sterling-heights",
-       "title": "Hyped Cards & Collectibles, Sterling Heights - hobby store",
-       "snippet": "Hyped Cards & Collectibles is an independent hobby store in Sterling Heights.\n\nCustomer reviewsNot yet known\nRangeCards; miniatures and paints not found [read 1 Nov 2026 ](https://www.hyped.cards/)\nCommunityNot yet known\nEasy to buy fromOpening hours, phone published [source"
-      },
-      {
-       "url": "https://m.yelp.com/biz/hyped-cards-and-collectibles-sterling-heights-2",
-       "title": "m.yelp.com/biz/hyped-cards-and-collectibles-sterling-heights-2",
-       "snippet": "Best shop by far I've been to. Very friendly people and are amazing when I bring my toddler in with me, makes her day."
-      },
-      {
-       "url": "https://uscoinshows.com/dealers/mi/hyped-cards-collectibles",
-       "title": "Hyped Cards & Collectibles | MI Coin Dealer",
-       "snippet": "relatively organized, staff was friendly. Every business owner can set their own prices, that is fine, not sure who I was really working with, tried to negotiate some prices I thought were a touch high, especially looking at sold comps, didn't quite get to where I needed. Just buyer beware, they"
-      },
-      {
-       "url": "https://thecardshopfinder.com/browse?page=4&tag=psa",
-       "title": "Browse All Card Shops — The Card Shop Finder",
-       "snippet": "133 reviews\n13696 Southcove Dr, Sterling Heights, MI\nHours\n11AM-8PM\nPokémon, sports cards and One Piece in singles, sealed product and graded slabs, alongside comics, streetwear and sports memorabilia. A live rip cam streams…](/mi/sterling-heights/hyped-cards-collectibles/) [Fan-Tastic Cards &"
-      }
-     ],
-     "summary": "5 independent pages mention this seller"
     }
    },
    "comparables": []
