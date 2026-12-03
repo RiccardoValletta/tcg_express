@@ -33,31 +33,42 @@
   <!-- STEP 1: deck builder -->
   <section id="step1" class="card">
     <h2>Build your deck</h2>
-    <p class="hint">Search a card, add it, set the quantity. Destination: <b>United States (USD)</b>.</p>
-    <div class="search">
-      <input id="q" type="search" placeholder="Search cards: name, set or number, e.g. Charizard, Pikachu, 151 #6" autocomplete="off">
-      <button id="suggest" type="button" title="Fill the deck with a beginner-friendly core">✨ Suggest a beginner deck</button>
-      <span id="qStatus" class="status"></span>
-    </div>
-    <div id="suggestNote" class="hint hidden"></div>
-    <div id="results" class="results"></div>
+    <p class="hint">Pick cards from the list or search to narrow it down, then set the quantities on the right. Destination: <b>United States (USD)</b>.</p>
+    <div class="builder">
+      <div class="browse">
+        <div class="search">
+          <input id="q" type="search" placeholder="Filter cards: name, set or number, e.g. Charizard, Pikachu, 151 #6" autocomplete="off">
+          <button id="suggest" type="button" title="Fill the deck with a beginner-friendly core">✨ Suggest a beginner deck</button>
+          <span id="qStatus" class="status"></span>
+        </div>
+        <div id="suggestNote" class="hint hidden"></div>
+        <div id="results" class="results"></div>
+        <nav id="pager" class="pager hidden" aria-label="Card pages">
+          <button id="pgPrev" class="ghost small" type="button">← Previous</button>
+          <span id="pgText" class="hint"></span>
+          <button id="pgNext" class="ghost small" type="button">Next →</button>
+        </nav>
+      </div>
 
-    <h3 class="sub">Deck <span id="deckCount" class="hint"></span></h3>
-    <table class="deck"><thead><tr><th></th><th>Card</th><th class="n">Quantity</th><th></th></tr></thead>
-      <tbody id="deck"><tr><td colspan="4" class="hint">No cards yet: search above and click “Add”.</td></tr></tbody></table>
+      <aside class="deckpanel">
+        <h3 class="sub">Deck <span id="deckCount" class="hint"></span></h3>
+        <table class="deck"><thead><tr><th></th><th>Card</th><th class="n">Quantity</th><th></th></tr></thead>
+          <tbody id="deck"><tr><td colspan="4" class="hint">No cards yet: click “Add” on a card.</td></tr></tbody></table>
 
-    <div class="opts">
-      <label>Minimum condition
-        <select id="cond">
-          <option value="">Any</option><option value="NM">Near Mint</option>
-          <option value="LP">Lightly Played or better</option><option value="MP">Moderately Played or better</option>
-        </select></label>
-      <label>Research budget <input id="depth" type="range" min="10" max="100" step="5" value="20">
-        <span id="depthText" class="hint"></span></label>
+        <div class="opts">
+          <label>Minimum condition
+            <select id="cond">
+              <option value="">Any</option><option value="NM">Near Mint</option>
+              <option value="LP">Lightly Played or better</option><option value="MP">Moderately Played or better</option>
+            </select></label>
+          <label>Research budget <input id="depth" type="range" min="10" max="100" step="5" value="20">
+            <span id="depthText" class="hint"></span></label>
+        </div>
+        <div class="row"><button id="toResearch" class="primary" disabled>Find the best prices →</button>
+          <span class="hint" id="costHint">Research spends tokens (about one per step); unused tokens come back. Sellers and buy links are shown as soon as it's done.</span></div>
+        <div id="noTokens" class="hidden"></div>
+      </aside>
     </div>
-    <div class="row"><button id="toResearch" class="primary" disabled>Find the best prices →</button>
-      <span class="hint" id="costHint">Research spends tokens (about one per step); unused tokens come back. Sellers and buy links are shown as soon as it's done.</span></div>
-    <div id="noTokens" class="hidden"></div>
   </section>
 
   <!-- STEP 2: research + results -->

@@ -40,3 +40,29 @@ table.prices td img { width: 30px; border-radius: 4px; vertical-align: middle; m
   border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cs-spin .7s linear infinite; }
 @keyframes cs-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .status.busy::before { animation: none; } }
+
+/* ---------- J-30: card browser (left) + deck panel (right) ---------- */
+.builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 24px; align-items: start; }
+.browse .results { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); min-height: 200px; }
+.deckpanel { position: sticky; top: 76px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  background: var(--bg); max-height: calc(100vh - 96px); overflow: auto; }
+.deckpanel .sub { margin-top: 0; }
+.deckpanel table.deck { width: 100%; }
+.deckpanel table.deck td, .deckpanel table.deck th { padding: 6px 4px; }
+.deckpanel .opts { display: grid; gap: 10px; }
+.deckpanel .row { flex-wrap: wrap; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 4px; }
+.pager button[disabled] { opacity: .4; cursor: default; }
+.trash { background: none; border: 1px solid transparent; color: var(--muted); padding: 5px; border-radius: 8px;
+  line-height: 0; cursor: pointer; }
+.trash:hover { color: #d33a3a; border-color: color-mix(in srgb, #d33a3a 35%, transparent);
+  background: color-mix(in srgb, #d33a3a 8%, transparent); }
+@media (max-width: 980px) {
+  .builder { grid-template-columns: 1fr; }
+  .deckpanel { position: static; max-height: none; }
+}
+/* the deck step gets more room: wide browser grid next to the deck panel */
+main:has(> #step1:not(.hidden)) { max-width: 1280px; }
+.browse .search { flex-wrap: wrap; }
+.browse .search input { flex: 1 1 100%; }
+.browse .search #suggest { white-space: nowrap; }

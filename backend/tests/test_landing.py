@@ -41,3 +41,22 @@ def test_logo_links_to_landing_on_every_page(client):
     for page in ("landing.html", "flow.html", "card.html", "index.html"):
         html = client.get(f"/app/{page}").text
         assert '<a class="brand" href="landing.html"' in html, page
+
+
+def test_cached_cards_feed_the_deck_browser(client, monkeypatch, tmp_path):
+    for cid in ("me6-135", "sv3pt5-4", "sv3pt5-199"):
+        (tmp_path / f"{cid}.png").write_bytes(b"\x89PNG")
+    (tmp_path / "empty-1.png").write_bytes(b"")
+    monkeypatch.setattr(card_images, "CACHE_DIR", tmp_path)
+    d = client.get("/v1/cards/cached").json()  # public
+    ids = [c["catalog_id"] for c in d["cards"]]
+    assert d["total"] == 3 and ids[:2] == ["sv3pt5-199", "sv3pt5-4"]  # demo cards first, in demo order
+    assert ids[2] == "me6-135" and all(c["image"].endswith("/image") for c in d["cards"])
+
+
+def test_deck_page_has_browser_pager_and_deck_panel(client):
+    html = client.get("/app/flow.html").text
+    for el in ('class="builder"', 'class="deckpanel"', 'id="pager"', 'id="pgPrev"', 'id="pgNext"', 'id="results"'):
+        assert el in html, el
+    js = client.get("/app/flow.js").text
+    assert "PAGE_SIZE = 15" in js and "/v1/cards/cached" in js and 'class="trash"' in js and ">Remove<" not in js
