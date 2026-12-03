@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 15:51
+- **Last updated:** 15:53
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -41,6 +41,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 15:53 fix/jaime-logo-home — logo (top left) links to the landing page on every page (files: frontend/landing.html, frontend/flow.html, frontend/card.html, frontend/index.html, frontend/styles.css, backend/tests/test_landing.py)
 - 15:51 fix/jaime-J-28-creem-reconcile — CREEM reconciliation: paid checkouts whose webhook never arrived are granted on the next balance read (exactly once); token-pack checkout returns to the deck page so the popup closes; recovered 2 lost test payments (files: backend/app/integrations/creem.py, backend/app/services/billing.py, backend/app/api/routes.py, backend/tests/test_reconcile.py, TASKS.md, JUDGING_LOG.md)
 - 15:41 feat/jaime-J-26-pack-opening (task J-27) — research wait is a looping pack opening from the deck (holo chase = rarest deck card), flavor line in holo gradient below, real counts kept (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 15:38 feat/jaime-J-26-landing — J-26 landing page at `/`: 3 fanned chase cards + CTA to the deck builder; top chase cards grid from `GET /v1/cards/chase` (rarity tiers, newest first, cached art first) (files: frontend/landing.html, frontend/landing.css, frontend/landing.js, backend/app/api/routes.py, backend/app/main.py, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)

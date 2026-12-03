@@ -11,6 +11,8 @@ body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-seri
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
        padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
 .brand { font-weight: 700; font-size: 18px; }
+a.brand, a.brand:visited { color: inherit; text-decoration: none; }
+a.brand:hover .logo { filter: brightness(1.15); }
 .logo { color: var(--accent); }
 .tag { font-weight: 500; font-size: 12px; color: var(--muted); margin-left: 8px; }
 .who { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
