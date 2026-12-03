@@ -402,6 +402,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `backend/tests/test_reconcile.py` (5 tests: grant once, late webhook no-op, unpaid ignored, mismatched session ignored, CREEM errors don't break the balance, mock mode never calls CREEM); full suite green. **Live (CREEM test mode):** `GET /v1/checkouts?checkout_id=…` returned `completed` / order `paid` €4.99. Two paid-but-ungranted checkouts (15:46 and 14:40) were granted once each on the next balance read; an unpaid checkout stayed pending.
 - **Pitch evidence** — "Tokens only appear after CREEM confirms the payment, either through the signed webhook or our own server-side check, and never twice."
 
+### 2026-12-03 15:56 Helsinki — Pack animation: real cards only, cards no longer hidden by the pack (J-29, fix)
+
+- **Decision and reason** — In the research animation the opened pack stayed on top of the cards as they came out, hiding the center ones, and the filler cards were drawn energy art. Now the pack slides away behind the cards and is removed. Every card in a pack is a real card: the user's other deck cards, topped up with cards whose art is already in our image cache (`GET /v1/cards/chase`), so they show instantly.
+- **Judging criteria** — Demo (a cleaner, more authentic wait animation).
+- **Where it lives** — `frontend/motion.js` (`loadFillers`, `packContents`, `playPack`), `frontend/theme.css`.
+- **Deployment** — Local; branch `fix/jaime-J-29-pack-real-cards`.
+- **Verification** — Headless Chrome, replay mode: frames at the unpacking moment show the cards above the pack. A pack held 6 real cards (deck + 1 cached filler, no repeats), 0 broken images, no console errors.
+- **Pitch evidence** — n/a (presentation).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

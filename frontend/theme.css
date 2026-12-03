@@ -338,7 +338,7 @@ details.cs-log { margin-top: 10px; }
   transform: translateY(-260px) scale(.7) rotate(-8deg); opacity: 0; transition: transform .6s cubic-bezier(.2, 1.4, .4, 1), opacity .4s; }
 .pk-pack.in { transform: none; opacity: 1; }
 .pk-pack.wiggle { animation: pk-wiggle .6s ease-in-out; }
-.pk-pack.drop { transform: translateY(260px) rotate(6deg); opacity: 0; transition: transform .7s cubic-bezier(.5, 0, .8, .4), opacity .7s; }
+.pk-pack.drop { transform: translateY(300px) rotate(6deg) scale(.9); opacity: 0; transition: transform .5s cubic-bezier(.5, 0, .8, .4), opacity .45s; }
 @keyframes pk-wiggle { 20% { transform: rotate(-5deg) scale(1.03); } 45% { transform: rotate(5deg) scale(1.05); } 70% { transform: rotate(-3deg); } }
 .pk-foil { position: absolute; inset: 16px 0; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   background: linear-gradient(135deg, #2b1b6b, #6d4aff 35%, #ff4fa3 60%, #ffb02e 80%, #2b1b6b);
@@ -368,11 +368,6 @@ details.cs-log { margin-top: 10px; }
 .pk-back span { font-weight: 900; color: #2b1b6b; font-size: 18px; }
 .pk-face { transform: rotateY(180deg); background: #fff; }
 .pk-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pk-energy { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  background: radial-gradient(circle at 50% 40%, var(--e2), var(--e1)); border: 6px solid #f4f1ff; border-radius: 9px; color: #fff; }
-.pk-orb { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; font-size: 36px;
-  background: radial-gradient(circle at 35% 30%, #fff, var(--e2) 45%, var(--e1)); box-shadow: 0 0 0 4px rgba(255, 255, 255, .7), 0 6px 18px rgba(0, 0, 0, .25); }
-.pk-etype { font-weight: 800; font-size: 13px; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
 
 /* the chase: holo foil, glow, sparkles */
 .pk-chase.shine .pk-face { box-shadow: 0 0 0 3px #ffe9a8, 0 0 28px 6px rgba(255, 196, 64, .75), 0 0 70px 14px rgba(176, 92, 255, .55);
