@@ -1,0 +1,496 @@
+{
+  "$defs": {
+    "AugmentedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "best_listing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Listing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "lowest qualifying unit price; null when none qualifies"
+        },
+        "best_listing_covers_quantity": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "false = best listing has less stock than requested",
+          "title": "Best Listing Covers Quantity"
+        },
+        "card_id": {
+          "maxLength": 64,
+          "minLength": 2,
+          "pattern": "^[A-Za-z0-9.\\-_]+$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "game": {
+          "const": "pokemon",
+          "default": "pokemon",
+          "title": "Game",
+          "type": "string"
+        },
+        "image_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "from the catalog (authorized source), never scraped",
+          "title": "Image Url"
+        },
+        "language": {
+          "default": "en",
+          "description": "ISO 639-1",
+          "title": "Language",
+          "type": "string"
+        },
+        "listings": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Listing"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "all comparable listings (optional; detail pages / Pro)",
+          "title": "Listings"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "collector number only, e.g. '6' (not '6/165')",
+          "title": "Number"
+        },
+        "printed_total": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "set size printed on the card, e.g. 165",
+          "title": "Printed Total"
+        },
+        "quantity": {
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "rarity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rarity"
+        },
+        "research": {
+          "$ref": "#/$defs/Research"
+        },
+        "set_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "catalog set id, e.g. 'sv3pt5'",
+          "title": "Set Id"
+        },
+        "set_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Set Name"
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "printing, e.g. 'holofoil', 'reverseHolofoil'; null = standard/unspecified",
+          "title": "Variant"
+        }
+      },
+      "required": [
+        "card_id",
+        "name",
+        "quantity",
+        "research"
+      ],
+      "title": "AugmentedItem",
+      "type": "object"
+    },
+    "Listing": {
+      "additionalProperties": false,
+      "description": "One observed vendor listing (asking price, not a sale).",
+      "properties": {
+        "availability": {
+          "default": "unverified",
+          "enum": [
+            "in_stock",
+            "out_of_stock",
+            "unverified"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "enum": [
+                "NM",
+                "LP",
+                "MP",
+                "HP",
+                "DMG",
+                "graded"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "currency": {
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "listing_id": {
+          "title": "Listing Id",
+          "type": "string"
+        },
+        "listing_url": {
+          "pattern": "^https?://",
+          "title": "Listing Url",
+          "type": "string"
+        },
+        "mocked": {
+          "default": false,
+          "description": "true = fixture/replay data, never present as live",
+          "title": "Mocked",
+          "type": "boolean"
+        },
+        "observed_at": {
+          "description": "when this price was observed (ISO 8601 UTC)",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "page_acquired_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "age of the indexed copy Keenable returned, if known",
+          "title": "Page Acquired At"
+        },
+        "quantity_available": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null = unknown stock",
+          "title": "Quantity Available"
+        },
+        "shipping_minor": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null = unknown (never assume free)",
+          "title": "Shipping Minor"
+        },
+        "shipping_scope": {
+          "default": "unknown",
+          "enum": [
+            "per_item",
+            "per_order",
+            "unknown"
+          ],
+          "title": "Shipping Scope",
+          "type": "string"
+        },
+        "source": {
+          "description": "'ebay' or the shop host, e.g. 'shopa.example'",
+          "title": "Source",
+          "type": "string"
+        },
+        "unit_price_minor": {
+          "minimum": 0,
+          "title": "Unit Price Minor",
+          "type": "integer"
+        },
+        "vendor_id": {
+          "description": "stable seller key, e.g. 'shopa.example:ShopA' or 'ebay:seller_name'",
+          "title": "Vendor Id",
+          "type": "string"
+        },
+        "vendor_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vendor Name"
+        }
+      },
+      "required": [
+        "listing_id",
+        "card_id",
+        "vendor_id",
+        "source",
+        "listing_url",
+        "unit_price_minor",
+        "currency",
+        "observed_at"
+      ],
+      "title": "Listing",
+      "type": "object"
+    },
+    "Research": {
+      "additionalProperties": false,
+      "properties": {
+        "average_asking_price_minor": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "arithmetic mean over comparable listings",
+          "title": "Average Asking Price Minor"
+        },
+        "comparable_listing_count": {
+          "description": "sample size of the average",
+          "minimum": 0,
+          "title": "Comparable Listing Count",
+          "type": "integer"
+        },
+        "conditions_included": {
+          "default": [],
+          "items": {
+            "enum": [
+              "NM",
+              "LP",
+              "MP",
+              "HP",
+              "DMG",
+              "graded"
+            ],
+            "type": "string"
+          },
+          "title": "Conditions Included",
+          "type": "array"
+        },
+        "currency": {
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "excluded_listing_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Excluded Listing Count",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "description": "human-readable caveats, e.g. 'eBay data from an indexed copy'",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "price_basis": {
+          "const": "asking",
+          "default": "asking",
+          "title": "Price Basis",
+          "type": "string"
+        },
+        "researched_at": {
+          "title": "Researched At",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "no_offers",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "comparable_listing_count",
+        "currency",
+        "researched_at"
+      ],
+      "title": "Research",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "basket_id": {
+      "title": "Basket Id",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "currency": {
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "data_label": {
+      "description": "fixture/mixed must be shown as such in the UI",
+      "enum": [
+        "live",
+        "mixed",
+        "fixture"
+      ],
+      "title": "Data Label",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/AugmentedItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "research_job_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Research Job Id"
+    },
+    "researched_at": {
+      "title": "Researched At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "basket_id",
+    "currency",
+    "researched_at",
+    "data_label",
+    "items"
+  ],
+  "title": "AugmentedBasket",
+  "type": "object"
+}

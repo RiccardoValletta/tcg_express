@@ -200,6 +200,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — API sequence of the page in replay mode with `PAY_PER_REPORT=true`: beginner deck resolved 6/6 → 46 research events → locked preview $23.64 vs $38.53 baseline, saving $14.89, fee $1.99 (**synthetic prices**) → simulated payment `unlocked` → basket with 2 sellers. The locked response contains no listing/seller URLs (only catalog card images). `pytest -q`: 65 passed. Not verified: in a browser after this change; live CREEM unlock on this machine.
 - **Pitch evidence** — "One click for a beginner deck, see the saving for free, pay €1.99 to unlock the exact basket."
 
+### 2026-12-03 13:11 Helsinki — Shared task board, module contracts v1, CREEM eligibility decision
+
+- **Decision and reason** — The team adopted `CardScout_Agent_Task_Planning_Brief.md` (free card-level summary → vendor-grouped checkout → honest order confirmation). To let three branches develop independently, the hand-offs are now typed contracts (C1 canonical basket, C2 augmented basket, C3 quote request, C4 checkout quote, C5 order confirmation) with fixtures and contract tests, and `TASKS.md` is the canonical board (tasks reconciled with existing code, integration gates, decision log). **CREEM eligibility (J-01):** CREEM's merchant rules prohibit physical goods and marketplaces, so CREEM will not charge for the cards; the MVP order is a clearly labeled simulation with direct vendor links, and CREEM is used only for our own digital products in test mode. Open: D-10 (free summary vs the existing fee gate), D-11 (keep the existing optimizer/credits), D-12 (ownership).
+- **Judging criteria** — Technical execution (typed, tested module boundaries; honesty rules enforced in code: no final total with unknown shipping/tax, simulation never charges, no invented vendor orders), CREEM integration (compliant use), business logic (buyer pays sellers directly; our fee/subscription is the only CREEM charge).
+- **Where it lives** — `TASKS.md`, `AGENTS.md`, `contracts/README.md`, `contracts/fixtures/`, `contracts/schemas/`, `backend/app/contracts.py`, `backend/tests/test_contracts.py`.
+- **Deployment** — n/a (planning + contracts).
+- **Verification** — `pytest -q` 79 passed (14 new contract tests). Contracts are **proposed** (gate G1 open until Riccardo and Bassel sign off). CREEM rule check is from CREEM's public docs, not a confirmation from CREEM support.
+- **Pitch evidence** — "We checked the payment rules first: CREEM sells our service, the sellers sell the cards, and the order page never claims a purchase that didn't happen."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

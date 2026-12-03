@@ -1,0 +1,208 @@
+{
+  "$defs": {
+    "BasketItem": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "maxLength": 64,
+          "minLength": 2,
+          "pattern": "^[A-Za-z0-9.\\-_]+$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "game": {
+          "const": "pokemon",
+          "default": "pokemon",
+          "title": "Game",
+          "type": "string"
+        },
+        "image_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "from the catalog (authorized source), never scraped",
+          "title": "Image Url"
+        },
+        "language": {
+          "default": "en",
+          "description": "ISO 639-1",
+          "title": "Language",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "collector number only, e.g. '6' (not '6/165')",
+          "title": "Number"
+        },
+        "printed_total": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "set size printed on the card, e.g. 165",
+          "title": "Printed Total"
+        },
+        "quantity": {
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "rarity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rarity"
+        },
+        "set_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "catalog set id, e.g. 'sv3pt5'",
+          "title": "Set Id"
+        },
+        "set_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Set Name"
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "printing, e.g. 'holofoil', 'reverseHolofoil'; null = standard/unspecified",
+          "title": "Variant"
+        }
+      },
+      "required": [
+        "card_id",
+        "name",
+        "quantity"
+      ],
+      "title": "BasketItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "basket_id": {
+      "maxLength": 64,
+      "minLength": 4,
+      "title": "Basket Id",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "created_at": {
+      "description": "ISO 8601 UTC",
+      "title": "Created At",
+      "type": "string"
+    },
+    "currency": {
+      "default": "USD",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "destination_country": {
+      "default": "US",
+      "maxLength": 2,
+      "minLength": 2,
+      "title": "Destination Country",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/BasketItem"
+      },
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "min_condition": {
+      "anyOf": [
+        {
+          "enum": [
+            "NM",
+            "LP",
+            "MP",
+            "HP",
+            "DMG",
+            "graded"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "basket-wide minimum condition; null = any",
+      "title": "Min Condition"
+    }
+  },
+  "required": [
+    "basket_id",
+    "created_at",
+    "items"
+  ],
+  "title": "CanonicalBasket",
+  "type": "object"
+}

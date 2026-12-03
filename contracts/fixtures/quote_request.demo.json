@@ -1,0 +1,22 @@
+{
+  "contract_version": "1",
+  "basket_id": "basket_demo_001",
+  "research_job_id": "job_demo_001",
+  "lines": [
+    {
+      "card_id": "sv3pt5-4",
+      "quantity": 4,
+      "listing_id": "fx-sv3pt5-4-shopa"
+    },
+    {
+      "card_id": "sv3pt5-5",
+      "quantity": 3,
+      "listing_id": "fx-sv3pt5-5-ebay"
+    },
+    {
+      "card_id": "sv3pt5-6",
+      "quantity": 2,
+      "listing_id": "fx-sv3pt5-6-shopa"
+    }
+  ]
+}

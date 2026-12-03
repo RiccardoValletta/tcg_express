@@ -1,0 +1,80 @@
+{
+  "contract_version": "1",
+  "currency": "USD",
+  "vendor_groups": [
+    {
+      "vendor_id": "shopa.example:ShopA",
+      "vendor_name": "ShopA",
+      "items": [
+        {
+          "card_id": "sv3pt5-4",
+          "name": "Charmander",
+          "quantity": 4,
+          "listing_id": "fx-sv3pt5-4-shopa",
+          "listing_url": "https://shopa.example/products/sv3pt5-4",
+          "unit_price_minor": 25,
+          "line_total_minor": 100,
+          "price_status": "as_researched",
+          "observed_at": "2026-12-03T08:00:00Z"
+        },
+        {
+          "card_id": "sv3pt5-6",
+          "name": "Charizard ex",
+          "quantity": 2,
+          "listing_id": "fx-sv3pt5-6-shopa",
+          "listing_url": "https://shopa.example/products/sv3pt5-6",
+          "unit_price_minor": 750,
+          "line_total_minor": 1500,
+          "price_status": "as_researched",
+          "observed_at": "2026-12-03T08:00:00Z"
+        }
+      ],
+      "items_subtotal_minor": 1600,
+      "shipping_minor": 399,
+      "shipping_status": "known",
+      "checkout_url": "https://shopa.example/products/sv3pt5-4",
+      "vendor_order_id": null,
+      "vendor_order_url": null,
+      "fulfillment_status": "not_submitted"
+    },
+    {
+      "vendor_id": "ebay:ebay_seller2",
+      "vendor_name": "ebay_seller2",
+      "items": [
+        {
+          "card_id": "sv3pt5-5",
+          "name": "Charmeleon",
+          "quantity": 3,
+          "listing_id": "fx-sv3pt5-5-ebay",
+          "listing_url": "https://ebay.com/itm/91872238728",
+          "unit_price_minor": 25,
+          "line_total_minor": 75,
+          "price_status": "as_researched",
+          "observed_at": "2026-12-03T08:00:00Z"
+        }
+      ],
+      "items_subtotal_minor": 75,
+      "shipping_minor": 375,
+      "shipping_status": "known",
+      "checkout_url": "https://ebay.com/itm/91872238728",
+      "vendor_order_id": null,
+      "vendor_order_url": null,
+      "fulfillment_status": "not_submitted"
+    }
+  ],
+  "subtotal_minor": 1675,
+  "shipping_total_minor": 774,
+  "fees_minor": 0,
+  "tax_minor": null,
+  "known_total_minor": 2449,
+  "total_minor": null,
+  "unresolved_charges": [
+    "sales_tax"
+  ],
+  "quote_id": "quote_demo_001",
+  "basket_id": "basket_demo_001",
+  "research_job_id": "job_demo_001",
+  "created_at": "2026-12-03T12:05:00Z",
+  "expires_at": "2026-12-03T12:35:00Z",
+  "changes": []
+}

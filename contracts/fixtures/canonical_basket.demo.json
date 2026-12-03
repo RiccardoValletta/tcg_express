@@ -1,0 +1,52 @@
+{
+  "contract_version": "1",
+  "basket_id": "basket_demo_001",
+  "created_at": "2026-12-03T12:00:00Z",
+  "destination_country": "US",
+  "currency": "USD",
+  "min_condition": null,
+  "items": [
+    {
+      "card_id": "sv3pt5-4",
+      "game": "pokemon",
+      "name": "Charmander",
+      "set_id": "sv3pt5",
+      "set_name": "151",
+      "number": "4",
+      "printed_total": 165,
+      "variant": null,
+      "language": "en",
+      "rarity": "Common",
+      "image_url": "https://images.pokemontcg.io/sv3pt5/4.png",
+      "quantity": 4
+    },
+    {
+      "card_id": "sv3pt5-5",
+      "game": "pokemon",
+      "name": "Charmeleon",
+      "set_id": "sv3pt5",
+      "set_name": "151",
+      "number": "5",
+      "printed_total": 165,
+      "variant": null,
+      "language": "en",
+      "rarity": "Uncommon",
+      "image_url": "https://images.pokemontcg.io/sv3pt5/5.png",
+      "quantity": 3
+    },
+    {
+      "card_id": "sv3pt5-6",
+      "game": "pokemon",
+      "name": "Charizard ex",
+      "set_id": "sv3pt5",
+      "set_name": "151",
+      "number": "6",
+      "printed_total": 165,
+      "variant": null,
+      "language": "en",
+      "rarity": "Double Rare",
+      "image_url": "https://images.pokemontcg.io/sv3pt5/6.png",
+      "quantity": 2
+    }
+  ]
+}

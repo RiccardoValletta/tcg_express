@@ -1,0 +1,98 @@
+# CardScout module contracts v1 (PROPOSED 2026-12-03 13:07, pending sign-off: TASKS.md gate G1)
+
+Three modules are developed on independent branches and meet only through these payloads.
+**Build against the fixtures here until the other side exists.** The typed models in
+[`backend/app/contracts.py`](../backend/app/contracts.py) are the source of truth; `schemas/` holds JSON Schema
+exports for non-Python consumers (frontend JS, other agents), and `backend/tests/test_contracts.py` keeps the
+fixtures, schemas and hand-off invariants in sync.
+
+```
+ Riccardo: search + deck            Bassel: Keenable research              Jaime: checkout + orders
+ ┌────────────────────┐  Canonical  ┌───────────────────────┐  Augmented  ┌────────────────────────┐
+ │ GET /v1/cards/...  │──Basket────▶│ POST /v1/research     │──Basket───▶│ POST /v1/checkout/quote│
+ │ flow.html deck     │   (C1)      │ GET /v1/research/{id} │   (C2)      │ POST /v1/orders        │
+ └────────────────────┘             │   /augmented          │──▶ free     │ GET  /v1/orders/{id}   │
+                                    └───────────────────────┘  summary UI └──────────┬─────────────┘
+                                         QuoteRequest (C3, from UI, no prices) ──────▶│
+                                         CheckoutQuote (C4) / OrderConfirmation (C5) ◀┘──▶ checkout + confirmation UI
+```
+
+| # | Payload | Producer → consumer | Model / schema | Fixture | Endpoint (status) |
+|---|---|---|---|---|---|
+| C1 | `CanonicalBasket` | Riccardo (deck page) → Bassel (research) | `CanonicalBasket` / `schemas/canonical_basket.v1.schema.json` | `fixtures/canonical_basket.demo.json` | `POST /v1/research` body `{basket, max_credits?, idempotency_key}`: **TODO R-08 + B-09a** (today: `{mode:"deck", items:[{catalog_id, quantity}]}`) |
+| C2 | `AugmentedBasket` | Bassel → free-summary UI + Jaime | `AugmentedBasket` / `augmented_basket.v1` | `fixtures/augmented_basket.demo.json` | `GET /v1/research/{job_id}/augmented`: **TODO B-09** (today: `report.offers` + `report.ranking`/`report.basket`) |
+| C3 | `QuoteRequest` | checkout UI → Jaime | `QuoteRequest` / `quote_request.v1` | `fixtures/quote_request.demo.json` | `POST /v1/checkout/quote`: **TODO J-03** |
+| C4 | `CheckoutQuote` | Jaime → checkout UI | `CheckoutQuote` / `checkout_quote.v1` | `fixtures/checkout_quote.demo.json` | response of `POST /v1/checkout/quote`: **TODO J-03/J-04** |
+| C5 | `OrderConfirmation` | Jaime → confirmation UI | `OrderConfirmation` / `order_confirmation.v1` | `fixtures/order_confirmation.simulation.json` | `POST /v1/orders {quote_id, acknowledge_changes}`, `GET /v1/orders/{id}`: **TODO J-05b/J-07/J-08** |
+
+All endpoints keep the existing API conventions (`docs/contracts.md`): JSON, errors `{error, message, details}`,
+auth `X-Demo-User` in dev, owner-scoped 404s.
+
+## Rules for every payload
+1. **Money** = integer minor units (`*_minor`) + ISO currency. This is the repo convention and is decimal-safe; the
+   planning brief's decimal examples (`219.0`) map to `21900`. One currency per basket; offers in other currencies are
+   excluded with a reason, never converted without a documented rate source and timestamp.
+2. **Unknown is `null`, never 0**: shipping, tax, stock, average. A null shipping forces `shipping_scope: "unknown"`
+   (C2) / `shipping_status: "unknown"` (C4/C5), and the payable `total_minor` stays `null`; show `known_total_minor`
+   plus `unresolved_charges` instead.
+3. **`card_id` + `quantity` are preserved end to end** (C1 → C2 → C3 → C4/C5). `card_id` is the catalog id
+   (pokemontcg.io, e.g. `sv3pt5-6`); `number` is the collector number only and `printed_total` is separate.
+4. **Provenance**: every price is a `Listing` with `listing_url`, `observed_at` and `source`; `mocked: true` and
+   `data_label: "fixture"|"mixed"` must be shown in the UI. Prices are **asking** prices (`price_basis: "asking"`);
+   never call the average a market value or a sale price.
+5. **The client never sends prices** (C3 has listing ids only, extra keys are rejected). Jaime's server re-reads the
+   researched listing, recomputes every total, and reports changes in `CheckoutQuote.changes` for acknowledgement.
+6. **Payment ≠ purchase.** `payment_status` and `fulfillment_status` are separate. `mode: "simulation"` never
+   charges. `vendor_order_confirmed` requires a real `vendor_order_id`; nothing is invented.
+7. Extra keys are rejected (`extra="forbid"`): add a field = contract change (below).
+
+## C1 `CanonicalBasket` (Riccardo → Bassel)
+`{contract_version:"1", basket_id, created_at, destination_country:"US", currency:"USD", min_condition|null, items:[BasketItem]}`
+`BasketItem` = `{card_id, game:"pokemon", name, set_id, set_name, number, printed_total, variant|null, language:"en", rarity, image_url, quantity 1..60}`.
+Unique `card_id` per basket (merge quantities). Mapping from today's `CardCandidate`: `catalog_id→card_id`,
+`set_code→set_id`, `collector_number→number`, rest 1:1; `variant` is new (null until the catalog exposes printings).
+
+## C2 `AugmentedBasket` (Bassel → UI + Jaime)
+`{contract_version, basket_id, research_job_id, currency, researched_at, data_label, items:[AugmentedItem]}`;
+`AugmentedItem` = `BasketItem` + `research` + `best_listing|null` + `best_listing_covers_quantity` + `listings|null`.
+- `research = {status: complete|partial|no_offers|failed, price_basis:"asking", average_asking_price_minor|null,
+  comparable_listing_count, excluded_listing_count, conditions_included[], currency, researched_at, notes[]}`.
+  Average = arithmetic mean of the comparable listings' unit asking prices (same card, currency, allowed condition,
+  not sold out); null exactly when the count is 0.
+- `best_listing` = lowest `unit_price_minor` among qualifying listings whose known stock covers the quantity
+  (else the lowest overall with `best_listing_covers_quantity: false`); null when none qualifies.
+- `Listing = {listing_id, card_id, vendor_id, vendor_name, source, listing_url, unit_price_minor, currency, condition,
+  quantity_available|null, shipping_minor|null, shipping_scope, availability, observed_at, page_acquired_at, mocked}`.
+
+Mapping from today's runner `Offer` (`backend/app/agent/runner.py`, `docs/contracts.md`): `offer_id→listing_id`,
+`seller_key→vendor_id`, `seller_name→vendor_name`, `url→listing_url`, `price_minor→unit_price_minor`,
+`quantity→quantity_available`, `shipping_minor`/`shipping_scope` 1:1, `observed_at` 1:1, `mocked` 1:1,
+indexed-copy date from the `indexed_copy_<date>` caveat → `page_acquired_at`.
+
+## C3 `QuoteRequest`, C4 `CheckoutQuote`, C5 `OrderConfirmation` (Jaime)
+- C3 `{contract_version, basket_id, research_job_id, lines:[{card_id, quantity, listing_id}]}`. No prices.
+- C4/C5 share the totals block: `{currency, vendor_groups[], subtotal_minor, shipping_total_minor|null, fees_minor,
+  tax_minor|null, known_total_minor, total_minor|null, unresolved_charges[]}`. A `VendorGroup` is
+  `{vendor_id, vendor_name, items:[OrderLine], items_subtotal_minor, shipping_minor|null, shipping_status,
+  checkout_url, vendor_order_id|null, vendor_order_url|null, fulfillment_status}`; an `OrderLine` is
+  `{card_id, name, quantity, listing_id, listing_url, unit_price_minor, line_total_minor, price_status, observed_at}`.
+  Vendor shipping = max per-order shipping + Σ per-item shipping × quantity (same rule as `optimizer/basket.py`).
+- C4 adds `{quote_id, basket_id, research_job_id, created_at, expires_at, changes[]}`.
+- C5 adds `{order_id, quote_id, basket_id, mode: simulation|creem_test, payment_status: not_charged|payment_pending|paid|failed|refunded,
+  fulfillment_status: not_submitted|vendor_order_pending|vendor_order_confirmed|partially_failed|failed|refunded, payment_ref, created_at}`.
+  Per TASKS.md D-07, CREEM may not charge for the cards (physical goods), so the MVP order is `mode: "simulation"`;
+  `creem_test` is reserved for a permitted digital charge (our service fee) if the team keeps one (D-10).
+
+## Working independently
+- **Producer:** emit exactly the model (`Model.model_validate(payload)` in your endpoint or test) and add a test that
+  your real output validates. **Consumer:** load the fixture (`contracts/fixtures/*.json`) until the producer lands.
+- Commands: `cd backend && pytest -q tests/test_contracts.py` · regenerate schemas: `cd backend && python -m app.contracts`.
+
+## Changing a contract
+Propose it in your brief's Requests and in TASKS.md Decision Log. On agreement: edit `backend/app/contracts.py`, update
+fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, add a changelog line here, and push it
+as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
+
+## Changelog
+- 2026-12-03 13:07: v1 proposed (C1–C5, fixtures from the demo deck, 14 contract tests). Drafted by Jaime's agent from
+  `CardScout_Agent_Task_Planning_Brief.md` §4; needs sign-off by Riccardo (C1), Bassel (C2), Jaime (C3–C5).

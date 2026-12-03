@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "QuoteRequestLine": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "listing_id": {
+          "description": "which researched listing to buy; prices are looked up server-side",
+          "title": "Listing Id",
+          "type": "string"
+        },
+        "quantity": {
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "card_id",
+        "quantity",
+        "listing_id"
+      ],
+      "title": "QuoteRequestLine",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Frontend -> Jaime. Contains NO prices: the server re-reads them from the research job (untrusted client).",
+  "properties": {
+    "basket_id": {
+      "title": "Basket Id",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "lines": {
+      "items": {
+        "$ref": "#/$defs/QuoteRequestLine"
+      },
+      "minItems": 1,
+      "title": "Lines",
+      "type": "array"
+    },
+    "research_job_id": {
+      "title": "Research Job Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "basket_id",
+    "research_job_id",
+    "lines"
+  ],
+  "title": "QuoteRequest",
+  "type": "object"
+}

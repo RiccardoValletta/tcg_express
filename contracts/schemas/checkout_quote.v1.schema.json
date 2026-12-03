@@ -1,0 +1,333 @@
+{
+  "$defs": {
+    "OrderLine": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "line_total_minor": {
+          "minimum": 0,
+          "title": "Line Total Minor",
+          "type": "integer"
+        },
+        "listing_id": {
+          "title": "Listing Id",
+          "type": "string"
+        },
+        "listing_url": {
+          "pattern": "^https?://",
+          "title": "Listing Url",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "observed_at": {
+          "title": "Observed At",
+          "type": "string"
+        },
+        "price_status": {
+          "default": "unverified",
+          "enum": [
+            "as_researched",
+            "revalidated",
+            "changed",
+            "unverified"
+          ],
+          "title": "Price Status",
+          "type": "string"
+        },
+        "quantity": {
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "unit_price_minor": {
+          "minimum": 0,
+          "title": "Unit Price Minor",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "card_id",
+        "quantity",
+        "listing_id",
+        "listing_url",
+        "unit_price_minor",
+        "line_total_minor",
+        "observed_at"
+      ],
+      "title": "OrderLine",
+      "type": "object"
+    },
+    "VendorGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "checkout_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "where the user can buy this vendor's items themselves",
+          "title": "Checkout Url"
+        },
+        "fulfillment_status": {
+          "default": "not_submitted",
+          "enum": [
+            "not_submitted",
+            "vendor_order_pending",
+            "vendor_order_confirmed",
+            "partially_failed",
+            "failed",
+            "refunded"
+          ],
+          "title": "Fulfillment Status",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/OrderLine"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "items_subtotal_minor": {
+          "minimum": 0,
+          "title": "Items Subtotal Minor",
+          "type": "integer"
+        },
+        "shipping_minor": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null = unknown; shown as unresolved, never as 0",
+          "title": "Shipping Minor"
+        },
+        "shipping_status": {
+          "default": "unknown",
+          "enum": [
+            "known",
+            "unknown"
+          ],
+          "title": "Shipping Status",
+          "type": "string"
+        },
+        "vendor_id": {
+          "title": "Vendor Id",
+          "type": "string"
+        },
+        "vendor_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vendor Name"
+        },
+        "vendor_order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "REAL vendor reference only; never invented",
+          "title": "Vendor Order Id"
+        },
+        "vendor_order_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vendor Order Url"
+        }
+      },
+      "required": [
+        "vendor_id",
+        "items",
+        "items_subtotal_minor"
+      ],
+      "title": "VendorGroup",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Jaime -> frontend checkout page. Server-computed from the research job, never from client prices.",
+  "properties": {
+    "basket_id": {
+      "title": "Basket Id",
+      "type": "string"
+    },
+    "changes": {
+      "default": [],
+      "description": "price/stock changes since research; the UI must ask for acknowledgement",
+      "items": {
+        "type": "string"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "contract_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "currency": {
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expires At"
+    },
+    "fees_minor": {
+      "default": 0,
+      "description": "our service fee, if any",
+      "minimum": 0,
+      "title": "Fees Minor",
+      "type": "integer"
+    },
+    "known_total_minor": {
+      "description": "subtotal + known shipping + fees: a lower bound, not the payable total",
+      "minimum": 0,
+      "title": "Known Total Minor",
+      "type": "integer"
+    },
+    "quote_id": {
+      "title": "Quote Id",
+      "type": "string"
+    },
+    "research_job_id": {
+      "title": "Research Job Id",
+      "type": "string"
+    },
+    "shipping_total_minor": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "null if ANY vendor's shipping is unknown",
+      "title": "Shipping Total Minor"
+    },
+    "subtotal_minor": {
+      "description": "sum of all items",
+      "minimum": 0,
+      "title": "Subtotal Minor",
+      "type": "integer"
+    },
+    "tax_minor": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "null = unknown (US sales tax is computed by each vendor)",
+      "title": "Tax Minor"
+    },
+    "total_minor": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "only when every charge is known; else null",
+      "title": "Total Minor"
+    },
+    "unresolved_charges": {
+      "default": [],
+      "description": "e.g. 'shipping:shopa.example:ShopA', 'sales_tax'",
+      "items": {
+        "type": "string"
+      },
+      "title": "Unresolved Charges",
+      "type": "array"
+    },
+    "vendor_groups": {
+      "items": {
+        "$ref": "#/$defs/VendorGroup"
+      },
+      "minItems": 1,
+      "title": "Vendor Groups",
+      "type": "array"
+    }
+  },
+  "required": [
+    "currency",
+    "vendor_groups",
+    "subtotal_minor",
+    "known_total_minor",
+    "quote_id",
+    "basket_id",
+    "research_job_id",
+    "created_at"
+  ],
+  "title": "CheckoutQuote",
+  "type": "object"
+}
