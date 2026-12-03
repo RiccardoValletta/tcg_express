@@ -86,13 +86,24 @@
   let flavorTimer = null;
   // ---------- pack opening (J-26) ----------
   // Built from the deck the user is researching (flow.js keeps it in localStorage "cs_flow").
-  // Two cases, same show: a multi-card deck puts a few deck cards + filler energy in each pack and the rarest deck card
+  // Two cases, same show: a multi-card deck puts a few deck cards + cached real filler cards in each pack and the rarest deck card
   // is the holo chase; a single card is itself the chase. Decorative only: the factual step counts sit below it.
   const RARITY_RANK = [[/special illustration|hyper|secret|gold/i, 6], [/illustration/i, 5], [/ultra|full art/i, 4],
     [/double rare|\bex\b|\bv(max|star)?\b/i, 3], [/holo|rare/i, 2]];
   const rank = (c) => { for (const [re, n] of RARITY_RANK) if (re.test(`${c.rarity || ""} ${c.name || ""}`)) return n; return 1; };
-  const ENERGY = [["Fire", "#ff7a45", "#ffcf6b", "🔥"], ["Water", "#3aa0ff", "#9fe3ff", "💧"], ["Grass", "#3fbf6a", "#c7f59a", "🍃"],
-    ["Lightning", "#f5c400", "#fff5a6", "⚡"], ["Psychic", "#b05cff", "#ffb3f0", "🌀"], ["Fighting", "#c8743a", "#ffd2a3", "✊"]];
+  // Filler cards: real cards whose art is already in our image cache (landing page's chase list), so they load
+  // instantly. Fetched once; until it arrives (or if it fails) the deck's own cards fill the pack.
+  let fillerPool = null, fillersReady = null;
+  function loadFillers() {
+    if (fillersReady) return fillersReady;
+    fillerPool = [];
+    fillersReady = fetch("/v1/cards/chase?limit=40").then((r) => (r.ok ? r.json() : { cards: [] })).then((d) => {
+      fillerPool = (d.cards || []).filter((c) => c.cached && c.catalog_id).map((c) => ({ id: c.catalog_id,
+        img: `/v1/cards/${encodeURIComponent(c.catalog_id)}/image`, fallback: "", name: c.name, rarity: c.rarity, filler: true }));
+      fillerPool.slice(0, 12).forEach((c) => { const i = new Image(); i.src = c.img; });
+    }).catch(() => {});
+    return fillersReady;
+  }
   function deckCards() {
     try {
       return (JSON.parse(localStorage.getItem("cs_flow") || "{}").items || []).map((it) => it.card || {}).filter((c) => c.catalog_id)
@@ -103,20 +114,21 @@
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
   function packContents(deck) {
-    if (!deck.length) return { cards: Array.from({ length: 5 }, () => ({ energy: pick(ENERGY) })), chase: { energy: ENERGY[4], blank: true } };
+    const pool = fillerPool || [];
+    if (!deck.length) {                       // nothing to research yet: a pack of cached real cards
+      const cards = shuffle(pool).slice(0, 6);
+      return cards.length ? { cards: cards.slice(1), chase: cards[0] } : { cards: [], chase: null };
+    }
     const top = Math.max(...deck.map(rank));
     const chase = pick(deck.filter((c) => rank(c) === top));
-    const others = shuffle(deck.filter((c) => c !== chase)).slice(0, 3);
-    const fill = Array.from({ length: 5 - others.length }, () => ({ energy: pick(ENERGY) }));
-    return { cards: shuffle([...others, ...fill]), chase };
+    const others = shuffle(deck.filter((c) => c !== chase)).slice(0, 4);
+    const fill = shuffle(pool.filter((c) => !deck.some((d) => d.id === c.id))).slice(0, 5 - others.length);
+    const cards = [...others, ...fill];
+    const spare = shuffle(deck.filter((c) => c !== chase && !cards.includes(c)));
+    while (cards.length < 5) cards.push(spare.pop() || pick(deck));  // no filler list: deck cards, repeats last
+    return { cards: shuffle(cards), chase };
   }
-  function faceHtml(c) {
-    if (c.energy) {
-      const [type, a, b, glyph] = c.energy;
-      return `<div class="pk-energy" style="--e1:${a};--e2:${b}"><span class="pk-orb">${glyph}</span><span class="pk-etype">${type} Energy</span></div>`;
-    }
-    return `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
-  }
+  const faceHtml = (c) => `<img src="${attr(c.img)}" ${c.fallback ? `data-fallback="${attr(c.fallback)}"` : ""} alt="" draggable="false">`;
   const cardHtml = (c, cls = "") => `<div class="pk-card ${cls}"><div class="pk-inner"><div class="pk-back"><span>CS</span></div>
     <div class="pk-face">${faceHtml(c)}</div></div></div>`;
 
@@ -126,6 +138,7 @@
     if (!scan) return;
     const deck = deckCards();
     const { cards, chase } = packContents(deck);
+    if (!chase) { later(800, () => playPack(stage)); return; }  // filler list still loading
     stage.innerHTML = `<div class="pk-burst"></div>
       <div class="pk-pack"><div class="pk-crimp pk-top"></div><div class="pk-foil"><b>CardScout</b><small>BOOSTER · DECK SCOUT</small></div><div class="pk-crimp"></div></div>
       ${cards.map((c) => cardHtml(c)).join("")}${cardHtml(chase, "pk-chase")}`;
@@ -135,10 +148,12 @@
     requestAnimationFrame(() => pack.classList.add("in"));
     later(800, () => pack.classList.add("wiggle"));
     later(1500, () => pack.classList.add("torn"));
-    later(2000, () => {                       // cards rise out, pack falls away
-      els.forEach((el, i) => { el.classList.add("out"); el.style.setProperty("--y", `${-6 - i * 2}px`); });
+    later(2000, () => {                       // cards are pulled out on top; the pack slides away behind them
+      pack.style.zIndex = 1;
       pack.classList.add("drop");
+      els.forEach((el, i) => { el.classList.add("out"); el.style.setProperty("--y", `${-6 - i * 2}px`); });
     });
+    later(2600, () => pack.remove());
     let t = 2900;
     els.slice(0, n).forEach((el, i) => {      // reveal each card, then fan it out
       later(t, () => el.classList.add("flip"));
@@ -163,6 +178,7 @@
   }
   function staticPack(stage) {               // reduced motion: the result of a pack, no movement
     const { cards, chase } = packContents(deckCards());
+    if (!chase) { later(800, () => staticPack(stage)); return; }
     stage.innerHTML = cards.map((c) => cardHtml(c, "out flip")).join("") + cardHtml(chase, "pk-chase out flip shine");
     const els = [...stage.querySelectorAll(".pk-card")], n = els.length - 1;
     els.slice(0, n).forEach((el, i) => { el.style.setProperty("--x", `${(i - (n - 1) / 2) * 70}px`); el.style.setProperty("--y", "18px");
@@ -178,7 +194,9 @@
       <span class="cs-facts"><span class="cs-count">0</span> research steps · <span class="cs-keen">0</span> via Keenable</span></div>`;
     progress.prepend(scan);
     const stage = scan.querySelector(".pk-stage");
-    if (calm) staticPack(stage); else playPack(stage);
+    const me = scan;  // wait briefly for the cached filler cards so the first pack is complete too
+    Promise.race([loadFillers(), new Promise((r) => setTimeout(r, 1500))])
+      .then(() => { if (scan === me) (calm ? staticPack : playPack)(stage); });
     const line = scan.querySelector(".cs-line");
     flavorTimer = setInterval(() => {
       if (calm) { line.textContent = nextFlavor(); return; }
