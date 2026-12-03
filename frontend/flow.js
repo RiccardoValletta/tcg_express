@@ -109,7 +109,11 @@ async function loadDemoCatalog() {
   browseCards = demoCatalog;
 }
 async function loadBrowse() {
-  try { browseCards = (await api("/v1/cards/cached")).cards || []; } catch { browseCards = null; }
+  // cached cards first; an older server (no /cards/cached) or an empty cache falls back to the chase list
+  for (const url of ["/v1/cards/cached", "/v1/cards/chase?limit=60"]) {
+    try { const cards = (await api(url)).cards || []; if (cards.length) { browseCards = cards; return; } } catch { /* next */ }
+  }
+  browseCards = null;
 }
 function filterCards(list, q) {
   const terms = q.toLowerCase().replace(/[#/]/g, " ").split(/\s+/).filter(Boolean);
@@ -131,7 +135,11 @@ async function search(newQuery = false) {
     setStatus($("qStatus"), q ? `${local.length} of ${browseCards.length} ${label}` : `${browseCards.length} ${label}`);
   }
   if (S.mocked || q.length < 2) {
-    if (!browseCards && q.length < 2) { renderResults([]); setStatus($("qStatus"), ""); }
+    if (!browseCards && q.length < 2) {  // nothing preloaded: invite a search instead of "No card found"
+      S.lastCands = []; $("pager").classList.add("hidden");
+      $("results").innerHTML = `<p class="hint">Type a card name above to search the catalog.</p>`;
+      setStatus($("qStatus"), "");
+    }
     return;
   }
   // live: merge the full catalog search below the local matches
