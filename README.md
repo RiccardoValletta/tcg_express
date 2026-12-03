@@ -54,4 +54,5 @@ Decisions: `docs/decisions.md` · Contracts: `docs/contracts.md` · Checklist: `
 - Pokémon TCG API (pokemontcg.io): card catalog and reference prices
 - Google OR-Tools (CP-SAT): basket optimization
 - PokemonTCG/pokemon-tcg-data (GitHub): local card database (names, sets, numbers, image links), built by `scripts/build_card_db.py`
+- TCGdex (api.tcgdex.net, assets.tcgdex.net): fallback source for card images (card art © The Pokémon Company; cached for display, not redistributed)
 - FastAPI, SQLAlchemy, httpx, Pydantic, PyJWT

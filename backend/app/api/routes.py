@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,7 +19,7 @@ from ..integrations import catalog, creem
 from ..models.orm import CacheEntry, CheckoutSession, JobEvent, PaymentEvent, Report, ResearchJob, User
 from ..services import billing, credits
 from ..services.deck_parser import SET_CODES, parse_deck
-from . import card_search, schemas
+from . import card_images, card_search, schemas
 from .deps import current_user, rate_limit
 
 router = APIRouter(prefix="/v1")
@@ -70,6 +71,17 @@ def search_cards(request: Request, q: str = Query(min_length=2, max_length=120),
             return {"query": parsed, "candidates": fx, "cached": False, "mocked": True,
                     "warning": f"catalog unavailable ({type(e).__name__}); showing demo fixture"}
         _err(502, "catalog_unavailable", str(e)[:200])
+
+
+@router.get("/cards/{card_id}/image", dependencies=[Depends(rate_limit("card_image", 5000, 3600))])
+def card_image(card_id: str):
+    """Card art from our own cache (R-11). Public (an <img> can't send auth headers); only ids from our card database,
+    downloaded once from images.pokemontcg.io with TCGdex as fallback, then served locally."""
+    path = card_images.ensure(card_id)
+    if path is None:
+        _err(404, "image_not_found", "unknown card or no image source has it")
+    return FileResponse(path, media_type=card_images.EXT_TYPE[path.suffix],
+                        headers={"Cache-Control": "public, max-age=604800, immutable"})
 
 
 @router.get("/cards/demo-catalog")
