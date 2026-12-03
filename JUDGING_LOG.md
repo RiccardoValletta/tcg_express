@@ -496,6 +496,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `tests/test_pack_pool.py` (new test); full `pytest -q` green. Headless Chrome, replay mode: backs, tease, peek and hit frames captured in order. Headless Firefox: back, tease pose and peek glow render. Decorative only; start/stop and reduced-motion rules unchanged.
 - **Pitch evidence** — n/a (presentation).
 
+### 2026-12-03 16:48 Helsinki — Bug fix: shipping must be backed by the page
+
+- **Decision and reason** — Audit of every recorded listing (24 pages from the live demo runs): each extracted shipping value matched its page. The model handled "calculated at checkout" (unknown), "free over $100" on an $8 card (unknown) and "free over $200" on a $318 card (free) correctly. But nothing in code checked it: a made-up amount, or "free" taken from a conditional banner, would have gone straight into the landed cost. Shipping now gets the same check as price. A stated amount must appear on the page; "free" needs the word free next to shipping/delivery/postage on the page; "free shipping on orders over $X" (or "$X+") doesn't apply when the card costs less than $X. A failed check makes shipping **unknown, never 0**, so the labeled estimate or the unknown-shipping exclusion applies, and the reason shows as a caveat.
+- **Judging criteria** — Business logic (honest landed cost: unknown is never free), technical execution (code-side validation of LLM output).
+- **Where it lives** — `backend/app/integrations/llm.py` (`_shipping_problems` in `validate_extraction`), `backend/app/agent/tools.py` (`build_offer`).
+- **Deployment** — Local; branch `fix/bassel-shipping-audit` → PR.
+- **Verification** — On the 24 recorded pages only hyped.cards is flagged (its "free shipping" claim isn't on the stored page; already excluded as another card); the demo numbers are unchanged. Tests: `test_research_cases.py::test_shipping_must_be_backed_by_the_page` (eBay formats, made-up amount, missing free claim, thresholds both ways, "$75+" form) and `::test_unbacked_shipping_becomes_unknown_in_the_offer`. Full `pytest -q` green.
+- **Pitch evidence** — "We never assume free shipping: if the page doesn't back it up, the cost is unknown and we say so."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

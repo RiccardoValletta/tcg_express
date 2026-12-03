@@ -102,6 +102,37 @@ def to_minor(amount: str | None) -> int | None:
         return None
 
 
+_SHIP = r"(?:shipping|postage|delivery|ships)"
+_FREE_NEAR_SHIP = re.compile(rf"free\W+(?:\w+\W+){{0,2}}?{_SHIP}|{_SHIP}\W*(?:\w+\W+){{0,1}}?free", re.I)
+_FREE_THRESHOLD = [
+    re.compile(rf"free\W+(?:\w+\W+){{0,2}}?{_SHIP}\W+(?:on|for)\W+(?:all\W+)?(?:\w+\W+)?orders?\W+(?:over|above|of|from)\W*"
+               r"(?:US\s*)?\$\s?(\d[\d,]*(?:\.\d{1,2})?)", re.I),
+    re.compile(rf"free\W+(?:\w+\W+){{0,2}}?{_SHIP}\W+(?:\w+\W+){{0,4}}?\$\s?(\d[\d,]*(?:\.\d{{1,2}})?)\s*\+", re.I),
+]
+
+
+def _shipping_problems(ex: dict[str, Any], page_text: str) -> list[str]:
+    """Shipping gets the same treatment as price: the page must back it up. A failed check makes shipping unknown
+    (build_offer sets it to null), never 0. Checks: a stated amount appears on the page; "free" (0) has the word
+    free next to shipping/delivery/postage on the page; conditional free shipping ("free shipping on orders over $X")
+    doesn't apply when the item costs less than $X."""
+    ship = ex.get("shipping")
+    if ship is None or to_minor(ship) is None:
+        return []
+    text = page_text or ""
+    if to_minor(ship) > 0:
+        digits = re.sub(r"[^\d]", "", str(ship))
+        return [] if digits and digits in re.sub(r"[^\d]", "", text) else ["shipping_not_in_page"]
+    if not _FREE_NEAR_SHIP.search(text):
+        return ["free_shipping_not_in_page"]
+    price = to_minor(ex.get("price"))
+    for rx in _FREE_THRESHOLD:
+        m = rx.search(text)
+        if m and price is not None and (thr := to_minor(m.group(1))) is not None and price < thr:
+            return ["free_shipping_threshold_not_met"]
+    return []
+
+
 def validate_extraction(ex: dict[str, Any], page_text: str) -> list[str]:
     """Code-side checks; returns a list of problems (empty = ok). Price must literally appear in the page."""
     problems = []
@@ -112,6 +143,7 @@ def validate_extraction(ex: dict[str, Any], page_text: str) -> list[str]:
             problems.append("price_not_in_page")
     if ex.get("shipping") not in (None, "0", "0.00") and to_minor(ex.get("shipping")) is None:
         problems.append("shipping_unparseable")
+    problems += _shipping_problems(ex, page_text)
     if ex.get("currency") and not re.fullmatch(r"[A-Z]{3}", ex["currency"]):
         problems.append("bad_currency")
     return problems

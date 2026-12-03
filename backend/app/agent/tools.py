@@ -94,6 +94,8 @@ def build_offer(card: dict, candidate: dict, ex: dict, page_text: str, retrieved
         conf, reasons = 0.0, reasons + [f"image_shows_other_card:{other}"]
     if "price_not_in_page" in problems:
         ex = {**ex, "price": None}
+    if {"shipping_not_in_page", "free_shipping_not_in_page", "free_shipping_threshold_not_met"} & set(problems):
+        ex = {**ex, "shipping": None, "shipping_scope": "unknown"}  # unbacked shipping is unknown, never 0
     url = candidate["url"]
     now = datetime.now(timezone.utc).isoformat()
     ship = llm.to_minor(ex.get("shipping"))
