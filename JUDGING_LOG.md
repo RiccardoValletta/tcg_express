@@ -245,6 +245,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome in mock mode (`USE_MOCKS=true`, `PAY_PER_REPORT=true`), light and dark: every step rendered, scanner shown during research, unlock burst fired, no console errors. **Demo data and simulated payments.** Not yet checked: the live CREEM iframe loader and a slow live search.
 - **Pitch evidence** — n/a (presentation quality).
 
+### 2026-12-03 13:37 Helsinki — Card and basket hand-off (C1) signed off, with a real producer
+
+- **Decision and reason** — Riccardo signed off the format the deck page hands to research (C1), including the card identity rule (name + unique id + aliases). While checking it against real catalog output we found the live catalog returns the printed set code ("MEW") where the demo catalog returns the set id ("sv3pt5"). The producer now always uses the catalog set id and keeps the printed code as an alias ("MEW 006/165"), so live and demo cards get the same identity.
+- **Judging criteria** — Technical execution (typed, tested module boundary; exact card identity end to end).
+- **Where it lives** — `backend/app/api/canonical.py`, `contracts/README.md` (C1 + changelog), `TASKS.md` R-02 / G1.
+- **Deployment** — n/a.
+- **Verification** — `tests/test_canonical.py` (5 tests: all 10 demo cards validate, demo deck equals the C1 fixture, live vs demo catalog shape give the same identity, no invented alias, repeat add merges); `pytest -q` 85 passed. Not yet used by `POST /v1/research` (that is R-08).
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

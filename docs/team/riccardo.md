@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 10:10
+- **Last updated:** 13:37
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -23,14 +23,15 @@
 - 09:40 push scaffolding · 11:00 Lovable screens on fixtures · 12:00 e2e-green · 15:00 deploy · 16:00 freeze + video
 
 ## Now
-- UI for the accepted unlock flow: deck → research → locked preview (totals + savings, no links) → Pay €1.99 → unlocked basket. Waiting on Jaime's backend; build against the contract.
-- Local UI done (`frontend/`, at `/app/`): test with live data once Bassel/Jaime land; record the video at 16:30.
-- Update `docs/contracts.md` for Jaime's paid-unlock endpoint once agreed; wire the replay (Objective 4).
+- Task board (`TASKS.md`, R- rows), in order: R-05a search endpoint tests → R-06a search loading state → R-04b live partial search → R-03a TCGdex fallback; then R-05b (card detail) and R-08 (deck page sends C1, needs Bassel's B-01).
+- Housekeeping from Jaime's requests: owned-dirs + reading list in `CLAUDE.md`/project brief (D-12), log Jaime's API additions in `docs/contracts.md`, review Jaime's edits to `routes.py`/`schemas.py`/`conftest.py`.
 ## Done
 - 14:00 R-10: local card database (20,776 English cards, 282 KB) + instant partial search for `/v1/cards/search` and `/v1/deck/parse`; replaces R-04b.
+- 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 - 14:00 feat/riccardo-R-10-local-card-db — local card database from pokemontcg-data (API deprecated, offline 2027-03-01): instant offline partial search, no upstream quota; new data file + build script (files: scripts/build_card_db.py, backend/fixtures/cards_en.json.gz, backend/app/api/card_search.py, backend/app/api/routes.py, backend/tests/test_card_search.py, docs/contracts.md, README.md, TASKS.md)
+- 13:37 feat/riccardo-R-02-c1-signoff — signed off C1; live catalog gives set_code "MEW", so set_id now comes from the catalog id and the printed code is a manufacturer alias; producer + tests (files: backend/app/api/canonical.py, backend/tests/test_canonical.py, contracts/README.md, TASKS.md)
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
 - 12:21 — demo = Jaime's flow page: beginner-deck button, open timeline with reason codes + Keenable tags, / → flow (files: frontend/flow.*, backend/app/main.py)
 - 12:19 — live lookup: set-code map, parallel + cached deck check (75 s → 7 s), release DB lock before network calls (files: backend/app/api/routes.py, deps.py, services/deck_parser.py)
