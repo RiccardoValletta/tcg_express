@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 16:47
+- **Last updated:** 16:52
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -43,6 +43,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 16:52 fix/jaime-J-33b-pack-timing — pack reveal: shorter wait before the hit, no glow until the hit is revealed (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:47 fix/jaime-J-33-pack-suspense — pack animation bug fix: TCG Express card back + wrapper name; slower deal; the card over the hit hovers, trembles and peeks before the reveal (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:46 fix/jaime-J-34-token-accounting — token accounting verified (fixture + live card/deck): ledger, runner charges and /v1/credits agree; 9 before/after balance tests; cancelled-job status text no longer claims a refund (files: backend/tests/test_token_accounting.py, frontend/flow.js, TASKS.md, JUDGING_LOG.md)
 - 16:21 fix/jaime-J-31-realistic-pack — suspense opening: face-down stack, back 2–4 cards cut to the front, stack turned face up, each card peeled onto a loose pile on the right, hit drawn to the centre with the pile dimmed (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
