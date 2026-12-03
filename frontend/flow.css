@@ -33,3 +33,10 @@ table.prices td img { width: 30px; border-radius: 4px; vertical-align: middle; m
 .modal iframe { width: 100%; height: 680px; border: 0; display: block; background: #fff; }
 .pill.pro { background: var(--accent); color: var(--accent-ink); }
 .locknote { background: var(--chip); border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+
+/* R-06a: search in flight */
+.status.busy { opacity: .75; }
+.status.busy::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .4em; vertical-align: -.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cs-spin .7s linear infinite; }
+@keyframes cs-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .status.busy::before { animation: none; } }
