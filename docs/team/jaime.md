@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 15:10
+- **Last updated:** 15:30
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -40,6 +40,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 15:30 feat/jaime-J-25-frontend-tweaks — Riccardo's review: "Average asking price" label (no market-value claim), escaped quantity, Pro-link text only in fee mode; research progress = rotating TCG flavor lines + real step/Keenable counts, raw log collapsed (files: frontend/flow.js, frontend/flow.html, frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)
 - 15:10 feat/jaime-J-24-price-comparison — live test run fixes: saving = research average vs best price over found cards (D-16), cards-not-found section, stock note, low-price flag ranks last, seller names + unused sources marked, run.py detects local Anthropic login; J-03..J-10 dropped (files: backend/app/services/billing.py, backend/app/optimizer/ranking.py, frontend/flow.js, frontend/flow.html, frontend/theme.css, run.py, backend/tests/test_price_comparison.py, TASKS.md, JUDGING_LOG.md)
 - 14:46 feat/jaime-J-23-dev-overrides — DEV_TOKENS / DEV_PRO testing shortcuts with a DEV badge; new env names in .env.example (files: backend/app/services/credits.py, backend/app/services/billing.py, frontend/flow.js, backend/tests/test_dev_overrides.py, backend/tests/conftest.py, .env.example, TASKS.md)
 - 14:28 feat/jaime-J-22-token-page — demo page matches D-14: token balance + top-ups, no fee/pay step, links public after research; open deck reports carry the price summary; run.py --mock signup tokens (files: frontend/flow.js, frontend/flow.html, backend/app/services/billing.py, backend/tests/test_billing.py, run.py, TASKS.md, JUDGING_LOG.md)

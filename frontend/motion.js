@@ -68,14 +68,22 @@
   // ---------- 4. research: card scanner while the agent works ----------
   const progress = $("progress"), timeline = $("timeline"), meterText = $("meterText");
   let scan = null, scanTimer = null;
-  const PHRASES = {
-    resolve_card: "Confirming the exact printing",
-    search_listings: "Searching marketplaces and shops with Keenable",
-    extract_listing: "Reading a listing page: price, condition, shipping",
-    investigate_seller: "Checking the seller's reputation",
-    find_comparables: "Comparing against price guides",
-    optimize_basket: "Finding the cheapest seller-grouped basket",
-  };
+  // Flavor lines while the agent works (J-25). Playful, not status: the factual line below them counts the real steps.
+  const FLAVOR = [
+    "Ripping open booster packs…", "Sleeving the pulls…", "Double-sleeving the chase card…",
+    "Checking corners for whitening…", "Squinting at the centering…", "Grading it in our heads: easy 10…",
+    "Digging through the bulk bin…", "Rifling through the 25-cent box…", "Asking the shop what's in the back…",
+    "Haggling over shipping…", "Sorting the binder by set number…", "Peeking at the rare slot…",
+    "Counting energy cards nobody needs…", "Smelling the fresh pack ink…", "Trading two bulk rares for a dream…",
+    "Holding the holo up to the light…", "Shuffling the deck, then shuffling it again…", "Not weighing packs. We'd never…",
+    "Comparing price tags across the card shops…", "Minting a fresh top-loader…",
+  ];
+  let lastFlavor = -1;
+  function nextFlavor() {
+    let i; do { i = Math.floor(Math.random() * FLAVOR.length); } while (i === lastFlavor && FLAVOR.length > 1);
+    lastFlavor = i; return FLAVOR[i];
+  }
+  let flavorTimer = null;
   function deckImages() {
     try { return (JSON.parse(localStorage.getItem("cs_flow") || "{}").items || []).map((it) => it.card && it.card.image_url).filter((u) => /^https?:\/\//.test(u || "")); }
     catch { return []; }
@@ -91,14 +99,20 @@
     scan = document.createElement("div");
     scan.className = "cs-scan"; scan.setAttribute("aria-hidden", "true");
     scan.innerHTML = `<div class="cs-fan">${cards}</div>
-      <div class="cs-say"><b>Scouting the best prices…</b><span class="cs-line">Starting the research agent</span>
-      <span><span class="cs-count">0</span> research steps done</span></div>`;
+      <div class="cs-say"><b>Scouting the best prices…</b><span class="cs-line">${nextFlavor()}</span>
+      <span class="cs-facts"><span class="cs-count">0</span> research steps · <span class="cs-keen">0</span> via Keenable</span></div>`;
     progress.prepend(scan);
     let k = 0;
     const fan = scan.querySelectorAll(".cs-fan img, .cs-fan .ph");
     if (!calm) scanTimer = setInterval(() => { fan.forEach((el, i) => el.classList.toggle("on", i === k % fan.length)); k++; }, 900);
+    const line = scan.querySelector(".cs-line");
+    flavorTimer = setInterval(() => {
+      if (calm) { line.textContent = nextFlavor(); return; }
+      line.classList.add("cs-swap");
+      setTimeout(() => { line.textContent = nextFlavor(); line.classList.remove("cs-swap"); }, 250);
+    }, calm ? 5000 : 2800);
   }
-  function stopScan() { clearInterval(scanTimer); if (scan) scan.remove(); scan = null; }
+  function stopScan() { clearInterval(scanTimer); clearInterval(flavorTimer); if (scan) scan.remove(); scan = null; }
   // the panel starts visible in the markup, so also sync when step 2 opens or the timeline is reset for a new run
   const syncScan = () => (progress.classList.contains("hidden") || $("step2").classList.contains("hidden") ? stopScan() : startScan());
   watch(progress, syncScan, { attributes: true, attributeFilter: ["class"] });
@@ -106,10 +120,8 @@
     if (!timeline.children.length) { stopScan(); return syncScan(); }
     muts.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && n.classList.add("cs-new")));
     if (!scan) return;
-    const last = timeline.lastElementChild, act = last && last.querySelector(".act");
-    const line = scan.querySelector(".cs-line");
-    if (act) line.textContent = PHRASES[act.textContent.trim()] || act.textContent.trim().replaceAll("_", " ");
     scan.querySelector(".cs-count").textContent = timeline.children.length;
+    scan.querySelector(".cs-keen").textContent = timeline.querySelectorAll(".chip.good").length;
   }, { childList: true });
   // a failed run keeps its error text visible: drop the scanner so the error isn't buried
   watch(meterText, () => { if (meterText.classList.contains("err")) stopScan(); }, { attributes: true, attributeFilter: ["class"] });

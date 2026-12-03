@@ -268,15 +268,15 @@ function pollJob() {
 function savingStats(cmp, cur) {
   const scope = cmp.cards_compared < cmp.cards_total ? ` · ${cmp.cards_compared} of ${cmp.cards_total} cards` : "";
   return `
-    <div class="stat"><div class="k">Market average (cards only${scope})</div><div class="v">${money(cmp.market_minor, cur)}</div></div>
+    <div class="stat"><div class="k" title="Mean asking price of the comparable listings our research found: not a market or sale price">Average asking price (cards only${scope})</div><div class="v">${money(cmp.market_minor, cur)}</div></div>
     <div class="stat ours"><div class="k">Best prices found (cards only${scope})</div><div class="v">${money(cmp.ours_minor, cur)}</div></div>
-    <div class="stat save"><div class="k">You save on the cards</div><div class="v">${cmp.savings_minor == null ? "–" : money(cmp.savings_minor, cur)}</div></div>`;
+    <div class="stat save"><div class="k">You save vs the average asking price</div><div class="v">${cmp.savings_minor == null ? "–" : money(cmp.savings_minor, cur)}</div></div>`;
 }
 function notFoundHtml(list) {
   if (!list || !list.length) return "";
   return `<div class="notfound"><h3 class="sub">Cards not found</h3>
     <p class="hint">Not included in the saving above. Try again later or search for them by hand.</p>
-    <ul>${list.map((n) => `<li><b>${n.quantity}× ${esc(n.name || n.card_id)}</b> <span class="hint">· ${esc(n.reason)}</span></li>`).join("")}</ul></div>`;
+    <ul>${list.map((n) => `<li><b>${esc(n.quantity)}× ${esc(n.name || n.card_id)}</b> <span class="hint">· ${esc(n.reason)}</span></li>`).join("")}</ul></div>`;
 }
 const REJECT_WHY = { currency_mismatch: "other currency", identity_unconfirmed: "not clearly this exact card", price_unknown: "no price stated",
   out_of_stock: "sold out", condition_not_allowed: "condition not allowed", landed_cost_unknown: "shipping unknown", over_max_price: "over your max price" };
@@ -409,7 +409,7 @@ function showSummary() {
       <table><tr><th>Card</th><th class="n">Qty</th><th class="n">Unit</th><th>Listing</th></tr>
       ${g.lines.map((l) => `<tr><td>${esc(name(l.card_id))} ${l.shipping_estimated ? `<span class="chip warn">shipping estimated</span>` : ""}${l.stock_assumed ? `<span class="chip warn" title="The listing doesn't state its stock, so we count it as 1 copy">stock assumed: 1</span>` : ""}</td>
         <td class="n">${l.quantity}</td><td class="n">${money(l.unit_price_minor, cur)}</td>
-        <td>${l.url ? `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">Buy at seller ↗</a>` : `<span class="hint">link is a Pro feature</span>`}
+        <td>${l.url ? `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">Buy at seller ↗</a>` : (tokenMode ? `<span class="hint">no link found</span>` : `<span class="hint">link is a Pro feature</span>`)}
           ${offers[l.offer_id] && offers[l.offer_id].observed_at ? `<span class="hint"> · seen ${esc(offers[l.offer_id].observed_at.slice(0, 10))}</span>` : ""}</td></tr>`).join("")}
       <tr><td colspan="2">Order shipping</td><td class="n">${money(g.order_shipping_minor, cur)}</td><td>${first ? "" : ""}</td></tr></table></div>`;
   }).join("");

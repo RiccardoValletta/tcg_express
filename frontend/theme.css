@@ -312,3 +312,10 @@ tr.cs-new { animation: cs-flash 1s var(--ease) both; }
 .notfound ul { margin: 6px 0 0; padding-left: 18px; }
 .notfound li { margin: 3px 0; }
 tr.rejected td { opacity: .6; }
+
+/* J-25: rotating flavor line while research runs; the real step counts stay underneath */
+.cs-scan .cs-say .cs-line { transition: opacity .25s ease, transform .25s ease; font-style: italic; }
+.cs-scan .cs-say .cs-line.cs-swap { opacity: 0; transform: translateY(4px); }
+.cs-scan .cs-say .cs-facts { font-size: .85em; opacity: .75; }
+details.cs-log { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .cs-scan .cs-say .cs-line { transition: none; } }
