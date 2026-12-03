@@ -119,7 +119,8 @@ def landed_unit_cost(o: dict, shipping_estimate_minor: int | None = None) -> int
 # ---------------------------------------------------------------- C2 research numbers (B-06, B-07)
 # Inputs are C2 `Listing` dicts (contracts.Listing) for ONE card. Rules: contracts/README.md → C2 (D-15).
 MIN_MATCH = 0.6
-OUTLIER_LOW, OUTLIER_HIGH = 0.3, 3.0  # × catalog reference price: outside = suspected wrong item
+OUTLIER_LOW, OUTLIER_HIGH = 0.3, 3.0  # × reference price: outside = suspected wrong item
+MEDIAN_MIN_LISTINGS = 3  # no catalog reference: the median of at least this many listings is the reference
 
 
 def _exclusion(li: dict, currency: str, conditions: list[str] | None, reference_minor: int | None) -> str | None:
@@ -139,6 +140,24 @@ def _exclusion(li: dict, currency: str, conditions: list[str] | None, reference_
     return None
 
 
+def effective_reference(listings: list[dict], currency: str, conditions: list[str] | None,
+                        reference_minor: int | None) -> tuple[int | None, str | None]:
+    """The price the 0.3×/3× outlier check compares against -> (reference, basis).
+
+    The catalog reference when there is one ("catalog"). Without it, the MEDIAN of the listings that pass every other
+    filter ("median"), when there are at least MEDIAN_MIN_LISTINGS of them: one extreme asking price can't move a
+    median, so it can't hide itself, unlike a mean or a standard-deviation cutoff with 3-5 listings. Else (None, None):
+    no outlier check, and the caller says so."""
+    if reference_minor:
+        return reference_minor, "catalog"
+    prices = sorted(li["unit_price_minor"] for li in listings if _exclusion(li, currency, conditions, None) is None)
+    n = len(prices)
+    if n < MEDIAN_MIN_LISTINGS:
+        return None, None
+    mid = n // 2
+    return (prices[mid] if n % 2 else (prices[mid - 1] + prices[mid] + 1) // 2), "median"
+
+
 _NOTES = {
     "other_currency": "{n} listing(s) in another currency left out (no currency conversion).",
     "identity_unconfirmed": "{n} listing(s) left out: not clearly this exact card.",
@@ -148,6 +167,8 @@ _NOTES = {
                      "(still listed, not used for the average or the best offer).",
     "no_price": "{n} listing(s) without a confirmed price left out.",
 }
+_MEDIAN_OUTLIER_NOTE = ("{n} listing(s) priced far from the median of the listings found (no catalog reference) left out as "
+                        "suspected wrong items (still listed, not used for the average or the best offer).")
 
 
 def average_asking_price(listings: list[dict], currency: str, conditions: list[str] | None = None,
@@ -157,6 +178,7 @@ def average_asking_price(listings: list[dict], currency: str, conditions: list[s
     Returns the C2 `Research` number fields: average_asking_price_minor (null when n=0), comparable_listing_count,
     excluded_listing_count, conditions_included, notes. Unknown condition counts as comparable and is noted.
     """
+    reference_minor, basis = effective_reference(listings, currency, conditions, reference_minor)
     reasons: dict[str, int] = {}
     comparable = []
     for li in listings:
@@ -167,7 +189,8 @@ def average_asking_price(listings: list[dict], currency: str, conditions: list[s
             comparable.append(li)
     n = len(comparable)
     total = sum(li["unit_price_minor"] for li in comparable)
-    notes = [_NOTES[k].format(n=v) for k, v in sorted(reasons.items())]
+    notes = [(_MEDIAN_OUTLIER_NOTE if k == "price_outlier" and basis == "median" else _NOTES[k]).format(n=v)
+             for k, v in sorted(reasons.items())]
     unknown_cond = sum(1 for li in comparable if li.get("condition") is None)
     if unknown_cond:
         notes.append(f"{unknown_cond} of {n} listing(s) in the average don't state a condition.")
@@ -187,6 +210,7 @@ def best_qualifying_listing(listings: list[dict], quantity: int, currency: str, 
     """B-07: lowest unit price (shipping kept separate) among qualifying listings whose KNOWN stock covers
     `quantity`; else the lowest qualifying overall with covers=False. (None, None) when nothing qualifies.
     Ties: known shipping first, then lower shipping, then listing_id (deterministic)."""
+    reference_minor, _ = effective_reference(listings, currency, conditions, reference_minor)
     ok = [li for li in listings if _exclusion(li, currency, conditions, reference_minor) is None]
     if not ok:
         return None, None

@@ -12,7 +12,7 @@ from typing import get_args
 
 from .. import contracts as C
 from ..api.canonical import basket_item_from_candidate
-from ..services.normalize import MIN_MATCH, _exclusion, average_asking_price, best_qualifying_listing
+from ..services.normalize import MIN_MATCH, _exclusion, average_asking_price, best_qualifying_listing, effective_reference
 
 CURRENCIES = set(get_args(C.Currency))
 CONDITIONS = set(get_args(C.Condition))
@@ -114,7 +114,11 @@ def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditio
         notes.insert(0, f"{not_listings} offer(s) left out: no confirmed price, not clearly this exact card, "
                         "or a currency we can't show.")
     if ref is None and listings:
-        notes.append(f"No catalog reference price in {currency}: suspected wrong-item prices aren't filtered.")
+        if effective_reference(listings, currency, conditions, None)[1] == "median":
+            notes.append(f"No catalog reference price in {currency}: prices over 3× or under 0.3× the median of the "
+                         "listings found are treated as suspected wrong items.")
+        else:
+            notes.append(f"No catalog reference price in {currency}: suspected wrong-item prices aren't filtered.")
     if any(li["page_acquired_at"] for li in listings):
         notes.append("Some prices come from Keenable's indexed copy of the page; the listing may have changed.")
     stale = [li for li in listings if li["page_acquired_at"] and _days_between(li["page_acquired_at"], researched_at) > STALE_DAYS]
@@ -229,6 +233,7 @@ def build_card_research_page(job, report: dict, card_id: str) -> dict:
     if dupes > 0:
         reasons["duplicate"] = dupes
     comparable = []
+    ref, _ = effective_reference(item["listings"], cur, conditions, ref)  # same reference as the C2 numbers
     for li in item["listings"]:
         why = _exclusion(li, cur, conditions, ref)
         if why:

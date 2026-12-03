@@ -504,6 +504,14 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — Local; branch `fix/bassel-shipping-audit` → PR.
 - **Verification** — On the 24 recorded pages only hyped.cards is flagged (its "free shipping" claim isn't on the stored page; already excluded as another card); the demo numbers are unchanged. Tests: `test_research_cases.py::test_shipping_must_be_backed_by_the_page` (eBay formats, made-up amount, missing free claim, thresholds both ways, "$75+" form) and `::test_unbacked_shipping_becomes_unknown_in_the_offer`. Full `pytest -q` green.
 - **Pitch evidence** — "We never assume free shipping: if the page doesn't back it up, the cost is unknown and we say so."
+### 2026-12-03 16:51 Helsinki — Fix: outlier check without a catalog reference uses the median
+
+- **Decision and reason** — The average asking price drives the “You save on the cards” figure. Without a catalog reference price (no market price for the card, another currency, or the catalog down), the 0.3×/3× suspected-wrong-item check was skipped, so one extreme listing could inflate the average and the claimed saving. Now the median of the comparable listings (at least 3) is the reference. A standard-deviation cutoff was considered and rejected: with 3–5 listings one extreme price inflates the deviation itself (with 3 points no value can be more than ~1.15 SD from the mean).
+- **Judging criteria** — Business logic (savings can’t be inflated by one listing), technical execution (robust statistics for small samples).
+- **Where it lives** — `backend/app/services/normalize.py` (`effective_reference`), used by the average, the best offer and the research page (`backend/app/agent/augmented.py`); rule text in `contracts/README.md` → C2 (D-15).
+- **Deployment** — Local; PR awaiting Bassel’s approval (his module and contract rule).
+- **Verification** — `tests/test_outlier_median.py` (4 tests: $300/$310/$1,200 → average $305 instead of $603; a $66.20 listing among ~$300 ones is never the best offer; the catalog reference still wins; 2 listings → no guess; C2 and the research page agree and their exclusion counts add up); `pytest -q` green. Demo numbers unchanged (no such outliers in today’s data); Charizard ex 199/165 replay: average $335.33 vs best $299.99.
+- **Pitch evidence** — “One crazy listing can’t fake a saving: prices far from the market, or from the other listings, are set aside and shown, not averaged.”
 
 ## Judge presentation
 
