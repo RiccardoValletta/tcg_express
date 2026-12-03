@@ -116,3 +116,15 @@ def test_best_above_cheaper_listings_explains_the_stock_rule():
     assert b["cheapest_unit_minor"] == 450
     assert "at least 3 in stock" in b["best_note"] and "$4.50" in b["best_note"]
     assert lines["a"]["best_note"] is None  # the cheapest listing covers 4 copies: nothing to explain
+
+
+def test_sold_out_offers_are_excluded_not_ranked():
+    """J-38 (Bassel's repro): a sold-out offer (quantity 0 or caveat out_of_stock) never ranks, even when cheapest;
+    it is listed as excluded with reason out_of_stock. Unknown stock (quantity None) stays rankable."""
+    sold = _rank_offer("sold", 1000, "A")
+    sold["quantity"] = 0
+    flagged = {**_rank_offer("flag", 1050, "C"), "quantity": None, "caveats": ["out_of_stock"]}
+    unknown = {**_rank_offer("unk", 1300, "D"), "quantity": None}
+    r = rank_offers([sold, flagged, _rank_offer("instock", 1200, "B"), unknown], {"currency": "USD"})
+    assert [o["offer_id"] for o in r["ranked"]] == ["instock", "unk"]
+    assert {x["offer_id"]: x["reason"] for x in r["excluded"]} == {"sold": "out_of_stock", "flag": "out_of_stock"}

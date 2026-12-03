@@ -51,6 +51,8 @@ def rank_offers(offers: list[dict], constraints: dict, reference_minor: int | No
             reason = "identity_unconfirmed"
         elif constraints.get("conditions") and o.get("condition") not in constraints["conditions"]:
             reason = "condition_not_allowed"
+        elif o.get("quantity") == 0 or "out_of_stock" in (o.get("caveats") or []):
+            reason = "out_of_stock"  # J-38: sold out, like the basket (Bassel's report); unknown stock stays rankable
         elif landed is None:
             reason = "landed_cost_unknown"
         elif max_price is not None and landed > max_price:

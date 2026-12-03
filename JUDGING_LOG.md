@@ -565,6 +565,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q` green; headless Chrome screenshots of all four page headers, dark mode, and the card back.
 - **Pitch evidence** — n/a.
 
+### 2026-12-03 17:17 Helsinki — Fix: sold-out offers are no longer ranked (J-38)
+
+- **Decision and reason** — Bassel found that the card ranking could put a sold-out listing first, while the deck basket already skipped it. Ranking now excludes offers with no stock, or flagged sold out, and lists them as "sold out". Listings that don't state their stock are still ranked.
+- **Judging criteria** — Business logic (a buyer is never pointed at an offer they can't buy).
+- **Where it lives** — `backend/app/optimizer/ranking.py` (`rank_offers`); card report ranking and the deck page's "sources not used" (reason shown as "sold out").
+- **Deployment** — Local; branch `fix/jaime-J-38-soldout-ranking`.
+- **Verification** — New test with Bassel's repro, `test_sold_out_offers_are_excluded_not_ranked` (the sold-out offer was cheapest, and is now excluded); full `pytest -q` green.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
