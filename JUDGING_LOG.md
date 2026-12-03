@@ -330,6 +330,16 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `tests/test_basket_handoff.py` (5 tests; runs the browser serializer in Node; JS and Python serializers agree on live cards; card ids + quantities survive research into C2); `pytest -q` 143 passed. Real server, demo mode with `PAY_PER_REPORT=true`: job succeeded, locked preview $20.89 vs $27.79 (**synthetic prices**). Not clicked through in a browser.
 - **Pitch evidence** — n/a.
 
+### 2026-12-03 14:59 Helsinki — Labeled live replay for the demo (B-10a)
+
+- **Decision and reason** — If Keenable, Claude or the catalog fails during the judged demo, the fallback should show real evidence from an earlier live run, not synthetic numbers, and it must never pretend to be live. A capture tool records one fully live run of the demo deck and of demo card A: catalog card, both searches, the page text and extraction per listing, seller checks. It refuses to save anything if any step wasn't live. In offline mode, or when a live call fails, the runner replays it. The policy is deterministic, so the replay takes exactly the same steps. Replayed output is labeled `fixture`, every step is marked mocked, and the report says "Replay: offers were recorded from a live Keenable run at <time>; prices and stock may have changed since."
+- **Honesty fix found while capturing** — The catalog (pokemontcg.io) returned HTTP 500 during the first capture, and the runner silently used the demo card identity while still labeling the report `live`. A catalog fallback now counts as a mocked step, so such a report says `mixed`.
+- **Judging criteria** — Demo (a reliable fallback with real data), sponsor integration (the replay is recorded Keenable evidence with source links), technical execution (deterministic replay, honest labels).
+- **Where it lives** — `backend/fixtures/replay_deck.json`, `backend/app/agent/capture_replay.py` (`cd backend && python -m app.agent.capture_replay`), `backend/app/agent/runner.py` (`_fixtures`, `_replay_note`).
+- **Deployment** — Local; branch `feat/bassel-B-10a-live-replay` → PR.
+- **Verification** — Captured 2026-12-03 12:54 UTC (deck: 22 live steps, 0 mocked) and 12:57 UTC (card A: 12 live steps, 0 mocked; re-captured after the catalog 500). `USE_MOCKS=true` replay: deck 29/29 and card 16/16 events identical to the live runs; labeled `fixture`; C2 endpoint works on the replay. `backend/tests/test_replay.py` (3 tests); full `pytest -q` green. The file was scanned for credentials and personal data: none.
+- **Pitch evidence** — "If the network fails on stage, we replay a real recorded run, clearly labeled with when it was captured, never passed off as live."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

@@ -26,15 +26,33 @@ from ..services.normalize import dedupe
 from . import policy, tools
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "demo_fixtures.json"
+REPLAY = Path(__file__).resolve().parents[2] / "fixtures" / "replay_deck.json"  # B-10a: captured live run
 MAX_ACTIONS = 60
 _executor = ThreadPoolExecutor(max_workers=settings.max_concurrent_jobs, thread_name_prefix="research")
 
 
-def _fixtures() -> dict:
+def _load(path: Path) -> dict:
     try:
-        return json.loads(FIXTURES.read_text())["cards"]
-    except FileNotFoundError:  # pragma: no cover
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
         return {}
+
+
+def _fixtures() -> dict:
+    """Fixture cards for offline mode and labeled fallback. A captured live replay (replay_deck.json, made by
+    `python -m app.agent.capture_replay`) wins over the synthetic demo fixtures for the cards it covers."""
+    cards = dict(_load(FIXTURES).get("cards") or {})
+    cards.update(replay_cards())
+    return cards
+
+
+def replay_cards() -> dict:
+    """Only complete entries (a card identity was captured); anything else keeps the demo fixture."""
+    return {cid: v for cid, v in (_load(REPLAY).get("cards") or {}).items() if v.get("card")}
+
+
+def replay_meta() -> dict:
+    return _load(REPLAY).get("_meta") or {}
 
 
 class Ctx:
@@ -129,6 +147,8 @@ def _research(ctx: Ctx, user_id: str, mode: str, budget: int, items: list[dict],
             card=card, quantity=int(it.get("quantity", 1)), currency=(cons.get("currency") or "USD"),
             estimate_shipping=(cons.get("shipping_unknown") == "estimate"
                                and cons.get("shipping_estimate_minor") is not None))
+        if mocked:  # a fixture card identity makes the report mixed/fixture, never "live"
+            ctx.mocked_steps += 1
         ctx.event("resolve_card", "done", note or f"{tools.card_label(card)}", "initial_discovery", 0, mocked,
                   {"catalog_id": cid})
     used, n_actions, stop = 0, 0, None
@@ -180,7 +200,7 @@ def _research(ctx: Ctx, user_id: str, mode: str, budget: int, items: list[dict],
         "cards": {cid: {"card": st.card, "quantity": st.quantity, "comparables": st.comparables,
                         "reference_prices": st.card.get("reference_prices", [])} for cid, st in cards.items()},
         "offers": all_offers,
-        "limitations": _limitations(cards, cons),
+        "limitations": _limitations(cards, cons) + _replay_note(ctx, cards),
         "metrics": {"actions": n_actions, "credits_used": used, "credits_budget": budget,
                     "live_steps": ctx.live_steps, "mocked_steps": ctx.mocked_steps,
                     "llm_tokens": sum(((o.get("llm_usage") or {}).get("input_tokens", 0)
@@ -263,6 +283,14 @@ def _limitations(cards: dict[str, policy.CardState], cons: dict) -> list[str]:
     if any(o.get("quantity") is None for st in cards.values() for o in st.offers):
         out.append("Stock is unknown for some offers; the optimizer assumes 1 available copy.")
     return out
+
+
+def _replay_note(ctx: Ctx, cards: dict[str, policy.CardState]) -> list[str]:
+    """Say so when mocked steps replayed a captured live run (not live, but recorded real evidence)."""
+    if not ctx.mocked_steps or not any(cid in replay_cards() for cid in cards):
+        return []
+    at = replay_meta().get("captured_at") or "unknown time"
+    return [f"Replay: offers were recorded from a live Keenable run at {at}; prices and stock may have changed since."]
 
 
 def _persist_offers(sf, job_id: str, offers: list[dict]) -> None:
