@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 10:10
+- **Last updated:** 11:33
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
@@ -30,8 +30,10 @@
 - Run `pytest -q`, then a live single-card job; inspect 5 extractions by hand.
 ## Done
 - v0 of every function written by the lead agent (keyless Keenable verified live at 10:15).
+- 11:33 `llm.py` condition schema fixed (Jaime's blocker); pytest green. Live check pending: needs `ANTHROPIC_API_KEY` in `.env`.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 11:33 — fix `condition` schema (anyOf string-enum|null): Anthropic 400 made every live extraction fail, per Jaime's request (files: backend/app/integrations/llm.py, JUDGING_LOG.md)
 - 10:10 — v0 scaffold by lead agent (files: backend/app/agent/*, integrations/{keenable,catalog,llm}.py, services/normalize.py)
 ## Next
 - Check `integrations/llm.py` against the installed anthropic SDK 2.16 (beta `messages.create` with `fallbacks`, `output_config`): the test suite doesn't exercise it. Run one real extraction early.

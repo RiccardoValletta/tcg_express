@@ -27,7 +27,9 @@ SCHEMA: dict[str, Any] = {
         "currency": {"type": ["string", "null"], "description": "ISO 4217 code"},
         "shipping": {"type": ["string", "null"], "description": "Shipping cost as written; '0' only if page says free shipping; null if not stated"},
         "shipping_scope": {"type": "string", "enum": ["per_item", "per_order", "unknown"]},
-        "condition": {"type": ["string", "null"], "enum": ["NM", "LP", "MP", "HP", "DMG", "graded", None]},
+        # anyOf, not a type list + enum containing None: the API rejects that ("Enum value 'NM' does not match")
+        "condition": {"anyOf": [{"type": "string", "enum": ["NM", "LP", "MP", "HP", "DMG", "graded"]},
+                                {"type": "null"}]},
         "grade": {"type": ["string", "null"], "description": "e.g. 'PSA 9', 'CGC 10'"},
         "language": {"type": ["string", "null"], "description": "ISO 639-1"},
         "quantity_available": {"type": ["integer", "null"]},

@@ -137,6 +137,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Contract only; the backend (Jaime) and the UI (Riccardo) are not built yet. The shipping-estimate change is a constraint value already covered by `test_unknown_shipping_never_zero`.
 - **Pitch evidence** — "You see what you'd save before you pay; €1.99 unlocks the exact basket."
 
+### 2026-12-03 11:33 Helsinki — Fix: live listing extraction rejected by the Claude API
+
+- **Decision and reason** — The structured-output schema for `condition` combined a `["string","null"]` type with an enum that contained `null`. The API rejected it with a 400 error, so every live `extract_listing` failed and the runner fell back to fixtures. The fix declares it as `anyOf: [string enum, null]` (reported by Jaime from a live deck probe).
+- **Judging criteria** — Sponsor integration (Keenable-fetched pages become live offers instead of fixtures), technical execution.
+- **Where it lives** — `backend/app/integrations/llm.py` (`SCHEMA`).
+- **Deployment** — Local.
+- **Verification** — `pytest -q` green (56 passed, fixture mode). **Not yet verified against the live API from Bassel's machine** (no Anthropic key set there yet). Jaime's in-memory test of the same patch gave a deck run with 9 live offers and 0 mocked.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
