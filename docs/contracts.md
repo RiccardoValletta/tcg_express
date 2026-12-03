@@ -70,7 +70,7 @@ ranking.rank_offers(offers, constraints) -> {"ranked", "excluded", "median_lande
 ## HTTP endpoints (all JSON; errors are `{error, message, details}`)
 Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; otherwise dev header `X-Demo-User: <name>`.
 - `GET /health` → `{ok, use_mocks, keenable, creem, creem_mode, llm_model}`
-- `GET /v1/cards/search?q=Charizard ex 199/165` → `{query, candidates: CardCandidate[], cached, mocked}` (free, rate limited)
+- `GET /v1/cards/search?q=Charizard ex 199/165` → `{query, candidates: CardCandidate[], cached, mocked, source?, catalog_built_at?}` (free, rate limited). Since R-10 live mode searches the **local card database** (`source: "local_catalog"`, partial names like `pik`, identity only: `reference_prices: []`); the upstream API (and its strict free quota) is only the fallback when the database file is missing.
 - `POST /v1/deck/parse {text}` → `{items: [{line_no, raw, quantity, name, set, number, candidates, ambiguous}], errors}`
 - `POST /v1/research {mode, items: [{catalog_id, quantity}], constraints, max_credits, idempotency_key}` → `202 {job_id, status, credits_reserved}` · `402 insufficient_credits {available, requested}`
 - `GET /v1/research/{id}?after_seq=0` → `{job_id, mode, status, stop_reason, error, credits: {budget, used, reserved_remaining}, events: JobEvent[], report: Report|null}` (404 if not owner)
@@ -142,6 +142,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 14:00: `/v1/cards/search` and `/v1/deck/parse` use the local card database (R-10); search response adds optional `source`, `catalog_built_at`. Same `CardCandidate` shape and ids. Affects: nobody (additive); Bassel: `resolve_card` still calls pokemontcg.io for reference prices.
 - 11:19: accepted Jaime's pay-per-optimization contract (checkout takes `job_id`; basket locked until the verified webhook). Affects: Jaime (backend), Riccardo (UI), Bassel (none).
 - 11:01: added `GET /v1/research-latest`. Affects: nobody (additive).
 - 10:58: frontend served at `/app/`; `/v1/billing/return` now redirects to the app. Affects: Jaime (CREEM success_url flow).
