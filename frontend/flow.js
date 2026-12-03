@@ -303,7 +303,7 @@ function pollJob() {
           return setStatus($("meterText"), `Research ${j.status}: ${why}`, "err");
         }
         // demo recording only: ?hold=<seconds> keeps the research animation on screen at least that long
-        const hold = 1000 * (+localStorage.getItem("cs_hold") || 0) - (Date.now() - (S.startedAt || 0));
+        const hold = 1000 * +(localStorage.getItem("cs_hold") ?? 22) - (Date.now() - (S.startedAt || 0));
         setTimeout(() => { S.report = j.report; renderPrices(j.report); refreshTokens(); }, Math.max(0, hold));
       } else pollJob();
     } catch (e) { setStatus($("meterText"), "Lost contact with the API: " + e.message, "err"); }
