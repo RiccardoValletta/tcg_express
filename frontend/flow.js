@@ -207,7 +207,7 @@ $("toResearch").onclick = async () => {
   if (CONDS[$("cond").value]) cons.conditions = CONDS[$("cond").value];
   try {
     const r = await api("/v1/research", { method: "POST", body: {
-      mode: "deck", items: S.items.map((it) => ({ catalog_id: it.card.catalog_id, quantity: it.quantity })),
+      mode: "deck", basket: toCanonicalBasket(S.items, { minCondition: $("cond").value || null }),  // C1 (R-08)
       constraints: cons, max_credits: +$("depth").value, idempotency_key: crypto.randomUUID() } });
     S.jobId = r.job_id; save(); pollJob(); refreshTokens();
   } catch (e) {

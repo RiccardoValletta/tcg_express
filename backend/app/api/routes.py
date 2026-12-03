@@ -161,8 +161,12 @@ def create_research(body: schemas.ResearchRequest, s: Session = Depends(get_sess
                                                    ResearchJob.idempotency_key == body.idempotency_key)).scalar_one_or_none()
     if existing:
         return schemas.ResearchCreated(job_id=existing.id, status=existing.status, credits_reserved=existing.budget_credits,
-                                       locked=billing.pay_per_report() and existing.mode == "deck")
-    job = ResearchJob(user_id=u.id, mode=body.mode, input={"items": [i.model_dump() for i in body.items]},
+                                       locked=billing.pay_per_report() and existing.mode == "deck",
+                                       basket_id=(existing.input or {}).get("basket_id"))
+    job_input = {"items": [i.model_dump() for i in body.items]}
+    if body.basket is not None:  # R-08: keep the C1 basket; C2 (B-09) reuses its basket_id
+        job_input |= {"basket_id": body.basket["basket_id"], "basket": body.basket}
+    job = ResearchJob(user_id=u.id, mode=body.mode, input=job_input,
                       constraints=body.constraints.model_dump(), budget_credits=body.max_credits,
                       idempotency_key=body.idempotency_key)
     s.add(job)
@@ -182,7 +186,8 @@ def create_research(body: schemas.ResearchRequest, s: Session = Depends(get_sess
              available=e.available, requested=e.requested)
     s.commit()
     runner.submit(job.id, SessionLocal)
-    return schemas.ResearchCreated(job_id=job.id, status=job.status, credits_reserved=body.max_credits, locked=sponsored)
+    return schemas.ResearchCreated(job_id=job.id, status=job.status, credits_reserved=body.max_credits, locked=sponsored,
+                                   basket_id=job_input.get("basket_id"))
 
 
 def _owned_job(s: Session, job_id: str, u: User) -> ResearchJob:

@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 14:59
+- **Last updated:** 15:04
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -26,6 +26,7 @@
 - Task board (`TASKS.md`, R- rows), in order: R-05a search endpoint tests → R-06a search loading state → R-04b live partial search → R-03a TCGdex fallback; then R-05b (card detail) and R-08 (deck page sends C1, needs Bassel's B-01).
 - Housekeeping from Jaime's requests: owned-dirs + reading list in `CLAUDE.md`/project brief (D-12), log Jaime's API additions in `docs/contracts.md`, review Jaime's edits to `routes.py`/`schemas.py`/`conftest.py`.
 ## Done
+- 15:04 R-08: deck page sends a C1 basket; research keeps basket_id for C2; fixed 422 handler crash.
 - 14:59 R-11a: app preloads the top 1000 card images on start (demo, 80% newest, 20% chase); 1000/1000 cached here.
 - 14:35 R-11: card image cache (`/v1/cards/{id}/image`, pokemontcg.io → TCGdex fallback, prefetch script); deck page uses it.
 - 14:20 R-05a: 8 endpoint tests for `/v1/cards/search` (local DB, quotas, demo mode, labeled fallback).
@@ -33,6 +34,7 @@
 - 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 15:04 feat/riccardo-R-08-basket-handoff — C1 basket from the deck page (basket.js) → POST /v1/research {basket}; basket_id kept for C2 (Bassel's request); 422 handler no longer crashes on custom validator errors (files: frontend/basket.js, frontend/flow.js, frontend/flow.html, backend/app/api/schemas.py, backend/app/api/routes.py, backend/app/main.py, backend/tests/test_basket_handoff.py, docs/contracts.md, contracts/README.md, TASKS.md, JUDGING_LOG.md)
 - 14:59 feat/riccardo-R-11a-preload-images — background preload of 1000 card images at startup + `--top N`; new env PRELOAD_CARD_IMAGES; tests pin it to 0 (files: backend/app/api/card_images.py, backend/app/main.py, scripts/prefetch_card_images.py, backend/tests/test_card_images.py, backend/tests/conftest.py, .env.example, TASKS.md, JUDGING_LOG.md)
 - 14:44 docs/contract-keenable-search-args — documented keenable.search exclude_domains/query_time (Bassel's request); approved Bassel's PR #16 (B-09 route in routes.py) (files: docs/contracts.md)
 - 14:35 feat/riccardo-R-11-image-cache — card image cache served from our disk, TCGdex fallback, prefetch script, flow.js cardImg; new env CARD_IMAGE_DIR (files: backend/app/api/card_images.py, backend/app/api/routes.py, scripts/prefetch_card_images.py, frontend/flow.js, backend/tests/test_card_images.py, .env.example, README.md, docs/contracts.md, TASKS.md, JUDGING_LOG.md)

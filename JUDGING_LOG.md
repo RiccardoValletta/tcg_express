@@ -321,6 +321,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Real run: server answering after 1 s while images download; 1000/1000 cached, 0 failed, 52 MB (~780 via TCGdex). `pytest -q` 138 passed. Not checked in a browser.
 - **Pitch evidence** — n/a (reliability).
 
+### 2026-12-03 15:04 Helsinki — Deck page hands research the agreed card format (C1)
+
+- **Decision and reason** — The deck page now sends research a typed, validated basket (exact card ids, quantities, set, printed code alias, minimum condition) instead of a loose id list, and research keeps the basket's id so the research result (C2) refers to the same basket. This closes the first module hand-off with the real producer and consumer. Also fixed a server bug where a rejected request could return a 500 instead of a clear 422.
+- **Judging criteria** — Technical execution (typed hand-off between independently built modules, validated end to end, regression-tested).
+- **Where it lives** — Deck page "Find the best prices" → `frontend/basket.js` → `POST /v1/research {basket}` (`backend/app/api/schemas.py`, `routes.py`) → `GET /v1/research/{id}/augmented` (Bassel).
+- **Deployment** — Local.
+- **Verification** — `tests/test_basket_handoff.py` (5 tests; runs the browser serializer in Node; JS and Python serializers agree on live cards; card ids + quantities survive research into C2); `pytest -q` 143 passed. Real server, demo mode with `PAY_PER_REPORT=true`: job succeeded, locked preview $20.89 vs $27.79 (**synthetic prices**). Not clicked through in a browser.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
