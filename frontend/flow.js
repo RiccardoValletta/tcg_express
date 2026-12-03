@@ -52,6 +52,16 @@ async function refreshPlan() {
     $("plan").className = "pill" + (p.plan === "pro" ? " pro" : "");
     $("goPro").classList.toggle("hidden", p.plan === "pro" || !p.subscription_available);
     S.feeMode = !!p.pay_per_report;
+    // Dev overrides (DEV_TOKENS / DEV_PRO) are testing shortcuts: label them so free tokens never look paid.
+    let dev = $("devBadge");
+    if (p.dev && !dev) { dev = document.createElement("span"); dev.id = "devBadge"; dev.className = "pill warn"; $("mode").after(dev); }
+    if (dev) {
+      dev.classList.toggle("hidden", !p.dev);
+      if (p.dev) {
+        dev.textContent = "DEV: " + [p.dev.pro ? "Pro forced" : "", p.dev.tokens ? `tokens topped up to ${p.dev.tokens}` : ""].filter(Boolean).join(" · ");
+        dev.title = "DEV_TOKENS / DEV_PRO are set on the server: testing shortcuts, not real payments";
+      }
+    }
     $("payStep").classList.toggle("hidden", !S.feeMode);
     document.querySelectorAll("#stepper li[data-step='4']").forEach((li) => { li.textContent = S.feeMode ? "4 · Summary" : "3 · Buy"; });
     if (S.feeMode) $("costHint").textContent = "Legacy fee mode (PAY_PER_REPORT=true): research is free, you pay to unlock the optimized basket.";
@@ -247,6 +257,22 @@ function pollJob() {
     } catch (e) { setStatus($("meterText"), "Lost contact with the API: " + e.message, "err"); }
   }, 900);
 }
+// D-16 saving: cards only, research average vs best price found, over the cards the research priced.
+function savingStats(cmp, cur) {
+  const scope = cmp.cards_compared < cmp.cards_total ? ` · ${cmp.cards_compared} of ${cmp.cards_total} cards` : "";
+  return `
+    <div class="stat"><div class="k">Market average (cards only${scope})</div><div class="v">${money(cmp.market_minor, cur)}</div></div>
+    <div class="stat ours"><div class="k">Best prices found (cards only${scope})</div><div class="v">${money(cmp.ours_minor, cur)}</div></div>
+    <div class="stat save"><div class="k">You save on the cards</div><div class="v">${cmp.savings_minor == null ? "–" : money(cmp.savings_minor, cur)}</div></div>`;
+}
+function notFoundHtml(list) {
+  if (!list || !list.length) return "";
+  return `<div class="notfound"><h3 class="sub">Cards not found</h3>
+    <p class="hint">Not included in the saving above. Try again later or search for them by hand.</p>
+    <ul>${list.map((n) => `<li><b>${n.quantity}× ${esc(n.name || n.card_id)}</b> <span class="hint">· ${esc(n.reason)}</span></li>`).join("")}</ul></div>`;
+}
+const REJECT_WHY = { currency_mismatch: "other currency", identity_unconfirmed: "not clearly this exact card", price_unknown: "no price stated",
+  out_of_stock: "sold out", condition_not_allowed: "condition not allowed", landed_cost_unknown: "shipping unknown", over_max_price: "over your max price" };
 function renderPrices(rep) {
   const p = rep.preview;
   if (!p) { // a card-mode report or an older server: nothing to tabulate
@@ -258,22 +284,34 @@ function renderPrices(rep) {
   $("progress").classList.add("hidden"); $("results2").classList.remove("hidden");
   $("banner2").innerHTML = (rep.data_label !== "live" ? `<div class="banner">${rep.data_label === "fixture" ? "Demo data: placeholder listings, not live prices." : "Partly demo data."}</div>` : "")
     + (p.partial ? `<div class="banner">Some cards couldn't be fully sourced: see the quantities marked missing.</div>` : "");
-  $("priceRows").innerHTML = p.lines.map((ln) => `<tr>
+  const cmp = p.comparison;
+  $("priceRows").innerHTML = p.lines.map((ln) => {
+    const avg = cmp ? ln.research_avg_unit_minor : ln.market_unit_minor, best = cmp ? ln.research_best_unit_minor : ln.best_unit_minor;
+    const line = cmp ? ln.best_line_minor : ln.items_minor;
+    return `<tr>
     <td>${ln.card_id ? cardImg(ln.card_id, ln.image_url) : ""}<b>${esc(ln.name)}</b> <span class="hint">${esc(ln.set_name || "")} #${esc(ln.collector_number || "")}</span>
-      ${ln.missing ? `<span class="chip warn">${ln.missing} missing</span>` : ""}</td>
+      ${ln.missing ? `<span class="chip warn">${ln.missing} missing</span>` : ""}
+      ${cmp && best != null && ln.best_covers_quantity === false && ln.quantity > 1 ? `<span class="chip" title="${esc(ln.stock_note || "The listing with the best price doesn't state enough stock for every copy.")}">stock at this price not confirmed</span>` : ""}</td>
     <td class="n">${ln.quantity}</td>
-    <td class="n" title="${esc(ln.market_source === "average_of_offers_found" ? "average of listings found (no market reference available)" : "market reference: " + (ln.market_source || "none"))}">${money(ln.market_unit_minor, cur)}${ln.market_source === "average_of_offers_found" ? " <span class='chip'>avg found</span>" : ""}</td>
-    <td class="n best">${money(ln.best_unit_minor, cur)}</td>
-    <td class="n">${money(ln.items_minor, cur)}</td></tr>`).join("");
-  $("priceFoot").innerHTML = `
+    <td class="n" title="${cmp ? `average of ${ln.comparable_listings} comparable listing(s) found` : ""}">${money(avg, cur)}</td>
+    <td class="n best">${money(best, cur)}</td>
+    <td class="n">${money(line, cur)}</td></tr>`;
+  }).join("");
+  const counted = cmp ? `${cmp.cards_compared} of ${cmp.cards_total} cards` : "";
+  $("priceFoot").innerHTML = cmp ? `
+    <tr><td colspan="4">Cards at the best price found <span class="hint">(${counted})</span></td><td class="n">${money(cmp.ours_minor, cur)}</td></tr>
+    <tr><td colspan="4">Delivery, all sellers (${p.sellers} ${p.sellers === 1 ? "seller" : "sellers"})
+      ${p.shipping_estimated ? `<span class="chip warn">includes estimated shipping</span>` : ""}</td><td class="n">${money(p.delivery_minor, cur)}</td></tr>
+    <tr><td colspan="4">You pay the sellers <span class="hint">(seller-grouped basket, cards + delivery${p.items_minor != null && cmp.ours_minor != null && p.items_minor > cmp.ours_minor ? "; some copies cost more because the best-price listings have limited stock" : ""})</span></td><td class="n">${money(p.basket_total_minor, cur)}</td></tr>` : `
     <tr><td colspan="4">Cards subtotal</td><td class="n">${money(p.items_minor, cur)}</td></tr>
     <tr><td colspan="4">Delivery, all sellers (${p.sellers} ${p.sellers === 1 ? "seller" : "sellers"})
       ${p.shipping_estimated ? `<span class="chip warn">includes estimated shipping</span>` : ""}</td><td class="n">${money(p.delivery_minor, cur)}</td></tr>
     <tr><td colspan="4">Total with CardScout</td><td class="n">${money(p.basket_total_minor, cur)}</td></tr>`;
-  $("saveStats").innerHTML = `
+  $("saveStats").innerHTML = cmp ? savingStats(cmp, cur) : `
     <div class="stat"><div class="k">Manual search (cheapest listing per card + its shipping)</div><div class="v">${money(p.baseline_total_minor, cur)}</div></div>
     <div class="stat ours"><div class="k">With CardScout (optimized basket)</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
     <div class="stat save"><div class="k">You save</div><div class="v">${p.savings_minor == null ? "–" : money(p.savings_minor, cur)}</div></div>`;
+  $("notFound2").innerHTML = notFoundHtml(p.not_found);
   const a = rep.access || {}, fee = a.fee || {}, m = rep.metrics || {};
   $("feeLine").innerHTML = !S.feeMode && !rep.locked
     ? `<span>Research used <b>${m.credits_used ?? "–"}</b> of ${m.credits_budget ?? "–"} tokens${m.credits_budget != null && m.credits_used != null ? ` · ${m.credits_budget - m.credits_used} returned` : ""}. Sellers and buy links are on the next page.</span><b>${m.credits_used ?? "–"} tokens</b>`
@@ -340,31 +378,42 @@ function showSummary() {
   const paid = tokenMode || a.plan === "pro" ? 0 : ((a.fee || {}).fee_minor || 0);
   const net = p.savings_minor == null ? null : p.savings_minor - (a.fee && a.fee.currency === cur ? paid : 0);
   const m = rep.metrics || {};
-  $("sumStats").innerHTML = `
+  const cmp = p.comparison;
+  $("sumStats").innerHTML = cmp ? `
+    ${savingStats(cmp, cur)}
+    <div class="stat"><div class="k">You pay the sellers (all cards found + delivery)</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>` : `
     <div class="stat"><div class="k">Manual search would cost</div><div class="v">${money(p.baseline_total_minor, cur)}</div></div>
     <div class="stat ours"><div class="k">You pay the sellers</div><div class="v">${money(p.basket_total_minor, cur)}</div></div>
     ${tokenMode ? `<div class="stat"><div class="k">Research tokens used</div><div class="v">${m.credits_used ?? "–"}</div></div>`
       : `<div class="stat"><div class="k">CardScout fee</div><div class="v">${money(paid, cur)}</div></div>`}
     <div class="stat save"><div class="k">${tokenMode ? "You save" : "Net saving"}</div><div class="v">${money(net, cur)}</div></div>`;
-  $("sumNote").textContent = `${p.cards} cards · ${p.sellers} seller${p.sellers === 1 ? "" : "s"} · ${p.offers_found} listings compared` + (p.shipping_estimated ? " · some shipping is estimated" : "");
+  $("sumNote").textContent = `${p.cards} cards · ${p.sellers} seller${p.sellers === 1 ? "" : "s"} · ${p.offers_found} listings compared` + (p.shipping_estimated ? " · some shipping is estimated" : "")
+    + (cmp && p.delivery_minor != null ? ` · delivery ${money(p.delivery_minor, cur)} is paid on top of the cards` : "")
+    + (cmp ? ` · research used ${m.credits_used ?? "–"} tokens` : "");
   const offers = Object.fromEntries((rep.offers || []).map((o) => [o.offer_id, o]));
   const name = (id) => (rep.cards && rep.cards[id] && rep.cards[id].card.name) || id;
   $("sellers").innerHTML = (rep.basket.basket || []).map((g) => {
     const first = g.lines.find((l) => l.url);
-    return `<div class="seller"><div class="sh"><span>${esc(g.seller_key)}</span><span>${money(g.subtotal_minor, cur)}</span></div>
+    const o0 = offers[(g.lines[0] || {}).offer_id] || {};
+    const sellerName = o0.seller_name
+      ? esc(o0.seller_name) + (o0.source && o0.source !== o0.seller_name ? ` <span class="hint">· ${esc(o0.source)}</span>` : "")
+      : esc(o0.source || g.seller_key);
+    return `<div class="seller"><div class="sh"><span>${sellerName}</span><span>${money(g.subtotal_minor, cur)}</span></div>
       <table><tr><th>Card</th><th class="n">Qty</th><th class="n">Unit</th><th>Listing</th></tr>
-      ${g.lines.map((l) => `<tr><td>${esc(name(l.card_id))} ${l.shipping_estimated ? `<span class="chip warn">shipping estimated</span>` : ""}${l.stock_assumed ? `<span class="chip warn">stock assumed</span>` : ""}</td>
+      ${g.lines.map((l) => `<tr><td>${esc(name(l.card_id))} ${l.shipping_estimated ? `<span class="chip warn">shipping estimated</span>` : ""}${l.stock_assumed ? `<span class="chip warn" title="The listing doesn't state its stock, so we count it as 1 copy">stock assumed: 1</span>` : ""}</td>
         <td class="n">${l.quantity}</td><td class="n">${money(l.unit_price_minor, cur)}</td>
         <td>${l.url ? `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">Buy at seller ↗</a>` : `<span class="hint">link is a Pro feature</span>`}
           ${offers[l.offer_id] && offers[l.offer_id].observed_at ? `<span class="hint"> · seen ${esc(offers[l.offer_id].observed_at.slice(0, 10))}</span>` : ""}</td></tr>`).join("")}
       <tr><td colspan="2">Order shipping</td><td class="n">${money(g.order_shipping_minor, cur)}</td><td>${first ? "" : ""}</td></tr></table></div>`;
   }).join("");
-  $("unfulfilled").innerHTML = (rep.basket.unfulfilled || []).length
+  $("unfulfilled").innerHTML = p.not_found ? notFoundHtml(p.not_found) : (rep.basket.unfulfilled || []).length
     ? `<div class="banner">Not found: ${rep.basket.unfulfilled.map((u) => `${u.missing}× ${esc(name(u.card_id))}`).join(", ")}</div>` : "";
+  const rejected = Object.fromEntries((rep.basket.ineligible || []).map((i) => [i.offer_id, i.reason]));
   if (tokenMode || a.level === "full") {
     $("allSources").innerHTML = `<h3 class="sub">All sources found ${tokenMode ? "" : `<span class="chip good">Pro</span>`}</h3>
       <table><tr><th>Card</th><th>Source</th><th class="n">Price</th><th class="n">Shipping</th><th></th></tr>
-      ${(rep.offers || []).map((o) => `<tr><td>${esc(name(o.card_id))}</td><td>${esc(o.seller_name || o.source)}</td>
+      ${(rep.offers || []).map((o) => `<tr class="${rejected[o.offer_id] ? "rejected" : ""}"><td>${esc(name(o.card_id))}</td><td>${esc(o.seller_name || o.source)}
+        ${rejected[o.offer_id] ? `<span class="chip warn" title="Not used in the basket">not used: ${esc(REJECT_WHY[rejected[o.offer_id]] || rejected[o.offer_id].replace(/_/g, " "))}</span>` : ""}</td>
         <td class="n">${money(o.price_minor, o.currency || cur)}</td><td class="n">${o.shipping_minor == null ? "unknown" : money(o.shipping_minor, o.currency || cur)}</td>
         <td><a href="${esc(safeUrl(o.url))}" target="_blank" rel="noopener">open ↗</a></td></tr>`).join("")}</table>`;
   } else {
