@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 15:47
+- **Last updated:** 16:02
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -38,6 +38,7 @@
 - 13:37 R-02: C1 (card + basket format, incl. card identity D-13) signed off; real producer `app/api/canonical.py` + 5 tests.
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
+- 16:02 docs/video-script — 2-min video script (token model, live Keenable + CREEM test checkout, shot list, voice-over, fallbacks) (files: docs/video_script.md)
 - 15:47 docs/contract-cards-chase — reviewed Jaime's #33 after the fact (public rate-limited chase endpoint, escaped landing page, CTA → flow.html): OK; documented /v1/cards/chase + landing redirect; approved Bassel's #32 (B-12) (files: docs/contracts.md)
 - 15:40 feat/riccardo-B-13-research-page — per-card research page rendering C2b, sample-file fallback labeled, summary links (files: frontend/card.html, frontend/card.js, frontend/fixtures/card_research_page.demo.json, frontend/flow.js, frontend/tests/research_page.test.js, TASKS.md, JUDGING_LOG.md)
 - 15:35 — R-12 not possible: pokemontcg.io closed new registrations (API deprecated); PR #30 closed unmerged (files: TASKS.md)
