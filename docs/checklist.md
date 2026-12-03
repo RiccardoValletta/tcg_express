@@ -17,7 +17,7 @@
 - [x] CP-SAT basket + baseline + ranking
 - [x] API v1 per contract, typed errors, ownership checks, idempotent research, rate limits
 - [x] Tests: optimizer vs brute force, ledger concurrency, webhook duplicates, ownership, budgets→action counts, injection
-- [ ] **Human:** `pip install` + `pytest -q` green (agent sandbox can't install)
+- [x] `pip install` + `pytest -q`: 52 passed (10:28)
 - [ ] **Human:** CREEM sandbox + product + webhook secret (`scripts/sponsor_check.py creem --create-sandbox --create-product`)
 - [ ] **Human:** `ANTHROPIC_API_KEY` in `.env` → `sponsor_check.py anthropic`
 - [ ] First live single-card run (USE_MOCKS=false) → check extraction quality on 5 real pages (Bassel)

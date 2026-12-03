@@ -34,6 +34,7 @@
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
 - 10:10 — v0 scaffold by lead agent (files: backend/app/agent/*, integrations/{keenable,catalog,llm}.py, services/normalize.py)
 ## Next
+- Check `integrations/llm.py` against the installed anthropic SDK 2.16 (beta `messages.create` with `fallbacks`, `output_config`): the test suite doesn't exercise it. Run one real extraction early.
 - Refresh the Keenable row in `JUDGING_LOG.md` after the first live run.
 - **High:** TCGdex fallback in `catalog.py` (pokemontcg.io failed 2 of 3 calls at 10:10) + cache `get_card`.
 - Prefer live fetch (`max_age_hours: 0`) for shop hosts, stored copy for eBay; show freshness.

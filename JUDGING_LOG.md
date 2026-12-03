@@ -5,13 +5,13 @@
 **Project** — CardScout  
 **Pitch in one sentence** — For trading-card players and collectors, CardScout is a buyer-side research agent with a credit wallet: it gathers live listing evidence across marketplaces and turns it into a verified card report or the cheapest seller-grouped deck basket, so buyers stop overpaying on prices and shipping.  
 **Demo target** — Local: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000` (offline: `USE_MOCKS=true`). Deployed URL: _not deployed yet_.  
-**Demo revision** — `2f2307f` (scaffold + backend v0), 2026-12-03. **Unverified:** test suite not yet run (deps not installed on the lead's agent machine).
+**Demo revision** — `main` @ 2026-12-03 10:28. Test suite: 52 passed (offline fixture mode). Live end-to-end run: not yet verified.
 
 ## CREEM + Keenable integration (20 points)
 
 | Tool | What it does in the app | Where to find it | Benefit to the user | How to prove it |
 | --- | --- | --- | --- | --- |
-| CREEM | User buys a credit pack (50 credits, €4.99 hypothesis) → server creates a CREEM checkout → user pays on CREEM → signed `checkout.completed` webhook grants credits exactly once → research reserves credits up front, consumes per successful action, releases the rest. | Wallet screen → `POST /v1/billing/checkout`, `POST /v1/webhooks/creem` → `backend/app/integrations/creem.py`, `backend/app/api/routes.py` (`process_creem_event`), `backend/app/services/credits.py` | Pay-per-research without a subscription; spending is capped by the user's budget, and failed work isn't charged. | **Unverified live.** Built from the CREEM docs. Signature + duplicate/resend handling are covered in `backend/tests/test_api.py::test_webhook_signature_and_exactly_once` (not yet run). Live proof pending: test card 4111 1111 1111 1111 in test mode (owner: Jaime). |
+| CREEM | User buys a credit pack (50 credits, €4.99 hypothesis) → server creates a CREEM checkout → user pays on CREEM → signed `checkout.completed` webhook grants credits exactly once → research reserves credits up front, consumes per successful action, releases the rest. | Wallet screen → `POST /v1/billing/checkout`, `POST /v1/webhooks/creem` → `backend/app/integrations/creem.py`, `backend/app/api/routes.py` (`process_creem_event`), `backend/app/services/credits.py` | Pay-per-research without a subscription; spending is capped by the user's budget, and failed work isn't charged. | **Unverified live.** Built from the CREEM docs. Signature + duplicate/resend handling pass in `backend/tests/test_api.py::test_webhook_signature_and_exactly_once` (with simulated signed events, not real CREEM traffic). Live proof pending: test card 4111 1111 1111 1111 in test mode (owner: Jaime). |
 | Keenable | For a confirmed card, the agent runs Keenable search on two source families (eBay; independent shops), then Keenable fetch on chosen listing pages; Claude extracts price/shipping/condition/seller, checked in code; results become ranked offers or a basket. Also used for seller investigation and price-guide comparables. | Card research / deck screens → `POST /v1/research`, progress via `GET /v1/research/{id}` → `backend/app/integrations/keenable.py`, `backend/app/agent/tools.py` | Live, cited market evidence (URLs, freshness) instead of one marketplace's view; finds cheaper listings and the real landed cost. | **Verified live (keyless) 2026-12-03 ~10:00:** search `"Charizard ex" 199/165 151 site:ebay.com` returned eBay item pages; fetch of an eBay item (stored copy) returned price, shipping and seller feedback (`python3 scripts/sponsor_check.py keenable` ✓). Live fetch of eBay/Cardmarket is blocked (`target_blocked`), so the app uses stored copies and labels their age. Full agent run with LLM extraction: not yet run. |
 
 **One end-to-end demo showing both tools** — Buy 50 credits (CREEM test checkout → webhook → balance updates) → search "Charizard ex 199/165", pick 151 #199, budget 12 credits → watch Keenable search/fetch steps with reason codes and per-step credits → ranked offers with landed cost, seller evidence and source links; 12 reserved, unused credits released. _Status: works on labeled fixtures by design; the live end-to-end run is not yet verified._
@@ -20,7 +20,7 @@
 
 | Criterion | Claim to make to judges | Evidence and where to find it |
 | --- | --- | --- |
-| Technical execution (20) | Bounded agent: a deterministic policy authorizes every action (the LLM only extracts structured facts and has no tools), and CP-SAT finds the provably optimal basket. Trade-off: heuristic policy over LLM planning, for auditability and prompt-injection safety. | `backend/tests/test_optimizer.py` (CP-SAT = brute force on 25 random instances), `test_credits.py` (concurrent reservations can't overspend), `test_units.py` (injection containment). Command: `cd backend && pytest -q`. _Not yet run._ |
+| Technical execution (20) | Bounded agent: a deterministic policy authorizes every action (the LLM only extracts structured facts and has no tools), and CP-SAT finds the provably optimal basket. Trade-off: heuristic policy over LLM planning, for auditability and prompt-injection safety. | `backend/tests/test_optimizer.py` (CP-SAT = brute force on 25 random instances), `test_credits.py` (concurrent reservations can't overspend), `test_units.py` (injection containment). Command: `cd backend && pytest -q` → **52 passed** (10:28 Helsinki, Python 3.12, ortools 9.15, fastapi 0.165). |
 | Business logic (20) | Players pay per optimization and collectors per report; credits meter actual research cost (Keenable call + LLM extraction) with a reserve → settle model and no charge for failed work. | Pricing hypotheses: `docs/decisions.md` ADR-006 (50 credits = €4.99; report ≈ 8–12 credits, 10-card deck ≈ 30–40). Per-run cost metrics in `report.metrics`. _Assumption to validate with measured costs._ |
 | Creativity (20) | An economically constrained research agent: the budget decides how much research happens, every step is priced and explained, and savings are measured against a fair baseline over the same offers. | Show the same card at budget 3 vs 12: different action counts and stop reasons (`test_budget_changes_action_count`). Deck basket vs the "cheapest listed price per card" baseline. |
 | Demo (20) | Card report and deck basket end to end, with a labeled replay fallback. | Local command above; inputs in `docs/project_brief.md` (demo path A/B). Fallback: `USE_MOCKS=true` (fixture badge shown). Recording: _TBD_. |
@@ -55,6 +55,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — n/a.
 - **Verification** — Planning decision; nothing new verified yet. The CREEM row above will change to "pay per optimization" once Jaime implements it.
 - **Pitch evidence** — "Pay €1.99 once, get the cheapest verified basket, with the saving shown against a fair baseline."
+
+### 2026-12-03 10:28 Helsinki — Test suite green
+
+- **Decision and reason** — Ran the full backend suite after installing dependencies, to confirm the first draft before the owners take over.
+- **Judging criteria** — Technical execution (CP-SAT matches brute force, ledger concurrency, webhook exactly-once, ownership checks, injection containment).
+- **Where it lives** — `backend/tests/`; command `cd backend && pytest -q`.
+- **Deployment** — Local (WSL, Python 3.12).
+- **Verification** — 52 passed. All tests run in fixture mode (`USE_MOCKS=true`) with **simulated** CREEM webhooks; no live Keenable/CREEM/Claude calls are made by the suite. Not covered: the LLM extraction call (`integrations/llm.py`) against the installed anthropic SDK 2.16.
+- **Pitch evidence** — "The optimizer is checked against brute force on 25 random cases, and concurrent jobs can't overspend credits."
 
 ## Judge presentation
 
