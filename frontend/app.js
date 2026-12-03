@@ -157,7 +157,7 @@ $("toResearch").onclick = async () => {
     const r = await api("/v1/research", { method: "POST", body: {
       mode: "deck",
       items: S.lines.map((l) => ({ catalog_id: l.selected, quantity: l.quantity })),
-      constraints: { currency: "USD", shipping_unknown: "exclude", destination_country: "US" },
+      constraints: { currency: "USD", shipping_unknown: "estimate", shipping_estimate_minor: 499, destination_country: "US" },
       max_credits: 40,
       idempotency_key: crypto.randomUUID(),
     } });
