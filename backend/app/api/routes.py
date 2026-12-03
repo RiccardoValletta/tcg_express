@@ -15,7 +15,7 @@ from ..config import CREDIT_PACKS, settings
 from ..db import SessionLocal, get_session, session_scope
 from ..integrations import catalog, creem
 from ..models.orm import CacheEntry, CheckoutSession, JobEvent, PaymentEvent, Report, ResearchJob, User
-from ..services import credits
+from ..services import billing, credits
 from ..services.deck_parser import parse_deck
 from . import schemas
 from .deps import current_user, rate_limit
@@ -86,21 +86,26 @@ def create_research(body: schemas.ResearchRequest, s: Session = Depends(get_sess
     existing = s.execute(select(ResearchJob).where(ResearchJob.user_id == u.id,
                                                    ResearchJob.idempotency_key == body.idempotency_key)).scalar_one_or_none()
     if existing:
-        return schemas.ResearchCreated(job_id=existing.id, status=existing.status, credits_reserved=existing.budget_credits)
+        return schemas.ResearchCreated(job_id=existing.id, status=existing.status, credits_reserved=existing.budget_credits,
+                                       locked=billing.pay_per_report() and existing.mode == "deck")
     job = ResearchJob(user_id=u.id, mode=body.mode, input={"items": [i.model_dump() for i in body.items]},
                       constraints=body.constraints.model_dump(), budget_credits=body.max_credits,
                       idempotency_key=body.idempotency_key)
     s.add(job)
     s.flush()
+    sponsored = billing.pay_per_report() and body.mode == "deck"
     try:
-        credits.reserve(s, u.id, job.id, body.max_credits)
+        if sponsored:  # pay-per-optimization: research is free and bounded; the result is sold, not the steps
+            credits.sponsor_research(s, u.id, job.id, body.max_credits)
+        else:
+            credits.reserve(s, u.id, job.id, body.max_credits)
     except credits.InsufficientCredits as e:
         s.rollback()
         _err(402, "insufficient_credits", "not enough credits for this research budget",
              available=e.available, requested=e.requested)
     s.commit()
     runner.submit(job.id, SessionLocal)
-    return schemas.ResearchCreated(job_id=job.id, status=job.status, credits_reserved=body.max_credits)
+    return schemas.ResearchCreated(job_id=job.id, status=job.status, credits_reserved=body.max_credits, locked=sponsored)
 
 
 def _owned_job(s: Session, job_id: str, u: User) -> ResearchJob:
@@ -123,7 +128,7 @@ def get_research(job_id: str, after_seq: int = 0, s: Session = Depends(get_sessi
         "events": [{"seq": e.seq, "action": e.action, "status": e.status, "reason_code": e.reason_code,
                     "message": e.message, "credits": e.credits, "mocked": e.mocked, "ts": e.ts.isoformat()}
                    for e in events],
-        "report": report.body if report else None,
+        "report": billing.gate_report(s, job, u.id, report.body if report else None),
     }
 
 
@@ -138,7 +143,7 @@ def latest_research(mode: str = Query("deck", pattern="^(card|deck)$"), s: Sessi
         _err(404, "not_found", "no finished research yet")
     job, rep = row
     return {"job_id": job.id, "status": job.status, "finished_at": job.finished_at.isoformat() if job.finished_at else None,
-            "report": rep.body}
+            "report": billing.gate_report(s, job, u.id, rep.body)}
 
 
 @router.post("/research/{job_id}/cancel")
@@ -163,6 +168,8 @@ def get_credits(s: Session = Depends(get_session), u: User = Depends(current_use
 
 @router.post("/billing/checkout", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
 def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_session), u: User = Depends(current_user)):
+    if body.job_id:
+        return _optimization_checkout(s, u, body.job_id)
     if body.pack not in CREDIT_PACKS:
         _err(400, "unknown_pack", "unknown credit pack")
     product_id = settings.creem_product_id(body.pack)
@@ -181,12 +188,79 @@ def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_ses
     return {"checkout_id": cs.id, "checkout_url": res["checkout_url"], "mocked": False}
 
 
+def _billing_error(e: billing.BillingError):
+    _err(e.status, e.code, e.message, **e.details)
+
+
+def _success_url(kind: str, job_id: str | None = None) -> str:
+    q = f"?kind={kind}" + (f"&job_id={job_id}" if job_id else "")
+    return f"{settings.public_base_url}/v1/billing/return{q}"
+
+
+def _optimization_checkout(s: Session, u: User, job_id: str) -> dict:
+    job = s.get(ResearchJob, job_id)
+    rep = s.execute(select(Report).where(Report.job_id == job_id)).scalar_one_or_none() if job else None
+    try:
+        q = billing.prepare_optimization_checkout(s, u.id, job, rep.body if rep else None)
+    except billing.BillingError as e:
+        _billing_error(e)
+    fee, product_id = q["fee"], q["product_id"]
+    if not settings.use_mocks and not product_id:
+        _err(503, "billing_not_configured", "CREEM_PRODUCT_OPTIMIZATION is not set")
+    cs = CheckoutSession(user_id=u.id, pack=billing.KIND_OPTIMIZATION, product_id=product_id or "mock",
+                         mocked=settings.use_mocks)
+    s.add(cs)
+    s.flush()
+    billing.record_optimization_checkout(s, cs, job_id, fee)
+    out = {"checkout_id": cs.id, "job_id": job_id, "fee": fee, "mocked": settings.use_mocks}
+    if settings.use_mocks:
+        return {**out, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}"}
+    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("optimization", job_id),
+                                metadata={"user_id": u.id, "checkout_session_id": cs.id, "job_id": job_id,
+                                          "kind": billing.KIND_OPTIMIZATION},
+                                custom_price=billing.custom_price_for(fee))
+    cs.provider_checkout_id = res["provider_checkout_id"]
+    return {**out, "checkout_url": res["checkout_url"]}
+
+
+@router.get("/billing/plan")
+def billing_plan(s: Session = Depends(get_session), u: User = Depends(current_user)):
+    """Caller's plan (free | pro) and how the service fee is computed."""
+    cfg = billing.fee_config()
+    return {**billing.plan(s, u.id), "pay_per_report": billing.pay_per_report(),
+            "fee": {k: cfg[k] for k in ("model", "flat_minor", "percent", "min_minor", "max_minor", "currency")},
+            "subscription_available": bool(billing.subscription_product_id()) or settings.use_mocks}
+
+
+@router.post("/billing/subscribe", dependencies=[Depends(rate_limit("checkout", 10, 3600))])
+def billing_subscribe(s: Session = Depends(get_session), u: User = Depends(current_user)):
+    """CREEM checkout for the Pro subscription (no service fee, every source link)."""
+    if billing.plan(s, u.id)["plan"] == "pro":
+        _err(409, "already_subscribed", "you already have an active Pro plan")
+    product_id = billing.subscription_product_id()
+    if not settings.use_mocks and not product_id:
+        _err(503, "billing_not_configured", "CREEM_PRODUCT_SUBSCRIPTION is not set")
+    cs = CheckoutSession(user_id=u.id, pack=billing.KIND_SUBSCRIPTION, product_id=product_id or "mock",
+                         mocked=settings.use_mocks)
+    s.add(cs)
+    s.flush()
+    if settings.use_mocks:
+        return {"checkout_id": cs.id, "checkout_url": f"{settings.public_base_url}/v1/billing/mock-pay/{cs.id}", "mocked": True}
+    res = creem.create_checkout(product_id, request_id=cs.id, success_url=_success_url("subscription"),
+                                metadata={"user_id": u.id, "checkout_session_id": cs.id, "kind": billing.KIND_SUBSCRIPTION})
+    cs.provider_checkout_id = res["provider_checkout_id"]
+    return {"checkout_id": cs.id, "checkout_url": res["checkout_url"], "mocked": False}
+
+
 @router.get("/billing/return", include_in_schema=False)
-def billing_return():
-    """Redirect target. NOT proof of payment: the UI polls GET /v1/credits until the webhook grant lands."""
+def billing_return(kind: str | None = Query(None, pattern="^(optimization|subscription|credits)$"),
+                   job_id: str | None = Query(None, pattern=r"^[A-Za-z0-9\-]{1,64}$")):
+    """Redirect target (also inside the embedded checkout iframe). NOT proof of payment: the UI polls
+    GET /v1/research/{id} (unlock) or GET /v1/billing/plan / GET /v1/credits until the webhook lands."""
     from fastapi.responses import RedirectResponse
 
-    return RedirectResponse("/app/?checkout=returned")
+    q = "?checkout=returned" + (f"&kind={kind}" if kind else "") + (f"&job_id={job_id}" if job_id else "")
+    return RedirectResponse("/app/" + q)
 
 
 @router.post("/billing/mock-pay/{checkout_id}")
@@ -200,6 +274,8 @@ def mock_pay(checkout_id: str, s: Session = Depends(get_session)):
              "object": {"id": f"ch_mock_{checkout_id}", "request_id": checkout_id, "status": "completed",
                         "product": {"id": cs.product_id}, "order": {"id": f"ord_mock_{checkout_id}", "status": "paid"},
                         "metadata": {"user_id": cs.user_id, "checkout_session_id": cs.id}}}
+    if cs.pack == billing.KIND_SUBSCRIPTION:
+        event["object"]["subscription"] = {"id": f"sub_mock_{checkout_id}", "status": "active"}
     return process_creem_event(s, event, verified=True, mocked=True)
 
 
@@ -233,6 +309,8 @@ def process_creem_event(s: Session, event: dict, verified: bool, mocked: bool = 
         order = obj.get("order") or {}
         if cs is None:
             outcome = "rejected_unknown_checkout"
+        elif (mine := billing.handle_checkout_completed(s, cs, obj, mocked)) is not None:
+            outcome = mine  # pay-per-optimization unlock or Pro subscription (Jaime)
         elif not mocked and (product_id != cs.product_id or settings.pack_for_product(product_id) != cs.pack):
             outcome = "rejected_product_mismatch"
         elif order.get("status") not in (None, "paid"):
@@ -243,6 +321,8 @@ def process_creem_event(s: Session, event: dict, verified: bool, mocked: bool = 
                                        payment_ref=str(order.get("id") or obj.get("id")), note=f"pack {cs.pack}")
             cs.status, cs.provider_checkout_id = "completed", cs.provider_checkout_id or obj.get("id")
             outcome = "granted" if created else "duplicate_checkout"
+    elif etype.startswith("subscription."):
+        outcome = billing.handle_subscription_event(s, etype, obj)
     try:
         with s.begin_nested():
             s.add(PaymentEvent(provider_event_id=eid, event_type=etype, verified=verified, outcome=outcome,

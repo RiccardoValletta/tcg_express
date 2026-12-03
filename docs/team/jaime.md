@@ -2,8 +2,8 @@
 > Only Jaime (or their agent) edits this file. Update it with every commit.
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
-- **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/optimizer/`
-- **Last updated:** 11:24
+- **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
+- **Last updated:** 11:52
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -24,10 +24,11 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
-- **Next up:** build the accepted "Pay-per-optimization unlock" backend (`docs/contracts.md`): `CREEM_PRODUCT_OPTIMIZATION`, `PAY_PER_REPORT`, locked preview, `checkout {job_id}`, webhook unlock once, tests.
+- Verify live: one real paid unlock and one real Pro subscription through `creem listen` (needs the server restarted with `PAY_PER_REPORT=true`).
 - **Objective 2:** one CREEM test checkout selling **one paid deck optimization** (one-time product). Server-side verified webhook unlocks **that job's report exactly once**. Full wallet/packs, metering, subscriptions are deferred. Suggested: reuse the existing exactly-once webhook path; send `job_id` in checkout `metadata`/`request_id`; report stays locked (`402 payment_required`) until paid. Propose the API change to Riccardo (contract owner) first.
 - **Objective 3:** basket + card/shipping totals + difference vs baseline; keep `tests/test_optimizer.py` (brute force) green.
 ## Done
+- **Pay-per-optimization backend** (contract 11:19 + plans): free deck research with job-only allowance; locked preview (`report.preview`: per-card market vs best unit price, items, delivery, our total vs baseline, savings, fee quote; no sellers/URLs); `POST /v1/billing/checkout {job_id}` (CREEM `custom_price` = quoted fee); webhook unlocks once (`unlocked` / `duplicate_unlock`); Pro subscription `POST /v1/billing/subscribe`, `GET /v1/billing/plan`, `subscription.*` events; fee engine `FEE_MODEL=flat|percent_of_savings`; free unlock shows basket links only (`FREE_UNLOCK_SHOWS_LINKS`), Pro sees every offer. 8 tests. CREEM test products created (IDs in `.env`).
 - Optimizer: sold-out offers listed as `out_of_stock`; an empty basket is `infeasible` (never "optimal, total 0"); 3 new tests. Live deck probe: with a labeled $4.99/order estimate the captured live offers give a full basket $20.52 vs baseline $22.51.
 - `run.py` (repo root): one cross-platform launcher for everyone: `python run.py` (live), `--mock`, `--creem`, `--test`, `--reload`, `--open`.
 - CREEM test mode set up: test key, product (`CREEM_PRODUCT_CREDITS_SMALL`), webhook secret via `creem listen --forward-to http://localhost:8000/v1/webhooks/creem`.
@@ -35,6 +36,7 @@
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 11:52 — pay-per-optimization unlock + Pro plan + switchable fee engine; new env vars FEE_*, CREEM_PRODUCT_SUBSCRIPTION, FREE_UNLOCK_SHOWS_LINKS (files: backend/app/services/billing.py, services/credits.py, integrations/creem.py, api/routes.py, api/schemas.py, tests/test_billing.py, tests/conftest.py, .env.example, JUDGING_LOG.md)
 - 11:24 — rebased on Riccardo's unlock contract + shipping-estimate UI; requests marked done; next = unlock backend (files: docs/team/jaime.md)
 - 11:15 — optimizer: out_of_stock reason, empty basket = infeasible; live deck probe findings → requests to Bassel/Riccardo (files: backend/app/optimizer/basket.py, backend/tests/test_optimizer.py, JUDGING_LOG.md)
 - 11:07 — cross-platform local launcher (venv + deps + uvicorn + optional creem listen; strips foreign PYTHONPATH) so the team can test branches with one command (files: run.py, docs/team/jaime.md)
@@ -47,6 +49,9 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Riccardo (**review**, I touched your files): `api/routes.py` (research endpoints call `billing.gate_report`; `create_research` uses `credits.sponsor_research` when `PAY_PER_REPORT` + deck; new `/v1/billing/subscribe`, `/v1/billing/plan`; `billing_return` passes `kind`/`job_id` through), `api/schemas.py` (`ResearchCreated.locked`, `CheckoutRequest.job_id`), `tests/conftest.py` (pins `PAY_PER_REPORT=false`, empty product IDs so `.env` can't leak into tests).
+- [open] To Riccardo (contract additions to log): `report.preview.lines[] {card_id, name, image_url, quantity, market_unit_minor, market_source, best_unit_minor, avg_unit_minor, items_minor, fulfilled, missing}` + `items_minor, delivery_minor, shipping_estimated, market_total_minor`; `report.access {level: preview|basket|full, plan, fee {fee_minor, currency, model, waived, why}}`; `GET /v1/billing/plan`, `POST /v1/billing/subscribe`; checkout response adds `fee`, `job_id`; webhook outcomes `unlocked|duplicate_unlock|subscribed|subscription_updated`.
+- [open] To Riccardo (UI for the demo flow Jaime wants): 1) Deck page: card search bar on top (`GET /v1/cards/search`), results add to a list below with quantity steppers (later: min condition). 2) Research page: same list; table "Card · Market price · Best price found" from `report.preview.lines`, extra row "Delivery (all sellers)" = `delivery_minor` (chip if `shipping_estimated`), then "Manual search: baseline_total_minor · CardScout: basket_total_minor · You save: savings_minor", fee line from `report.access.fee`, button "Continue to payment". 3) Pay: `POST /v1/billing/checkout {job_id}` → show `checkout_url` in an **iframe** (CREEM sends `frame-ancestors *`), poll `GET /v1/research/{id}` until `report.locked` is false (the success redirect lands inside the iframe at `/app/?checkout=returned&kind=optimization&job_id=…`: if `window.top !== window`, `postMessage` to the parent). Mock mode: "Simulate payment" button. 4) Summary: savings + seller-grouped basket with buy links. 5) Plan badge from `GET /v1/billing/plan`, "Go Pro" → `POST /v1/billing/subscribe`.
 - [open] To Bassel (**blocker for live demo**): `llm.py` SCHEMA `condition` → `{"anyOf":[{"type":"string","enum":["NM","LP","MP","HP","DMG","graded"]},{"type":"null"}]}`. Today every live `extract_listing` fails with Anthropic 400 "Enum value 'NM' does not match declared type ['string','null']". With that patch (tested in memory only) a deck run gave 9 live offers, 0 mocked.
 - [open] To Bassel: `match_card` accepted Japanese printings (SV2a) as English 151 `sv3pt5-6` (match 1.0 / 0.8, `ebay.com/itm/115845870627`, `/236301939052`). Reject when language/set says Japanese.
 - [done 11:19] To Riccardo: UI deck run should send `constraints.shipping_unknown: "estimate", shipping_estimate_minor: 499` (US single-card shipping assumption, already shown as "shipping estimated" chip). With "exclude", most live shop offers drop out (shops rarely state shipping) and the basket is partial with no savings.

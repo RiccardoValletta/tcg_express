@@ -37,16 +37,16 @@ def _client() -> httpx.Client:
     )
 
 
-def create_checkout(product_id: str, request_id: str, success_url: str, metadata: dict[str, Any]) -> dict:
-    """Returns {provider_checkout_id, checkout_url}."""
+def create_checkout(product_id: str, request_id: str, success_url: str, metadata: dict[str, Any],
+                    custom_price: int | None = None) -> dict:
+    """Returns {provider_checkout_id, checkout_url}. `custom_price` (minor units, >= 100, one-time products only)
+    overrides the product price for this checkout: used for the service fee engine."""
+    body: dict[str, Any] = {"product_id": product_id, "request_id": request_id, "units": 1,
+                            "success_url": success_url, "metadata": metadata}
+    if custom_price is not None:
+        body["custom_price"] = int(custom_price)
     with _client() as c:
-        r = c.post("/v1/checkouts", json={
-            "product_id": product_id,
-            "request_id": request_id,
-            "units": 1,
-            "success_url": success_url,
-            "metadata": metadata,
-        })
+        r = c.post("/v1/checkouts", json=body)
         if r.status_code >= 400:
             raise RuntimeError(f"creem checkout {r.status_code}: {r.text[:300]}")
         body = r.json()

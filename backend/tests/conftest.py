@@ -12,6 +12,9 @@ os.environ["CREEM_WEBHOOK_SECRET"] = "whsec_test_secret"
 os.environ["CREEM_API_KEY"] = ""
 os.environ["SIGNUP_BONUS_CREDITS"] = "0"
 os.environ["FREE_DAILY_SEARCHES"] = "1000"
+os.environ["PAY_PER_REPORT"] = "false"  # tests opt in per test (test_billing.py)
+os.environ["CREEM_PRODUCT_OPTIMIZATION"] = ""
+os.environ["CREEM_PRODUCT_SUBSCRIPTION"] = ""
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402

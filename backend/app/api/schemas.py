@@ -55,6 +55,7 @@ class ResearchCreated(BaseModel):
     job_id: str
     status: str
     credits_reserved: int
+    locked: bool = False  # pay-per-optimization: deck report is a locked preview until the fee is paid (Jaime)
 
 
 class DeckParseRequest(BaseModel):
@@ -63,3 +64,4 @@ class DeckParseRequest(BaseModel):
 
 class CheckoutRequest(BaseModel):
     pack: str = "credits_small"
+    job_id: str | None = Field(None, max_length=64)  # set -> pay-per-optimization checkout for that job (Jaime)

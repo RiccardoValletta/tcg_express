@@ -9,6 +9,9 @@ Event semantics (amount always > 0):
 Concurrency: every mutation first locks the user row (SELECT ... FOR UPDATE on Postgres; BEGIN IMMEDIATE
 on SQLite, see db.py), then re-reads the balance inside the same transaction.
 Idempotency: ledger.idempotency_key is UNIQUE; repeating a key is a no-op that returns the existing row.
+Research allowance (PAY_PER_REPORT deck jobs): `sponsor_research` grants + reserves a job-only allowance;
+`settle` expires whatever the job didn't use, so it can never be spent elsewhere, and the failed-job
+reimbursement is skipped for it (nothing was paid).
 """
 from __future__ import annotations
 
@@ -64,11 +67,17 @@ def _append(s: Session, **kw) -> CreditLedger:
     return e
 
 
+def _allowance_key(job_id: str) -> str:
+    return f"research-allowance:{job_id}"
+
+
 def grant(s: Session, user_id: str, amount: int, key: str, payment_ref: str | None = None, note: str | None = None):
     assert amount > 0
     _lock_user(s, user_id)
     if ex := _existing(s, key):
         return ex, False
+    if key.startswith("failed-job-reimburse:") and _existing(s, _allowance_key(key.split(":", 1)[1])):
+        return None, False  # sponsored research: the user paid nothing, so there is nothing to reimburse
     return _append(s, user_id=user_id, event_type="grant", amount=amount, idempotency_key=key,
                    payment_ref=payment_ref, note=note), True
 
@@ -98,8 +107,19 @@ def consume(s: Session, user_id: str, job_id: str, amount: int, key: str, note: 
     _append(s, user_id=user_id, event_type="consume", amount=amount, job_id=job_id, idempotency_key=key, note=note)
 
 
+def sponsor_research(s: Session, user_id: str, job_id: str, amount: int) -> CreditLedger:
+    """Free (pay-per-report) research: a job-only allowance, granted and reserved in one transaction."""
+    assert amount > 0
+    _lock_user(s, user_id)
+    if not _existing(s, _allowance_key(job_id)):
+        _append(s, user_id=user_id, event_type="grant", amount=amount, job_id=job_id,
+                idempotency_key=_allowance_key(job_id), note="research allowance (pay-per-report), job-only")
+    return reserve(s, user_id, job_id, amount)
+
+
 def settle(s: Session, user_id: str, job_id: str) -> int:
-    """Release whatever is still reserved for the job. Idempotent. Returns released amount."""
+    """Release whatever is still reserved for the job. Idempotent. Returns released amount.
+    For a sponsored job the released allowance is expired in the same transaction."""
     _lock_user(s, user_id)
     key = f"release:{job_id}"
     if _existing(s, key):
@@ -107,6 +127,9 @@ def settle(s: Session, user_id: str, job_id: str) -> int:
     remaining = job_reserved_remaining(s, job_id)
     if remaining > 0:
         _append(s, user_id=user_id, event_type="release", amount=remaining, job_id=job_id, idempotency_key=key)
+        if _existing(s, _allowance_key(job_id)):
+            _append(s, user_id=user_id, event_type="refund", amount=remaining, job_id=job_id,
+                    idempotency_key=f"research-allowance-expire:{job_id}", note="unused research allowance expired")
     return max(remaining, 0)
 
 
