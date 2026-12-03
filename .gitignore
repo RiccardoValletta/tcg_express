@@ -20,3 +20,16 @@ Thumbs.db
 # local copies of the source docs (canonical copies live in docs/)
 /CardScout_Project_Spec.md
 /KICKOFF_PLAYBOOK.md/
+# local editor/agent config and sandbox placeholders (never project files)
+/.claude/
+/.idea
+/.vscode
+/.mcp.json
+/.gitconfig
+/.gitmodules
+/.ripgreprc
+/.bashrc
+/.bash_profile
+/.profile
+/.zshrc
+/.zprofile
