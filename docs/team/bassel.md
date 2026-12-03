@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py` (+ `backend/fixtures/replay_deck.json`)
-- **Last updated:** 17:04
+- **Last updated:** 17:12
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + token budget (reserved by the API, D-14).
@@ -26,12 +26,13 @@
 
 ## Now
 - **After the 16:00 freeze: bug fixes only** (`fix/` branches). All my board tasks are DONE: B-01, B-05a, B-06, B-07, B-09 (+ B-09a re-scoped), B-10, B-10a, B-12, B-18. B-13 (research page UI) handed over to Riccardo, merged.
+- **Post-freeze bug list (17:12):** nav dev items ✅ Riccardo #50 · shipping ✅ me #53 · token accounting ✅ Jaime #55 · Keenable topic check ✅ me #51 (stock in ranking: open, Jaime) · buying tokens: Jaime (#63 webhook endpoint) · pack animation ✅ Jaime #45/#54. Nothing of mine is open.
 - Not working on the demo (Riccardo/Jaime own it). `.env`: `DEV_TOKENS`/`DEV_PRO` cleared 16:12.
 
 ## Done
-- 17:04 Fix: the no-reference median outlier check no longer drops a cheap card's genuine cheapest offer.
-- 16:48 Fix: shipping is checked against the page like price; unbacked or conditional 'free' shipping becomes unknown, never 0.
-- 16:42 Fix: off-topic search results (other cards, catch-all listings, non-card pages) are dropped before any token is spent reading them.
+- 17:08 Fix: the no-reference median outlier check (#56, merged without my review) no longer drops a cheap card's genuine cheapest offer: below a $5 median only the > 3× side is checked (PR #62, approved by Riccardo).
+- 16:50 Fix: shipping is checked against the page like price; unbacked or conditional 'free' shipping becomes unknown, never 0 (PR #53).
+- 16:45 Fix: off-topic search results (other cards, catch-all listings, non-card pages) are dropped before any token is spent reading them (PR #51).
 - 16:15 Fix: a paid unlock (`PAY_PER_REPORT=true`, level `basket`) no longer gets 402 on C2 / the research page (Riccardo's repro, PR #47).
 - 16:05 Fix: a listing whose photo is another card is excluded (hyped.cards $115 on card A, Riccardo's find, PR #44); card A replay re-captured live.
 - 15:55 Fix: card ranking gets the catalog market price, so the $66.20 eBay Charizard is flagged and ranked last (Jaime's request, PR #40).
@@ -49,6 +50,7 @@
 
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 17:12 fix/bassel-brief-1710 — brief: bug-list status, Done times = merge times, Riccardo's median-review request closed (#56 merged by Jaime before review; follow-up #62 merged) (files: docs/team/bassel.md)
 - 17:04 fix/bassel-median-min-price — follow-up to #56 (merged without my review): the median outlier fallback dropped genuine cheap offers (live Charmander 23¢/99¢/$1.00 → the real 23¢ excluded); below a $5 median only the > 3× side is checked now; C2 + research page consistent; 4 tests (files: backend/app/services/normalize.py, backend/app/agent/augmented.py, backend/tests/test_research_numbers.py, contracts/README.md, JUDGING_LOG.md)
 - 16:48 fix/bassel-shipping-audit — shipping audit of all 24 recorded pages: every extracted value matched its page; added code checks like the price check (amount on page, 'free' backed by the page, 'free over $X' not applied below $X) → unbacked shipping becomes unknown, never 0 (files: backend/app/integrations/llm.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 16:42 fix/bassel-keenable-topic-stock — bug fix: search results that don't name this card (+ number or set) are dropped before reading (`normalize.candidate_topic_problem`); live check over 10 demo cards: 2 of 278 dropped (Pidgeotto 017 for Pidgey 016, a 'Choose your card' listing), no real listing lost. Stock: policy/C2/basket already exclude sold-out; ranking doesn't → request to Jaime (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
@@ -88,8 +90,10 @@
 
 ## Requests to others
 <!-- Format: [open|done] To <name>: <what you need> (why, by when) -->
-- [open] To Jaime (bug): `ranking.rank_offers` ranks sold-out offers (quantity 0, caveat `out_of_stock`), even first. Repro: rank_offers([offer qty 0 $10, offer qty 2 $12], {currency: USD}) → ranked [soldout, instock]. The basket already excludes them (`out_of_stock`); please exclude them in ranking the same way. (16:42)
-- [open] To Jaime: please tick off your old requests to me in `jaime.md`; all are done (condition schema 11:33, Japanese printings 12:24, B-01 14:26, B-18 15:40, `reference_minor` 15:55).
+- [done 17:12] From Riccardo: review the median-fallback PR (#56) → reviewed: it dropped genuine cheap offers; #56 was merged by Jaime before my review; fixed in #62 (approved by Riccardo, merged 17:08).
+- [open] To Jaime + Riccardo: please wait for the owner's review before merging changes to someone else's code or decision (CLAUDE.md: shared/other person's dir → teammate approves first). (17:12)
+- [open, still 17:12] To Jaime (bug): `ranking.rank_offers` ranks sold-out offers (quantity 0, caveat `out_of_stock`), even first. Repro: rank_offers([offer qty 0 $10, offer qty 2 $12], {currency: USD}) → ranked [soldout, instock]. The basket already excludes them (`out_of_stock`); please exclude them in ranking the same way. (16:42)
+- [open, still 17:12] To Jaime: please tick off your old requests to me in `jaime.md` (5 still shown open); all are done (condition schema 11:33, Japanese printings 12:24, B-01 14:26, B-18 15:40, `reference_minor` 15:55).
 - [open] To Riccardo: tick off your replay request in `riccardo.md` (done 15:12, PR #19).
 - [open] To Riccardo (optional, after the hackathon): `POST /v1/research` could accept the C1 `basket_id` and store it in `job.input`; C2 then uses it instead of `research_<job_id>` (the builder already reads it).
 - [done 16:15] To Riccardo: approve PR #47 (402 after paying) → merged.
