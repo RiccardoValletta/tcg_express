@@ -2,7 +2,7 @@
 
 > Team rule (`CLAUDE.md`): update this file in the same change as any relevant integration, judging-relevant decision, or deploy that changes the judge demo. Label simulated/unverified behavior. Never put credentials here. CREEM row: Jaime · Keenable row: Bassel · everything else: Riccardo.
 
-**Project** — CardScout  
+**Project** — TCG Express (formerly CardScout)  
 **Pitch in one sentence** — For trading-card players and collectors, CardScout is a buyer-side research agent with a credit wallet: it gathers live listing evidence across marketplaces and turns it into a verified card report or the cheapest seller-grouped deck basket, so buyers stop overpaying on prices and shipping.  
 **Demo target** — Jaime's flow page: `python run.py --creem` (with `PAY_PER_REPORT=true`) → http://localhost:8000/ (redirects to `/app/flow.html`). Offline replay: `python run.py --mock`. Deployed URL: _not deployed_.  
 **Demo revision** — `main` @ 2026-12-03 10:28. Test suite: 52 passed (offline fixture mode). Live end-to-end run: not yet verified.
@@ -530,6 +530,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — Local.
 - **Verification** — `pytest -q` green. Headless Chrome (replay mode) and Firefox: pack, train backs and the hit render, font loaded. Crops leave out the sponsor logos and event text. Decorative only; no data shown.
 - **Pitch evidence** — n/a (presentation).
+
+### 2026-12-03 17:04 Helsinki — Rebrand: CardScout is now TCG Express (J-36)
+
+- **Decision and reason** — Jaime renamed the product TCG Express to match the Arctic Express event theme. Every page header now shows the event's train as the logo and the name in the event-style lettering; page titles, favicon, page copy, the API title and the README heading follow. Sponsor-facing identifiers (Keenable app title, User-Agent) and the CREEM test product names were left unchanged so nothing in the sponsor integrations changes after the freeze; logs and specs keep their history.
+- **Judging criteria** — Demo, creativity (consistent identity with the event).
+- **Where it lives** — `frontend/landing.html`, `flow.html`, `card.html`, `index.html`, `frontend/styles.css` (J-36 block), `frontend/img/logo-train.webp`, `backend/app/main.py`, `README.md`.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` green; headless Chrome screenshots of the landing and deck pages, light and dark. Not yet renamed: the CREEM checkout page shows the product names from the CREEM test store ("CardScout Pro", token pack).
+- **Pitch evidence** — n/a.
 
 ## Judge presentation
 

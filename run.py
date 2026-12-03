@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run CardScout locally. Works on Linux, macOS and Windows (standard library only, Python 3.11+).
+"""Run TCG Express (formerly CardScout) locally. Works on Linux, macOS and Windows (standard library only, Python 3.11+).
 
   python run.py                 # live mode per .env: venv + deps (if needed) -> API + web app on :8000
   python run.py --mock          # offline replay (USE_MOCKS=true, separate SQLite DB, mock checkout)
@@ -129,7 +129,7 @@ def stop(p: subprocess.Popen | None) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Run CardScout locally (API + web app).")
+    ap = argparse.ArgumentParser(description="Run TCG Express locally (API + web app).")
     ap.add_argument("--mock", action="store_true", help="offline replay: USE_MOCKS=true, fixtures, mock checkout")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to expose on your LAN")
