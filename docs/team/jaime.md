@@ -46,6 +46,7 @@
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
 - 17:04 feat/jaime-J-36-rebrand — CardScout → TCG Express on the website: train logo + event-style name in every header, titles, favicon, copy, API title, run.py, README heading (files: frontend/*.html, frontend/styles.css, frontend/flow.js, frontend/img/logo-train.webp, backend/app/main.py, run.py, README.md, TASKS.md, JUDGING_LOG.md)
+- 17:04 fix/jaime-J-36-creem-webhook-secret — CREEM webhooks were rejected (each `creem listen` start made a new secret); run.py --creem now uses one fixed CLI endpoint and hands its secret to the server; setup in sponsors.md (files: run.py, .env.example, docs/sponsors.md, TASKS.md, JUDGING_LOG.md)
 - 16:58 feat/jaime-J-34-arctic-pack — pack + card back in the Arctic Express winter style (event GIF crops: aurora/snow wrapper, train card back; Unbounded lettering, self-hosted); README Credits (files: frontend/motion.js, frontend/theme.css, frontend/img/, frontend/fonts/, backend/tests/test_pack_pool.py, README.md, TASKS.md, JUDGING_LOG.md)
 - 16:58 fix/jaime-J-33c-test — main was red after #58 (my test matched a comment); fixed in PR #59 (files: backend/tests/test_pack_pool.py)
 - 16:52 fix/jaime-J-33b-pack-timing — pack reveal: shorter wait before the hit, no glow until the hit is revealed (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
@@ -91,6 +92,7 @@
 - (none)
 ## Requests to others
 - [open] To Riccardo: site renamed to **TCG Express** (J-36, Jaime's decision). Please rename in your docs (`docs/project_brief.md`, `docs/pitch.md`, `docs/video_script.md`, `docs/sponsors.md`) and decide whether `config.keenable_app_title` / User-Agent should change (left as CardScout on purpose).
+- [open] To Riccardo (FYI, J-37): one line added to `docs/sponsors.md` (CREEM working local setup); `.env.example` gains optional `CREEM_WEBHOOK_ID`. To Bassel: on your machine run `creem login` with the team's CREEM test key, then `python run.py --creem` (your store differs, so checkouts fail).
 - [open] To Riccardo (FYI, J-34): new assets `frontend/img/{pack-arctic,card-back-arctic}.webp`, `frontend/fonts/unbounded-900-latin.woff2`; J-34 CSS block in `theme.css`; 2 README Credits lines appended.
 - [open] To Riccardo (FYI, J-33 touched your `frontend/motion.js` + `theme.css`): pack animation only: new card back markup `.pk-back > .pk-emblem`, wrapper text "TCG Express", new classes `pk-tease`, `pk-peek`, `pk-slowmove`, `pk-whip`; start/stop logic unchanged.
 - [open] To Riccardo (FYI, J-31): new public read-only route `GET /v1/cards/pack-pool?set_id=` in `routes.py` (commons/uncommons/basic energy of a set for the research animation; warms the image cache once per set in a background thread).

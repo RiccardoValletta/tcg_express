@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import signal
@@ -103,6 +104,55 @@ def status_line(dotenv: dict[str, str], mock: bool) -> None:
             f"KEENABLE_API_KEY: {state('KEENABLE_API_KEY')} (missing = keyless)")
 
 
+LISTENER_NAME = "CardScout run.py listener"
+LISTENER_EVENTS = ["checkout.completed", "subscription.active", "subscription.paid", "subscription.canceled",
+                   "subscription.expired", "subscription.update"]
+
+
+def _creem_json(creem: str, *args: str):
+    r = subprocess.run([creem, *args, "--environment", "test", "--json"], capture_output=True, text=True, timeout=30)
+    if r.returncode != 0:
+        return None
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return None
+
+
+def creem_listener(creem: str, dotenv: dict[str, str]) -> tuple[str, str] | None:
+    """J-37: one FIXED CLI-mode webhook endpoint for `creem listen --webhook <id>`, and its signing secret.
+    A plain `creem listen` creates a temporary endpoint with a NEW secret on every start, which no longer matches
+    CREEM_WEBHOOK_SECRET in .env, so the server rejected every webhook. Here the server gets the endpoint's own
+    secret, so the two can't drift. CREEM_WEBHOOK_ID in .env pins the endpoint; else it is found (or created) by
+    name. Returns (webhook_id, secret) or None. Never prints the secret."""
+    wid = os.environ.get("CREEM_WEBHOOK_ID") or dotenv.get("CREEM_WEBHOOK_ID")
+    if not wid:
+        found = _creem_json(creem, "webhooks", "list")
+        items = found if isinstance(found, list) else (found or {}).get("items") or (found or {}).get("data") or []
+        wid = next((w.get("id") for w in items if w.get("name") == LISTENER_NAME and w.get("status") == "enabled"), None)
+    if not wid:
+        made = _creem_json(creem, "webhooks", "create", "--name", LISTENER_NAME, "--delivery-mode", "cli",
+                           "--url", "creem-cli://listen", *[a for e in LISTENER_EVENTS for a in ("--event", e)])
+        wid = (made or {}).get("id")
+    if not wid:
+        return None
+    got = _creem_json(creem, "webhooks", "secret", wid) or {}
+    secret = got.get("secret") if isinstance(got, dict) else None
+    secret = secret or next((v for v in (got.values() if isinstance(got, dict) else []) if isinstance(v, str)
+                             and v.startswith("whsec_")), None)
+    return (wid, secret) if secret else None
+
+
+def creem_cli_key_matches(dotenv: dict[str, str]) -> bool | None:
+    """The CLI must be logged in to the same CREEM store as CREEM_API_KEY (else it forwards another store's events)."""
+    try:
+        cli = json.loads((Path.home() / ".creem" / "config.json").read_text()).get("api_key")
+    except (OSError, ValueError):
+        return None
+    key = os.environ.get("CREEM_API_KEY") or dotenv.get("CREEM_API_KEY", "")
+    return bool(cli) and cli == key
+
+
 def wait_until_up(url: str, timeout: float = 60) -> bool:
     end = time.time() + timeout
     while time.time() < end:
@@ -167,6 +217,25 @@ def main() -> int:
     if args.mock and args.creem:
         say("payments: REAL CREEM test mode (MOCK_PAYMENTS=false): pay with card 4111 1111 1111 1111")
 
+    listen_cmd = None
+    if args.creem:  # J-37: set up the webhook listener BEFORE the server starts, so both use the same secret
+        if not (creem := shutil.which("creem")):
+            say("CREEM CLI not found: npm install -g @creem_io/cli, then `creem login` (test key)")
+        else:
+            if creem_cli_key_matches(dotenv) is False:
+                say("WARNING: the CREEM CLI is logged in with a different key than CREEM_API_KEY in .env "
+                    "(another store?): run `creem login` with the same test key")
+            got = creem_listener(creem, dotenv)
+            if got:
+                wid, secret = got
+                env["CREEM_WEBHOOK_SECRET"] = secret  # the endpoint's own secret wins over .env (never printed)
+                say(f"CREEM webhooks: fixed endpoint {wid} (signing secret loaded from CREEM, not from .env)")
+                listen_cmd = [creem, "listen", "--webhook", wid, "--forward-to", f"{url}/v1/webhooks/creem"]
+            else:
+                say("could not set up the fixed CREEM webhook endpoint; falling back to a temporary one. "
+                    "If it prints a NEW signing secret, put it in .env as CREEM_WEBHOOK_SECRET and restart")
+                listen_cmd = [creem, "listen", "--forward-to", f"{url}/v1/webhooks/creem", "--events", "checkout.completed"]
+
     popen_kw: dict = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {}
     cmd = [str(py), "-m", "uvicorn", "app.main:app", "--host", args.host, "--port", str(args.port)]
     if args.reload:
@@ -178,14 +247,9 @@ def main() -> int:
             say("server did not come up; see the log above")
             return 1
         say(f"web app: {url}/   ·   new demo flow: {url}/app/flow.html   ·   API docs: {url}/docs")
-        if args.creem:
-            if not (creem := shutil.which("creem")):
-                say("CREEM CLI not found: npm install -g @creem_io/cli, then `creem login` (test key)")
-            else:
-                say("starting `creem listen`; if it prints a NEW signing secret, put it in .env as "
-                    "CREEM_WEBHOOK_SECRET and restart")
-                listener = subprocess.Popen([creem, "listen", "--forward-to", f"{url}/v1/webhooks/creem",
-                                             "--events", "checkout.completed"], env=env, **popen_kw)
+        if listen_cmd:
+            say("starting `creem listen` (forwards CREEM test webhooks to this server)")
+            listener = subprocess.Popen(listen_cmd, env=env, **popen_kw)
         if args.open:
             threading.Timer(0.5, lambda: webbrowser.open(url + "/")).start()
         say("press Ctrl+C to stop")
