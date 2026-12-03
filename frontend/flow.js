@@ -11,6 +11,8 @@ const S = { searchSeq: 0, items: [], jobId: null, lastSeq: 0, poll: null, payPol
 (() => {
   const u = (new URLSearchParams(location.search).get("user") || "").trim();
   if (/^[A-Za-z0-9_.-]{1,32}$/.test(u)) localStorage.setItem("cs_user", u);
+  const hold = new URLSearchParams(location.search).get("hold");  // demo recording: ?hold=<s>, ?hold=0 to turn off
+  if (hold != null && /^\d{1,3}$/.test(hold)) localStorage.setItem("cs_hold", hold);
 })();
 const user = () => localStorage.getItem("cs_user") || "demo";
 
@@ -262,7 +264,7 @@ $("toResearch").onclick = async () => {
     const r = await api("/v1/research", { method: "POST", body: {
       mode: "deck", basket: toCanonicalBasket(S.items, { minCondition: $("cond").value || null }),  // C1 (R-08)
       constraints: cons, max_credits: +$("depth").value, idempotency_key: crypto.randomUUID() } });
-    S.jobId = r.job_id; save(); pollJob(); refreshTokens();
+    S.jobId = r.job_id; S.startedAt = Date.now(); save(); pollJob(); refreshTokens();
   } catch (e) {
     if (e.status === 402) return outOfTokens(e.data && e.data.details);
     setStatus($("meterText"), "Could not start research: " + e.message, "err");
@@ -300,7 +302,9 @@ function pollJob() {
             : `stopped after ${used} of ${budget} tokens; the other ${budget - used} came back`;
           return setStatus($("meterText"), `Research ${j.status}: ${why}`, "err");
         }
-        S.report = j.report; renderPrices(j.report); refreshTokens();
+        // demo recording only: ?hold=<seconds> keeps the research animation on screen at least that long
+        const hold = 1000 * (+localStorage.getItem("cs_hold") || 0) - (Date.now() - (S.startedAt || 0));
+        setTimeout(() => { S.report = j.report; renderPrices(j.report); refreshTokens(); }, Math.max(0, hold));
       } else pollJob();
     } catch (e) { setStatus($("meterText"), "Lost contact with the API: " + e.message, "err"); }
   }, 900);
