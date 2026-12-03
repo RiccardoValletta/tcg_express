@@ -74,6 +74,7 @@ ranking.rank_offers(offers, constraints) -> {"ranked", "excluded", "median_lande
 Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; otherwise dev header `X-Demo-User: <name>`.
 - `GET /health` → `{ok, use_mocks, keenable, creem, creem_mode, llm_model}`
 - `GET /v1/cards/search?q=Charizard ex 199/165` → `{query, candidates: CardCandidate[], cached, mocked, source?, catalog_built_at?}` (free, rate limited). Since R-10 live mode searches the **local card database** (`source: "local_catalog"`, partial names like `pik`, identity only: `reference_prices: []`); the upstream API (and its strict free quota) is only the fallback when the database file is missing.
+- `GET /v1/cards/{card_id}` → one C1 `CanonicalCard` (R-05b; contracts/README.md → C1) from the local card database (else a demo card); identity only; 404 `not_found` for unknown ids.
 - `GET /v1/cards/{card_id}/image` → the card image (PNG/WebP) from our cache (R-11): public (no auth, for `<img>`), downloaded once from images.pokemontcg.io with TCGdex as fallback; 404 `image_not_found` for unknown ids. `CardCandidate.image_url` is unchanged (the catalog link, used by the UI as fallback).
 - `POST /v1/deck/parse {text}` → `{items: [{line_no, raw, quantity, name, set, number, candidates, ambiguous}], errors}`
 - `POST /v1/research {mode, items: [{catalog_id, quantity}], constraints, max_credits, idempotency_key}` **or** (R-08) `{basket: CanonicalBasket (C1), constraints?, max_credits?, idempotency_key}` → `202 {job_id, status, credits_reserved, basket_id?}`. With a basket: `mode` defaults to `deck`, `max_credits` to 6 per distinct card, `basket.currency`/`min_condition` set the constraints, and the job keeps `basket_id` (C2 reuses it). Both or neither → 422 · `402 insufficient_credits {available, requested}`
@@ -146,6 +147,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 15:16: added `GET /v1/cards/{card_id}` → `CanonicalCard` (R-05b). Affects: nobody (additive).
 - 15:04: `POST /v1/research` accepts a C1 `basket` (R-08); response adds `basket_id`. Old `items` body unchanged. Affects: Bassel (C2 `basket_id` now = the C1 id).
 - 14:44: documented `keenable.search(exclude_domains, query_time)` and `published_at` in results (Bassel's request; already in code). Affects: nobody (additive).
 - 14:35: added `GET /v1/cards/{card_id}/image` (card image cache, R-11). Env `CARD_IMAGE_DIR`. Affects: nobody (additive).

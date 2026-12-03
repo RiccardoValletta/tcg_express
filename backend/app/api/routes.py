@@ -19,7 +19,9 @@ from ..integrations import catalog, creem
 from ..models.orm import CacheEntry, CheckoutSession, JobEvent, PaymentEvent, Report, ResearchJob, User
 from ..services import billing, credits
 from ..services.deck_parser import SET_CODES, parse_deck
+from .. import contracts
 from . import card_images, card_search, schemas
+from .canonical import basket_item_from_candidate
 from .deps import current_user, rate_limit
 
 router = APIRouter(prefix="/v1")
@@ -91,6 +93,18 @@ def demo_catalog(_u: User = Depends(current_user)):
     if not settings.use_mocks:
         _err(404, "not_found", "demo catalog is only available with USE_MOCKS=true")
     return {"cards": [c["card"] for c in runner._fixtures().values()], "mocked": True}
+
+
+@router.get("/cards/{card_id}")
+def card_detail(card_id: str, _u: User = Depends(current_user)):
+    """One card as a C1 `CanonicalCard` (R-05b): the local card database (R-10), else a demo-fixture card.
+    Identity only, no prices. 404 for unknown ids."""
+    cand = card_search.get(card_id) or (runner._fixtures().get(card_id) or {}).get("card")
+    if cand is None:
+        _err(404, "not_found", "unknown card id")
+    item = basket_item_from_candidate(cand, 1)
+    item.pop("quantity")
+    return contracts.CanonicalCard.model_validate(item).model_dump()
 
 
 @router.post("/deck/parse")
