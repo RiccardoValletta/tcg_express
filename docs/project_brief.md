@@ -7,7 +7,7 @@
 - **Judging:** Round 1 at 18:15, 3 min per team: 1:30 pitch+demo (live or recording) + 1:30 Q&A; top 2 per room → Final at 20:00, 2:30 on stage, not a second more. Criteria 5×20: technical execution, CREEM+Keenable integration, business logic, creativity, demo.
 - **Workshops today:** CREEM 10:30 · Keenable 11:30 · AWS/Kiro 13:00. CREEM payment access: https://www.creem.io/arctic-express-26 (Jaime). Keenable SELECT and Time Machine are highlighted by the organizers (Bassel: Time Machine price history = possible "fair price over time" evidence, P1).
 - **Assignment:** `docs/spec.md` (CardScout implementation spec). **Required sponsor APIs:** Keenable (owner: Bassel), CREEM (owner: Jaime).
-- **Tooling asked for by the spec:** Lovable (frontend), Kiro (backend specs/tests; see `.kiro/`), one GitHub repo, Python/FastAPI, OR-Tools CP-SAT, Supabase/Postgres.
+- **Tooling asked for by the spec:** ~~Lovable~~ (dropped 10:55: plain local web app at `/app/` instead), Kiro (backend specs/tests; see `.kiro/`), one GitHub repo, Python/FastAPI, OR-Tools CP-SAT, Supabase/Postgres.
 
 ## Problem and solution
 - **Problem:** TCG players overpay assembling decks (cheapest card ≠ cheapest basket once shipping is counted across sellers); collectors buy blind, without evidence on seller, condition or fair price.
@@ -68,7 +68,6 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 - **pokemontcg.io is flaky** (500/502 on 2 of 3 calls at 10:10). (owner: Bassel, next: add TCGdex fallback `api.tcgdex.net/v2/en/cards/{id}` with an id map (`sv3pt5-199` ↔ `sv03.5-199`) + cache `get_card`, fallback: fixtures for demo cards)
 - **Keenable live fetch is blocked by eBay/Cardmarket** (`target_blocked`); stored copies work but may be stale. (owner: Bassel, next: show `acquired_at` freshness prominently, prefer shop pages with live fetch `max_age_hours: 0`, fallback: label "indexed copy")
 - **TCGplayer listings render client-side**; Keenable only sees market price. Treated as reference only. (owner: Bassel)
-- **Lovable ↔ monorepo sync**: Lovable syncs its own GitHub repo; unclear if it can target `frontend/` of this repo. (owner: Riccardo, next: check Lovable GitHub settings; fallback: separate Lovable repo, linked from README, or git subtree)
 - **Public URL for CREEM webhook + Lovable preview** (https preview can't call http://localhost). (owner: Riccardo/Jaime, next: `creem listen --forward-to` CLI for local webhook, deploy backend to Render/Railway/Fly free tier; fallback: ngrok)
 - **CREEM native Customer Credits** exist (credit/debit with idempotency, no reserve). (owner: Jaime, next: P1 mirror grants/settled consumption to a CREEM credits account; fallback: internal ledger only, as labeled)
 - **Unit economics:** measure Keenable/LLM cost per action during runs before fixing credit prices. (owner: Jaime)
@@ -77,6 +76,7 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 - **Done:** scaffolding, sponsor docs verified, backend v0 (all modules), tests written, fixtures. **In progress:** human runs pytest + live checks. **Cut:** —
 
 ## Decisions log (newest first)
+- 10:58: Lovable skipped (event code rejected, currency issue). Frontend = static HTML/JS served by FastAPI at `/app/` (same origin, no tunnel).
 - 10:43: Official rules confirmed from the event page (rubric, submission, pitch timing); repo must be **public** before submission.
 - 10:21: First objectives set: deck-first, US destination, 2 Keenable sources, one paid optimization via CREEM (wallet/metering deferred), brute-force-verified basket, labeled replay.
 - 10:15: Added `JUDGING_LOG.md` + team rule to update it with every integration, judging-relevant decision or deploy.

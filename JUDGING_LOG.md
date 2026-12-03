@@ -4,14 +4,14 @@
 
 **Project** — CardScout  
 **Pitch in one sentence** — For trading-card players and collectors, CardScout is a buyer-side research agent with a credit wallet: it gathers live listing evidence across marketplaces and turns it into a verified card report or the cheapest seller-grouped deck basket, so buyers stop overpaying on prices and shipping.  
-**Demo target** — Local: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000` (offline: `USE_MOCKS=true`). Deployed URL: _not deployed yet_.  
+**Demo target** — Local web app: `cd backend && uvicorn app.main:app --port 8000` → http://localhost:8000/ (offline replay: `USE_MOCKS=true`). Deployed URL: _not deployed_.  
 **Demo revision** — `main` @ 2026-12-03 10:28. Test suite: 52 passed (offline fixture mode). Live end-to-end run: not yet verified.
 
 ## CREEM + Keenable integration (20 points)
 
 | Tool | What it does in the app | Where to find it | Benefit to the user | How to prove it |
 | --- | --- | --- | --- | --- |
-| CREEM | User buys a credit pack (50 credits, €4.99 hypothesis) → server creates a CREEM checkout → user pays on CREEM → signed `checkout.completed` webhook grants credits exactly once → research reserves credits up front, consumes per successful action, releases the rest. | Wallet screen → `POST /v1/billing/checkout`, `POST /v1/webhooks/creem` → `backend/app/integrations/creem.py`, `backend/app/api/routes.py` (`process_creem_event`), `backend/app/services/credits.py` | Pay-per-research without a subscription; spending is capped by the user's budget, and failed work isn't charged. | **Unverified live.** Built from the CREEM docs. Signature + duplicate/resend handling pass in `backend/tests/test_api.py::test_webhook_signature_and_exactly_once` (with simulated signed events, not real CREEM traffic). Live proof pending: test card 4111 1111 1111 1111 in test mode (owner: Jaime). |
+| CREEM | (Pay step at `/app/`) User buys a credit pack (50 credits, €4.99 hypothesis) → server creates a CREEM checkout → user pays on CREEM → signed `checkout.completed` webhook grants credits exactly once → research reserves credits up front, consumes per successful action, releases the rest. | Wallet screen → `POST /v1/billing/checkout`, `POST /v1/webhooks/creem` → `backend/app/integrations/creem.py`, `backend/app/api/routes.py` (`process_creem_event`), `backend/app/services/credits.py` | Pay-per-research without a subscription; spending is capped by the user's budget, and failed work isn't charged. | **Unverified live.** Built from the CREEM docs. Signature + duplicate/resend handling pass in `backend/tests/test_api.py::test_webhook_signature_and_exactly_once` (with simulated signed events, not real CREEM traffic). Live proof pending: test card 4111 1111 1111 1111 in test mode (owner: Jaime). |
 | Keenable | For a confirmed card, the agent runs Keenable search on two source families (eBay; independent shops), then Keenable fetch on chosen listing pages; Claude extracts price/shipping/condition/seller, checked in code; results become ranked offers or a basket. Also used for seller investigation and price-guide comparables. | Card research / deck screens → `POST /v1/research`, progress via `GET /v1/research/{id}` → `backend/app/integrations/keenable.py`, `backend/app/agent/tools.py` | Live, cited market evidence (URLs, freshness) instead of one marketplace's view; finds cheaper listings and the real landed cost. | **Verified live (keyless) 2026-12-03 ~10:00:** search `"Charizard ex" 199/165 151 site:ebay.com` returned eBay item pages; fetch of an eBay item (stored copy) returned price, shipping and seller feedback (`python3 scripts/sponsor_check.py keenable` ✓). Live fetch of eBay/Cardmarket is blocked (`target_blocked`), so the app uses stored copies and labels their age. Full agent run with LLM extraction: not yet run. |
 
 **One end-to-end demo showing both tools** — Buy 50 credits (CREEM test checkout → webhook → balance updates) → search "Charizard ex 199/165", pick 151 #199, budget 12 credits → watch Keenable search/fetch steps with reason codes and per-step credits → ranked offers with landed cost, seller evidence and source links; 12 reserved, unused credits released. _Status: works on labeled fixtures by design; the live end-to-end run is not yet verified._
@@ -73,6 +73,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Deployment** — n/a.
 - **Verification** — Read from the organizers' event page.
 - **Pitch evidence** — n/a.
+
+### 2026-12-03 10:58 Helsinki — Lovable dropped; local web app for the deck flow
+
+- **Decision and reason** — The Lovable event code was rejected at checkout (likely a currency mismatch), so the deck flow is a plain HTML/CSS/JS app served by the backend at `/app/`: same origin, no build step, no tunnel. CREEM's return URL now redirects back into the app, which polls credits until the verified webhook lands.
+- **Judging criteria** — Demo (runs from one command), CREEM + Keenable integration (pay step + live research timeline visible to judges).
+- **Where it lives** — `frontend/index.html`, `frontend/app.js`, `frontend/styles.css`; mount in `backend/app/main.py`; `/v1/billing/return` in `backend/app/api/routes.py`.
+- **Deployment** — Local only.
+- **Verification** — Ran the exact UI call sequence through the API in replay mode (`USE_MOCKS=true`). Deck parse picked Charizard ex #6 over #199 by collector number; the **simulated** payment granted 50 credits once; research succeeded with 25 events; basket optimal at $20.89 vs a $27.79 baseline (saving $6.90, **synthetic fixture prices**). 52 tests still pass. Not verified: in a real browser, against a real CREEM checkout, or against live Keenable data.
+- **Pitch evidence** — The basket screen: seller-grouped totals, "You save", links to each listing, and a "Replay data" banner whenever data isn't live.
 
 ## Judge presentation
 

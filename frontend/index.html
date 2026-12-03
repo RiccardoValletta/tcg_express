@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CardScout: cheapest verified deck basket</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◆</span> CardScout <span class="tag">Pokémon · US · USD</span></div>
+  <div class="who">
+    <label>User <input id="user" maxlength="32" autocomplete="off"></label>
+    <span id="credits" class="pill" title="available credits">– credits</span>
+    <span id="mode" class="pill muted"></span>
+  </div>
+</header>
+
+<ol class="stepper" id="stepper">
+  <li data-step="1" class="active">Deck</li>
+  <li data-step="2">Pay</li>
+  <li data-step="3">Research</li>
+  <li data-step="4">Basket</li>
+</ol>
+
+<main>
+  <!-- STEP 1 -->
+  <section id="step1" class="card">
+    <h2>1 · Your deck</h2>
+    <p class="hint">One card per line: <code>4 Card Name (SET) 123</code>. Destination: <b>United States (USD)</b>. Cards are never substituted silently.</p>
+    <textarea id="deck" rows="6" spellcheck="false">4 Charmander (MEW) 4
+3 Charmeleon (MEW) 5
+2 Charizard ex (MEW) 6</textarea>
+    <div class="row"><button id="parse" class="primary">Check deck</button><span id="parseStatus" class="status"></span></div>
+    <div id="lines"></div>
+    <div id="parseErrors"></div>
+    <div class="row"><button id="toPay" class="primary" disabled>Continue to payment →</button></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="card hidden">
+    <h2>2 · Pay for the optimization</h2>
+    <div class="product">
+      <div><b>Deck optimization</b><div class="hint">Live offers from eBay + independent shops via Keenable, seller-grouped basket, savings vs baseline.</div></div>
+      <div class="price"><span id="price">…</span> <span class="hint">(CREEM test mode)</span><div id="priceNote" class="hint"></div></div>
+    </div>
+    <p class="hint">Credits are granted only after CREEM's signed webhook is verified on the server. The redirect alone never unlocks anything.</p>
+    <div class="row">
+      <button id="checkout" class="primary">Pay with CREEM</button>
+      <button id="simulate" class="hidden">Simulate payment (test)</button>
+      <span id="payStatus" class="status"></span>
+    </div>
+    <div class="row"><button id="toResearch" class="primary" disabled>Run research →</button></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="card hidden">
+    <h2>3 · Research</h2>
+    <div class="meter"><div id="meterFill"></div></div>
+    <div class="row"><span id="meterText" class="status"></span><button id="cancel" class="ghost">Cancel</button></div>
+    <ol id="timeline" class="timeline"></ol>
+  </section>
+
+  <!-- STEP 4 -->
+  <section id="step4" class="card hidden">
+    <h2>4 · Your basket</h2>
+    <div id="banner"></div>
+    <div id="totals" class="totals"></div>
+    <div id="groups"></div>
+    <div id="unfulfilled"></div>
+    <details id="excludedBox"><summary>Excluded offers</summary><div id="excluded"></div></details>
+    <div id="limits"></div>
+    <div class="row"><button id="restart" class="ghost">New deck</button></div>
+  </section>
+</main>
+<footer>Prices are asking prices from listing pages, not sales history. Unknown shipping is never treated as free. Purchases happen on the sellers' sites.</footer>
+<script src="app.js"></script>
+</body>
+</html>

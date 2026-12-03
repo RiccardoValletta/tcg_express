@@ -167,10 +167,12 @@ def billing_checkout(body: schemas.CheckoutRequest, s: Session = Depends(get_ses
     return {"checkout_id": cs.id, "checkout_url": res["checkout_url"], "mocked": False}
 
 
-@router.get("/billing/return")
+@router.get("/billing/return", include_in_schema=False)
 def billing_return():
     """Redirect target. NOT proof of payment: the UI polls GET /v1/credits until the webhook grant lands."""
-    return {"message": "Payment submitted. Credits appear once CREEM's signed webhook is verified."}
+    from fastapi.responses import RedirectResponse
+
+    return RedirectResponse("/app/?checkout=returned")
 
 
 @router.post("/billing/mock-pay/{checkout_id}")

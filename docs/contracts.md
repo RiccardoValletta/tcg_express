@@ -7,7 +7,7 @@
 | Service | Owner | Run command | URL |
 |---|---|---|---|
 | API (+ bounded worker threads) | Riccardo | `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000` | `http://localhost:8000` (`/docs` = Swagger, `/openapi.json`) |
-| Frontend (Lovable) | Riccardo | Lovable preview / `cd frontend && npm run dev` | set `VITE_API_BASE_URL` |
+| Frontend (static, served by the API) | Riccardo | same process | `http://localhost:8000/app/` (`/` redirects there) |
 
 ## Repository layout
 ```
@@ -77,7 +77,7 @@ Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; 
 - `POST /v1/research/{id}/cancel` → `{job_id, status, cancel_requested}`
 - `GET /v1/credits` → `{available, reserved, spent, packs: [{pack, credits, price_minor, currency, available}]}`
 - `POST /v1/billing/checkout {pack}` → `{checkout_id, checkout_url, mocked}`. Redirect to `checkout_url`; on return, poll `/v1/credits`.
-- `GET /v1/billing/return`: redirect landing; **not** proof of payment.
+- `GET /v1/billing/return`: redirect landing → 307 to `/app/?checkout=returned`; **not** proof of payment.
 - `POST /v1/billing/mock-pay/{checkout_id}`: only when `USE_MOCKS=true`.
 - `POST /v1/webhooks/creem`: raw body, header `creem-signature` (hex HMAC-SHA256). → `{outcome: granted|duplicate|duplicate_checkout|ignored|rejected_*}`
 
@@ -129,4 +129,5 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck, synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 10:58: frontend served at `/app/`; `/v1/billing/return` now redirects to the app. Affects: Jaime (CREEM success_url flow).
 - 10:10: v0 contract. Affects: everyone.

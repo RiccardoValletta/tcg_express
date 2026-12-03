@@ -4,7 +4,10 @@ from __future__ import annotations
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from pathlib import Path
+
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router
 from .config import settings
@@ -34,9 +37,14 @@ async def _validation_error(_req: Request, exc: RequestValidationError):
                                                   "details": {"errors": exc.errors()}})
 
 
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+if FRONTEND_DIR.is_dir():  # local web app, same origin as the API (Lovable skipped, see JUDGING_LOG)
+    app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="app")
+
+
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse("/docs")
+    return RedirectResponse("/app/" if FRONTEND_DIR.is_dir() else "/docs")
 
 
 @app.get("/health")

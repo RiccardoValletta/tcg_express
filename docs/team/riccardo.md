@@ -23,12 +23,13 @@
 - 09:40 push scaffolding · 11:00 Lovable screens on fixtures · 12:00 e2e-green · 15:00 deploy · 16:00 freeze + video
 
 ## Now
-- Minimal UI for the First objectives: deck input → pay (CREEM) → progress → basket with baseline diff + source links + labels.
+- Local UI done (`frontend/`, at `/app/`): test with live data once Bassel/Jaime land; record the video at 16:30.
 - Update `docs/contracts.md` for Jaime's paid-unlock endpoint once agreed; wire the replay (Objective 4).
 ## Done
 - Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 10:58 — Lovable dropped; local deck-flow UI served at /app/, billing return redirects into it (files: frontend/*, backend/app/main.py, backend/app/api/routes.py)
 - 10:28 — deps installed, pytest 52 passed; JUDGING_LOG updated (files: JUDGING_LOG.md, docs/checklist.md)
 - 10:10 — scaffolding + backend v0 by lead agent (files: everything)
 ## Next

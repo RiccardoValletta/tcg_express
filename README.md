@@ -11,7 +11,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -r backend/req
 cd backend && pytest -q         # all tests run offline in fixture mode
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
-Open http://localhost:8000/docs. No keys? `USE_MOCKS=true uvicorn app.main:app --port 8000` runs the whole flow on **labeled fixtures**, including a mock checkout.
+Open http://localhost:8000/ (the web app at `/app/`; API docs at `/docs`). No keys? `USE_MOCKS=true uvicorn app.main:app --port 8000` runs the whole flow on **labeled fixtures**, including a mock checkout.
 
 Quick API walkthrough (dev auth header):
 ```bash
@@ -28,7 +28,7 @@ Sponsor smoke test (stdlib only, never prints secrets): `python3 scripts/sponsor
 ## How it works
 ```mermaid
 flowchart TD
-  UI[Lovable web app] --> API[FastAPI /v1]
+  UI[Web app /app/] --> API[FastAPI /v1]
   API --> DB[(Postgres / SQLite)]
   API --> JOB[Bounded research worker]
   JOB --> POL[Deterministic policy: next action + reason code]
