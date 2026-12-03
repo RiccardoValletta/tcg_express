@@ -67,8 +67,11 @@ A card is **a name plus a unique identifier** (TASKS.md D-13):
 `BasketItem` = `{card_id, card_id_issuer, identifiers[], game:"pokemon", name, set_id, set_name, number, printed_total,
 variant|null, language:"en", rarity, image_url, quantity 1..60}`.
 Unique `card_id` per basket (merge quantities). Mapping from today's `CardCandidate`: `catalog_id→card_id`
-(`card_id_issuer:"pokemontcg.io"`), `set_code→set_id`, `collector_number→number`, rest 1:1; `variant` is new (null until
-the catalog exposes printings).
+(`card_id_issuer:"pokemontcg.io"`), `collector_number→number`, rest 1:1; `variant` is new (null until the catalog
+exposes printings). `set_id` is always the **catalog** set id (`sv3pt5`): live pokemontcg.io puts the printed code
+(`MEW`) in `set_code`, so the producer takes the set id from the catalog id and adds the printed code as a
+`manufacturer` alias (`"MEW 006/165"`); no alias when the printed code is unknown. Producer:
+`backend/app/api/canonical.py` (`basket_item_from_candidate`, `canonical_basket`), tested in `tests/test_canonical.py`.
 
 ## C2 `AugmentedBasket` (Bassel → UI + Jaime)
 `{contract_version, basket_id, research_job_id, currency, researched_at, data_label, items:[AugmentedItem]}`;
@@ -123,6 +126,8 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 13:37: **C1 signed off by Riccardo** (R-02), incl. card identity D-13 for the C1 side. No payload change;
+  clarified the `set_id` mapping (catalog set id, printed code → `manufacturer` alias) and added the real producer.
 - 2026-12-03 13:24: v1 revised (still proposed). Card identity = name + unique id: `card_id_issuer` + `identifiers[]`
   (manufacturer/seller/marketplace/catalog aliases); `Listing.vendor_product_id`, `match_confidence`, `match_reasons`;
   `AugmentedItem.research_page_url` + C2b placeholder owned by Bassel. Decisions D-10, D-12, D-13 (Jaime, team).
