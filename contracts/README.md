@@ -98,11 +98,18 @@ plus a per-card research page. Both are free (D-10): no payment gate on C2 or C2
     shown in `listings` with their price and a note.
   - **No reference price** in the job's currency → the outlier check is skipped (nothing is excluded as an outlier).
 
-## C2b `CardResearchPage` (Bassel → per-card page): **defined by Bassel** (TASKS.md B-18)
-What one card's research page shows (listings, evidence, how the average and best listing were chosen) is Bassel's
-design. Fixed so far: it is reached from `AugmentedItem.research_page_url`, is keyed by `research_job_id` + `card_id`,
-reuses `Listing` for every price, and follows the rules above (provenance, `mocked`, asking prices). Until B-18 lands
-the field is `null` and the UI hides the link.
+## C2b `CardResearchPage` (Bassel → per-card research page; B-18, PROPOSED 15:34)
+`GET /v1/research/{research_job_id}/cards/{card_id}` (owner-scoped, free like C2). `AugmentedItem.research_page_url`
+holds that path. Payload: `{contract_version, research_job_id, card: BasketItem, currency, researched_at, data_label,
+research: Research, best_listing|null, best_listing_covers_quantity|null, listings: [Listing], exclusions: [{reason, count}],
+evidence: [{listing_id, field, value|null, url, source_type, retrieved_at, confidence}], explanation: {average, best_listing}}`.
+- Same numbers as the card's C2 item (`research`, `best_listing`); the page adds *why*: every listing (comparable or not),
+  the exclusion counts by reason (`no_price`, `identity_unconfirmed`, `unsupported_currency`, `other_currency`, `sold_out`,
+  `condition_not_allowed`, `price_outlier`, plus `duplicate` merges), per-field evidence with source URL and retrieval
+  time, and a plain-language explanation of the average and the best-listing choice.
+- Validated: listings belong to the card; `best_listing` is one of them; evidence points at listings on the page;
+  exclusions (except `duplicate`) add up to `research.excluded_listing_count`; one currency.
+- Fixture: `fixtures/card_research_page.demo.json` (Charmander from the C2 demo). Schema: `schemas/card_research_page.v1.schema.json`.
 
 Mapping from today's runner `Offer` (`backend/app/agent/runner.py`, `docs/contracts.md`): `offer_id→listing_id`,
 `seller_key→vendor_id`, `seller_name→vendor_name`, `url→listing_url`, `external_id→vendor_product_id`, `match_confidence`/`match_reasons` 1:1, `price_minor→unit_price_minor`,
@@ -135,6 +142,9 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
+- 2026-12-03 15:34: C2b `CardResearchPage` defined (B-18, Bassel; PROPOSED, needs Jaime + Riccardo): model, fixture, schema,
+  `test_card_research_page_rules`; `research_page_url` documented as `/v1/research/{job_id}/cards/{card_id}`.
+  Additive (new payload), no change to C1–C5.
 - 2026-12-03 14:26: **C2 signed off by Bassel (B-01).** `AugmentedBasket`/`Research`/`Listing` v1 checked against real
   runner output (live card + deck runs 12:24): all fields producible; the gaps (unpriced offers, eBay without seller
   name, unknown condition, wrong-item outliers) are covered by the D-15 builder rules, no payload change.

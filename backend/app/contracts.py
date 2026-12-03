@@ -160,8 +160,8 @@ class AugmentedItem(BasketItem):
     best_listing: Listing | None = Field(None, description="lowest qualifying unit price; null when none qualifies")
     best_listing_covers_quantity: bool | None = Field(None, description="false = best listing has less stock than requested")
     listings: list[Listing] | None = Field(None, description="all comparable listings (optional; detail pages / Pro)")
-    research_page_url: str | None = Field(None, description="per-card research page for this job (content defined by "
-                                                            "Bassel, contract C2b); null until it exists")
+    research_page_url: str | None = Field(None, description="per-card research page for this job (C2b "
+                                                            "CardResearchPage): /v1/research/{job_id}/cards/{card_id}")
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -193,6 +193,71 @@ class AugmentedBasket(_Model):
         for it in self.items:
             if it.research.currency != self.currency:
                 raise ValueError("single currency per basket (ADR-007)")
+        return self
+
+
+# ---------------------------------------------------------------- Bassel -> per-card research page (C2b)
+ExclusionReason = Literal["no_price", "identity_unconfirmed", "unsupported_currency", "other_currency", "sold_out",
+                          "condition_not_allowed", "price_outlier", "duplicate"]
+
+
+class ListingEvidence(_Model):
+    """Where one value of one listing came from (provenance for every number on the page)."""
+    listing_id: str
+    field: str = Field(description="e.g. 'price', 'shipping', 'condition', 'seller_name', 'collector_number'")
+    value: str | None = None
+    url: str = Field(pattern=r"^https?://", description="the page the value was read from")
+    source_type: Literal["keenable_fetch", "fixture", "catalog"]
+    retrieved_at: str = Field(description="ISO 8601 UTC")
+    confidence: float = Field(ge=0, le=1)
+
+
+class ExclusionCount(_Model):
+    reason: ExclusionReason
+    count: int = Field(ge=1)
+
+
+class ResearchExplanation(_Model):
+    average: str = Field(description="plain words: which listings the average used and why others were left out")
+    best_listing: str = Field(description="plain words: why this listing is the best offer (or why there is none)")
+
+
+class CardResearchPage(_Model):
+    """C2b: everything behind one card's numbers in one research job. Free, like C2 (D-10/D-14).
+    Served at `GET /v1/research/{research_job_id}/cards/{card_id}`; `AugmentedItem.research_page_url` points here."""
+    contract_version: Literal["1"] = CONTRACT_VERSION
+    research_job_id: str
+    card: BasketItem
+    currency: Currency
+    researched_at: str
+    data_label: Literal["live", "mixed", "fixture"]
+    research: Research
+    best_listing: Listing | None = None
+    best_listing_covers_quantity: bool | None = None
+    listings: list[Listing] = Field([], description="every listing found for this card, comparable or not")
+    exclusions: list[ExclusionCount] = Field([], description="why offers were left out of the numbers, by reason")
+    evidence: list[ListingEvidence] = Field([], description="provenance per listing field")
+    explanation: ResearchExplanation
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        cid = self.card.card_id
+        if any(li.card_id != cid for li in self.listings):
+            raise ValueError("listings must all belong to this card")
+        ids = {li.listing_id for li in self.listings}
+        if self.best_listing is not None:
+            if self.best_listing.listing_id not in ids:
+                raise ValueError("best_listing must be one of listings")
+            if self.best_listing.currency != self.research.currency:
+                raise ValueError("best_listing currency must equal research currency")
+        if self.research.status in ("no_offers", "failed") and self.best_listing is not None:
+            raise ValueError("no best_listing when research status is no_offers/failed")
+        if any(e.listing_id not in ids for e in self.evidence):
+            raise ValueError("evidence must point at a listing on this page")
+        if self.research.currency != self.currency:
+            raise ValueError("single currency per page")
+        if sum(e.count for e in self.exclusions if e.reason != "duplicate") != self.research.excluded_listing_count:
+            raise ValueError("exclusions (except duplicates) must add up to research.excluded_listing_count")
         return self
 
 
@@ -327,6 +392,7 @@ class OrderConfirmation(_Totals):
 SCHEMAS: dict[str, type[BaseModel]] = {
     "canonical_basket.v1": CanonicalBasket,
     "augmented_basket.v1": AugmentedBasket,
+    "card_research_page.v1": CardResearchPage,
     "quote_request.v1": QuoteRequest,
     "checkout_quote.v1": CheckoutQuote,
     "order_confirmation.v1": OrderConfirmation,

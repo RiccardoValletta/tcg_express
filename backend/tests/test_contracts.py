@@ -17,6 +17,7 @@ from app import contracts as C
 ROOT = Path(__file__).resolve().parents[2] / "contracts"
 FX = {p.stem: json.loads(p.read_text()) for p in (ROOT / "fixtures").glob("*.json")}
 MODEL_FOR = {"canonical_basket.demo": C.CanonicalBasket, "augmented_basket.demo": C.AugmentedBasket,
+             "card_research_page.demo": C.CardResearchPage,
              "quote_request.demo": C.QuoteRequest, "checkout_quote.demo": C.CheckoutQuote,
              "order_confirmation.simulation": C.OrderConfirmation}
 
@@ -125,3 +126,19 @@ def test_card_identity_rules():
     card = copy.deepcopy(item)
     card["identifiers"].append({"kind": "seller", "issuer": "shopa.example", "value": "SKU-CHAR-004", "url": None})
     C.BasketItem.model_validate(card)                                  # seller-provided ids are accepted aliases
+
+
+def test_card_research_page_rules():
+    """C2b (B-18): one card's research page is consistent with itself and with C2."""
+    page = FX["card_research_page.demo"]
+    item = next(i for i in FX["augmented_basket.demo"]["items"] if i["card_id"] == page["card"]["card_id"])
+    assert page["research"] == item["research"] and page["best_listing"] == item["best_listing"]
+    assert {e["listing_id"] for e in page["evidence"]} <= {li["listing_id"] for li in page["listings"]}
+    bad = copy.deepcopy(page); bad["best_listing"] = {**bad["best_listing"], "listing_id": "not-on-page"}
+    _bad(C.CardResearchPage, bad)                                   # best must be one of the listings
+    bad = copy.deepcopy(page); bad["evidence"][0]["listing_id"] = "ghost"
+    _bad(C.CardResearchPage, bad)                                   # evidence must point at a listing here
+    bad = copy.deepcopy(page); bad["exclusions"] = [{"reason": "no_price", "count": 2}]
+    _bad(C.CardResearchPage, bad)                                   # exclusions must add up to the research count
+    bad = copy.deepcopy(page); bad["research"] = {**bad["research"], "status": "no_offers"}
+    _bad(C.CardResearchPage, bad)                                   # no best listing without offers
