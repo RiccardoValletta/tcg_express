@@ -117,7 +117,7 @@
   "captured_at_per_run": {
    "card": "2026-12-03T14:00:46Z"
   },
-  "demo_edit": "demo/jaime-recording branch only: 2 recorded prices set by hand to the live listing at 17:50 Helsinki (PokePursuit Charmander $0.23 -> $1.99, eBay 286716206253 Charizard ex 199 $299.99 -> $270.00). Not on main."
+  "demo_edit": "demo/jaime-recording branch only: 2 recorded prices set by hand to the live listing at 17:50 Helsinki (PokePursuit Charmander $0.23 -> $1.99, eBay 286716206253 Charizard ex 199 $299.99 -> $270.00). Not on main. Also eBay 286434743190 Charmander $1.00 -> $1.99 (17:50)."
  },
  "cards": {
   "sv3pt5-4": {
@@ -474,7 +474,7 @@
       "card_name": "Charmander",
       "set_name": "Scarlet & Violet 151",
       "collector_number": "004/165",
-      "price": "1.00",
+      "price": "1.99",
       "currency": "USD",
       "shipping": "1.49",
       "shipping_scope": "unknown",
@@ -488,7 +488,7 @@
       "in_stock": true,
       "notes": "Ungraded, Near Mint or Better. Ships via eBay Standard Envelope from Frisco, TX. Seller does not accept returns. Language inferred from card number suffix 'EN'."
      },
-     "page_text": "US $1.00 Condition: 3 available Shipping: US $1.49eBay Standard Envelope for eligible items up to $20. Located in: Frisco, Texas, United States Delivery: Estimated between Thu, Feb 26 and Tue, Mar 3 to 97818 Returns: Seller does not accept returns. If the item you received doesn't match the listing description, your purchase may be eligible for eBay Money Back Guarantee if the return request is made within 3 days from delivery. About this item Item specifics Condition Ungraded - Near mint or better: Not in original packaging or professionally graded Game Pokémon Card Name Charmander (004/165) [Scarlet & Violet 151] Card Number SV151-004-EN-NH-1 Graded No Card Condition Near Mint or Better Item description from the seller"
+     "page_text": "US $1.99 Condition: 3 available Shipping: US $1.49eBay Standard Envelope for eligible items up to $20. Located in: Frisco, Texas, United States Delivery: Estimated between Thu, Feb 26 and Tue, Mar 3 to 97818 Returns: Seller does not accept returns. If the item you received doesn't match the listing description, your purchase may be eligible for eBay Money Back Guarantee if the return request is made within 3 days from delivery. About this item Item specifics Condition Ungraded - Near mint or better: Not in original packaging or professionally graded Game Pokémon Card Name Charmander (004/165) [Scarlet & Violet 151] Card Number SV151-004-EN-NH-1 Graded No Card Condition Near Mint or Better Item description from the seller"
     }
    },
    "sellers": {
