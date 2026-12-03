@@ -53,4 +53,5 @@ Decisions: `docs/decisions.md` · Contracts: `docs/contracts.md` · Checklist: `
 - Anthropic Claude: structured listing extraction
 - Pokémon TCG API (pokemontcg.io): card catalog and reference prices
 - Google OR-Tools (CP-SAT): basket optimization
+- PokemonTCG/pokemon-tcg-data (GitHub): local card database (names, sets, numbers, image links), built by `scripts/build_card_db.py`
 - FastAPI, SQLAlchemy, httpx, Pydantic, PyJWT
