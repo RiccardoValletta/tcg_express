@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 14:46
+- **Last updated:** 15:10
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -24,6 +24,7 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
+- **J-24 done** on `feat/jaime-J-24-price-comparison` (stacked on J-23; PR needs Riccardo's OK for `flow.js`). D-16: no orders/quote; saving = research average vs best price, cards only.
 - **J-20 done** on `feat/jaime-J-20-tokens` (PR pending Riccardo's review: routes/conftest). Business model D-14: signup tokens → CREEM token packs or CREEM subscription with a rolling 5 h token window.
 - Next eligible: **J-03** checkout quote (C3→C4) against the C2 fixture; J-19 (more CREEM value, P1).
 - Demo machine `.env`: `PAY_PER_REPORT=false` (set here 14:05), `SIGNUP_BONUS_CREDITS` > 0 (e.g. 20) so new users get tokens.
@@ -39,6 +40,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 15:10 feat/jaime-J-24-price-comparison — live test run fixes: saving = research average vs best price over found cards (D-16), cards-not-found section, stock note, low-price flag ranks last, seller names + unused sources marked, run.py detects local Anthropic login; J-03..J-10 dropped (files: backend/app/services/billing.py, backend/app/optimizer/ranking.py, frontend/flow.js, frontend/flow.html, frontend/theme.css, run.py, backend/tests/test_price_comparison.py, TASKS.md, JUDGING_LOG.md)
 - 14:46 feat/jaime-J-23-dev-overrides — DEV_TOKENS / DEV_PRO testing shortcuts with a DEV badge; new env names in .env.example (files: backend/app/services/credits.py, backend/app/services/billing.py, frontend/flow.js, backend/tests/test_dev_overrides.py, backend/tests/conftest.py, .env.example, TASKS.md)
 - 14:28 feat/jaime-J-22-token-page — demo page matches D-14: token balance + top-ups, no fee/pay step, links public after research; open deck reports carry the price summary; run.py --mock signup tokens (files: frontend/flow.js, frontend/flow.html, backend/app/services/billing.py, backend/tests/test_billing.py, run.py, TASKS.md, JUDGING_LOG.md)
 - 14:10 integration/checkpoint-1 — synced main: merged PR #1 (R-02 C1 sign-off) + PR #7 (B-06/B-07 average + best listing), PR #6 builder rules without the source lock (D-15); tag checkpoint-1 (files: contracts/README.md, backend/app/contracts.py, contracts/schemas/, TASKS.md, JUDGING_LOG.md)
@@ -64,6 +66,8 @@
 ## Blocked
 - (none)
 ## Requests to others
+- [open] To Riccardo (**review**, J-24 touches your files): `frontend/flow.js` / `flow.html` / `theme.css`: price table and summary use `report.preview.comparison` (D-16), "Cards not found" section, seller names in headings, sources not used marked with the reason. Preview gains `comparison`, `not_found` and per-line `research_avg_unit_minor`, `research_best_unit_minor`, `best_covers_quantity`, `comparable_listings`, `best_line_minor`, `stock_note` (additive).
+- [open] To Bassel: in `runner.py` card mode, pass the catalog market price to ranking: `ranking.rank_offers(st.offers, cons, reference_minor=<USD tcgplayer market_minor of st.card or None>)` so offers < 0.5× market are flagged `price_far_below_market` and ranked last (today only the 0.6× median check applies).
 - [open] To Riccardo (**review**, J-20 touches your files): `api/routes.py` (`create_research`: subscribers reserve via `credits.reserve_with_window`; `GET /v1/credits` adds `plan`, `window`, `spendable`; billing routes use `billing.mock_payments()`), `tests/conftest.py` (pins `MOCK_PAYMENTS`, `WINDOW_*`). Contract update for `docs/contracts.md` (D-14): `GET /v1/credits` → `{available, reserved, spent, plan: free|pro, window: null|{limit, used, remaining, hours, next_free_at}, spendable, packs}`; research for subscribers spends the window first; the per-optimization unlock section is retired (PAY_PER_REPORT off). UI: token balance + window, "Buy tokens", "Subscribe"; drop the pay-to-unlock step.
 - [obsolete 14:00, D-14] All earlier requests about the pay-per-optimization unlock, the per-card unlock and C2 `source_locked` fields.
 - [open] To Riccardo: sign off contract C1 incl. card identity D-13 (TASKS.md R-02). D-10 decided by Jaime 13:24; D-12 decided as interim (local demo catalog until your search engine): please update the owned-dirs lists in `CLAUDE.md`/project brief. Please add `TASKS.md` + `contracts/README.md` to the session-start reading list in `CLAUDE.md` (owner-only file); `AGENTS.md` already says it.

@@ -213,6 +213,7 @@ def build_preview(report: dict) -> dict:
                       "items_minor": pc["items"] if pc["qty"] else None,
                       "fulfilled": pc["qty"], "missing": missing.get(cid, 0)})
     total = b.get("total_minor")
+    comparison, not_found = _comparison(report, lines, cur)
     return {
         "cards": len(lines), "offers_found": len(offers), "sellers": len(groups), "currency": cur,
         "lines": lines,
@@ -226,7 +227,61 @@ def build_preview(report: dict) -> dict:
         "market_total_minor": market_total if market_complete and lines else None,
         "unfulfilled": b.get("unfulfilled") or [],
         "solver_status": b.get("status"), "partial": bool(b.get("partial")),
+        "comparison": comparison,
+        "not_found": not_found,
     }
+
+
+def _research_numbers(card_entry: dict, card_id: str, quantity: int, offers: list[dict], currency: str) -> dict:
+    """Per card, from the same rules as the C2 endpoint (D-15, Bassel's B-06/B-07): research average asking price
+    and best qualifying price. Imported lazily so billing has no hard import cycle with the agent package."""
+    from ..agent.augmented import offer_to_listing
+    from ..services.normalize import average_asking_price, best_qualifying_listing
+    listings = [li for li in (offer_to_listing(o) for o in offers if o.get("card_id") == card_id) if li]
+    ref = next((int(r["market_minor"]) for r in (card_entry.get("card") or {}).get("reference_prices") or []
+                if (r.get("currency") or "").upper() == currency and r.get("market_minor")), None)
+    nums = average_asking_price(listings, currency, None, ref)
+    best, covers = best_qualifying_listing(listings, max(quantity, 1), currency, None, ref)
+    return {"avg": nums["average_asking_price_minor"], "count": nums["comparable_listing_count"],
+            "best": best["unit_price_minor"] if best else None, "covers": covers}
+
+
+def _comparison(report: dict, lines: list[dict], cur: str) -> tuple[dict, list[dict]]:
+    """D-16 saving (Jaime, 15:10): cards only, over the cards the research priced.
+    market = Σ qty × research average asking price; ours = Σ qty × best price found; saving = market − ours.
+    Delivery is shown apart (it is in the basket total the user actually pays). Cards without comparable
+    listings are listed in `not_found` instead of silently dropping the whole comparison."""
+    offers = report.get("offers") or []
+    cards = report.get("cards") or {}
+    market = ours = compared = 0
+    not_found = []
+    for ln in lines:
+        cid, qty = ln["card_id"], ln["quantity"]
+        r = _research_numbers(cards.get(cid) or {}, cid, qty, offers, cur)
+        ln.update({"research_avg_unit_minor": r["avg"], "research_best_unit_minor": r["best"],
+                   "best_covers_quantity": r["covers"], "comparable_listings": r["count"],
+                   "best_line_minor": r["best"] * qty if r["best"] is not None else None, "stock_note": None})
+        if r["avg"] is None or r["best"] is None:
+            not_found.append({"card_id": cid, "name": ln.get("name"), "quantity": qty,
+                              "reason": "no comparable listing found (none priced in " + cur + " for this exact card)"})
+            continue
+        compared += 1
+        market += r["avg"] * qty
+        ours += r["best"] * qty
+        if ln["missing"]:
+            not_found.append({"card_id": cid, "name": ln.get("name"), "quantity": ln["missing"],
+                              "reason": f"only {ln['fulfilled']} of {qty} copies found in stock"})
+        if ln["fulfilled"] and ln["items_minor"] is not None and ln["items_minor"] > r["best"] * ln["fulfilled"]:
+            ln["stock_note"] = ("The best price doesn't cover every copy (a listing that doesn't state its stock "
+                                "counts as 1 copy), so the other copies come from the next cheapest listings.")
+    comparison = {
+        "basis": "research_average_vs_best_price", "cards_only": True, "currency": cur,
+        "cards_compared": compared, "cards_total": len(lines),
+        "market_minor": market if compared else None,
+        "ours_minor": ours if compared else None,
+        "savings_minor": market - ours if compared else None,
+    }
+    return comparison, not_found
 
 
 # ---------- gating ----------

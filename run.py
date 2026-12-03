@@ -94,7 +94,12 @@ def status_line(dotenv: dict[str, str], mock: bool) -> None:
     if not mock:
         say(f"CREEM_API_KEY: {creem} · CREEM_PRODUCT_CREDITS_SMALL: {state('CREEM_PRODUCT_CREDITS_SMALL')} · "
             f"CREEM_WEBHOOK_SECRET: {state('CREEM_WEBHOOK_SECRET')}")
-        say(f"ANTHROPIC_API_KEY: {state('ANTHROPIC_API_KEY')} (missing -> listing extraction falls back to labeled fixtures) · "
+        claude = state("ANTHROPIC_API_KEY")
+        if claude == "missing" and (Path.home() / ".config" / "anthropic" / "credentials").exists():
+            claude = "not in .env, using your local Anthropic login (~/.config/anthropic)"
+        elif claude == "missing":
+            claude = "missing (listing extraction falls back to labeled fixtures)"
+        say(f"Claude: {claude} · "
             f"KEENABLE_API_KEY: {state('KEENABLE_API_KEY')} (missing = keyless)")
 
 

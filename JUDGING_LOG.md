@@ -312,6 +312,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `backend/tests/test_augmented.py` (7 tests: valid C2 from a fixture deck job, owner 404, 409 while running, 402 when the report is locked, D-15 mapping, wrong item visible but never best, per-card `no_offers`). **Live** deck run (`USE_MOCKS=false`, Keenable + Claude): 22 live steps, 0 mocked → valid C2, `data_label: live`. Charmander best 23¢ (PokePursuit TCG, 11 in stock), Charmeleon 50¢ (one suspected wrong item excluded), Charizard ex `partial`: best $7.00 on eBay with unknown stock for 2 copies.
 - **Pitch evidence** — "Every card tells you what we found, what we threw out and why, and whether the best offer can actually fill your order."
 
+### 2026-12-03 15:10 Helsinki — Honest deck saving, cards not found, suspicious prices ranked last (J-24, D-16)
+
+- **Decision and reason** — A full live test run (beginner deck, Keenable key + Claude, 33 live steps, 0 mocked) showed "Manual search –" and "You save –" because 2 of 6 cards had no usable listing, and a $115 Charizard ex 199 (market ≈ $323) ranked first. Jaime decided (D-16): users buy directly from the sellers (no quote/order flow; CREEM sells only tokens and Pro), and the saving is **cards only**: research average asking price × quantity minus best price found × quantity, over the cards the research priced, with the unpriced cards listed under "Cards not found". Delivery is shown apart and included in "You pay the sellers". Offers below 0.5× the catalog market price (or 0.6× the median of the offers found) get a risk flag and rank after normal offers.
+- **Judging criteria** — Business logic (a saving the buyer can check: average vs best of the same live evidence, nothing invented for missing cards), demo (the saving shows up even when a card isn't found), technical execution (reuses the C2 rules, tested).
+- **Where it lives** — Deck page → step 2 table + "Your saving" → `report.preview.comparison` / `not_found` from `backend/app/services/billing.py` (`_comparison`); ranking in `backend/app/optimizer/ranking.py`; UI `frontend/flow.js`.
+- **Deployment** — Local; branch `feat/jaime-J-24-price-comparison`.
+- **Verification** — `pytest -q` 146 passed (7 new in `test_price_comparison.py`). The stored live beginner-deck report re-rendered in headless Chrome: 4 of 6 cards compared, market average $19.14 vs best prices $15.92, **save $3.22 on the cards**; you pay the sellers $59.30 incl. $22.13 delivery (estimated shipping labeled); Pidgeotto and Pidgeot ex listed as not found; 11 sources marked "not used" with the reason. The low-price ordering is unit-tested; in live card jobs only the median check applies until the runner passes the market price (requested from Bassel).
+- **Pitch evidence** — "We compare the average asking price we found with the best one, card by card, and we tell you which cards we couldn't find instead of hiding them."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

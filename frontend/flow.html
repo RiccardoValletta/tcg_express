@@ -71,11 +71,12 @@
     <div id="results2" class="hidden">
       <div id="banner2"></div>
       <table class="prices">
-        <thead><tr><th>Card</th><th class="n">Qty</th><th class="n">Market price</th><th class="n">Best price found</th><th class="n">Line total</th></tr></thead>
+        <thead><tr><th>Card</th><th class="n">Qty</th><th class="n" title="Mean asking price of the comparable listings our research found">Average price</th><th class="n">Best price found</th><th class="n">Qty × best price</th></tr></thead>
         <tbody id="priceRows"></tbody>
         <tfoot id="priceFoot"></tfoot>
       </table>
       <div class="totals" id="saveStats"></div>
+      <div id="notFound2"></div>
       <div id="feeLine" class="feeline"></div>
       <div class="row">
         <button id="back1" class="ghost">← Edit deck</button>
@@ -104,8 +105,8 @@
     <h3 class="sub">Buy from these sellers</h3>
     <p class="hint">CardScout doesn't place orders for you (CREEM sells research tokens, not the cards). Open each seller and check out there: everything from one seller ships together.</p>
     <div id="sellers"></div>
-    <div id="unfulfilled"></div>
     <div id="allSources"></div>
+    <div id="unfulfilled"></div>
     <div class="row"><button id="restart" class="ghost">Start a new deck</button></div>
   </section>
 </main>
