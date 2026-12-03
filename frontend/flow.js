@@ -84,10 +84,10 @@ async function refreshTokens() {
     const h = await api("/health");
     S.mocked = h.use_mocks;
     $("mode").textContent = h.use_mocks ? "demo data · simulated payments" : "live · CREEM test mode";
-    $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted");
+    $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted hidden");  // J-40: only the demo-data warning shows in the nav
     if (h.use_mocks) await loadDemoCatalog(); else await loadBrowse();
     search(true);
-  } catch { $("mode").textContent = "API offline"; }
+  } catch { $("mode").textContent = "API offline"; $("mode").className = "pill warn"; }
   await refreshPlan();
 })();
 

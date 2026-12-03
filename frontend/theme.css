@@ -530,3 +530,6 @@ details.cs-log { margin-top: 10px; }
 .pk-back .ae-word { -webkit-text-fill-color: #ffffff; color: #ffffff;
   text-shadow: -1.5px -1.5px 0 #0b1a4a, 1.5px -1.5px 0 #0b1a4a, -1.5px 1.5px 0 #0b1a4a, 1.5px 1.5px 0 #0b1a4a,
                0 0 8px rgba(140, 200, 255, .7), 0 2px 6px rgba(0, 0, 0, .6); }
+
+/* J-40: "TCG" on the card back sits a bit lower, closer to the train */
+.pk-back .ae-top { top: 24px; }

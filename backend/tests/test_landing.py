@@ -73,3 +73,20 @@ def test_landing_cards_add_to_deck(client):
     # the fallback lookup used when sessionStorage is empty returns the fields the deck needs
     r = client.get("/v1/cards/sv3pt5-199", headers={"X-Demo-User": "landing"})
     assert r.status_code == 200 and r.json()["card_id"] == "sv3pt5-199" and r.json()["name"]
+
+
+def test_nav_hides_live_mode_and_region_chip_but_keeps_demo_warning(client):
+    """J-40: no 'Pokémon · US · USD' chip; the mode pill is hidden in live mode, shown for demo data / API offline."""
+    for page in ("landing.html", "flow.html", "index.html"):
+        assert "Pokémon · US · USD" not in client.get(f"/app/{page}").text, page
+    js = client.get("/app/flow.js").text
+    assert '(h.use_mocks ? "warn" : "muted hidden")' in js and '"demo data · simulated payments"' in js
+    assert '$("mode").textContent = "API offline"; $("mode").className = "pill warn";' in js
+
+
+def test_header_name_has_tcg_in_capitals_without_streak_cut(client):
+    """J-40: header reads 'TCG express' (TCG in capitals) and the name has no mask cut."""
+    for page in ("landing.html", "flow.html", "index.html", "card.html"):
+        assert '<span class="brand-name"><span class="caps">TCG</span> Express</span>' in client.get(f"/app/{page}").text, page
+    css = client.get("/app/styles.css").text
+    assert ".brand-name .caps { text-transform: uppercase; }" in css and ".brand-name { -webkit-mask: none; mask: none; }" in css
