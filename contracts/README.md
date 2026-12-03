@@ -88,16 +88,15 @@ plus a per-card research page. Both are free (D-10): no payment gate on C2 or C2
 - `Listing = {listing_id, card_id, vendor_id, vendor_name, source, listing_url, vendor_product_id|null, match_confidence,
   match_reasons[], unit_price_minor, currency, condition, quantity_available|null, shipping_minor|null, shipping_scope,
   availability, observed_at, page_acquired_at, mocked}`.
-
-- **Builder rules (B-09; proposed by Bassel in PR #6, implemented in `services/normalize.py` by B-06/B-07, D-15):**
-  a runner offer with no confirmed price (`price_minor: null`, e.g. price not found on the page) or match below 0.6 is
-  not a `Listing`; it counts in `excluded_listing_count`. eBay offers without a seller name get
-  `vendor_id = "ebay:item:<item id>"`. The average includes listings with unknown condition (most eBay pages state
-  none) and says so in `notes`; listings priced below 0.3× or above 3× the catalog reference price (same currency) are
-  suspected wrong items: left out of the average **and** not eligible as `best_listing`, counted in
-  `excluded_listing_count`, but still shown in `listings` with their price and a note.
-- **No source lock:** every `Listing` carries its seller and link. The per-card source lock proposed in PR #6 was dropped
-  with J-18 (D-14: tokens pay for research, nothing in C2 is hidden).
+- **Builder rules (D-15; B-06/B-07 implement them in `services/normalize.py`, B-09 applies them):**
+  - A runner offer with no confirmed price (`price_minor: null`, e.g. the price wasn't found on the page) or with
+    `match_confidence` below 0.6 is not a `Listing`; it counts in `excluded_listing_count`.
+  - eBay offers without a seller name get `vendor_id = "ebay:item:<item id>"`, so `vendor_id` is never null.
+  - The average includes listings with unknown condition (most eBay pages state none) and says so in `notes`.
+  - Listings priced below 0.3× or above 3× the catalog reference price (same currency) are suspected wrong items:
+    left out of the average **and** not eligible as `best_listing`, counted in `excluded_listing_count`, but still
+    shown in `listings` with their price and a note.
+  - **No reference price** in the job's currency → the outlier check is skipped (nothing is excluded as an outlier).
 
 ## C2b `CardResearchPage` (Bassel → per-card page): **defined by Bassel** (TASKS.md B-18)
 What one card's research page shows (listings, evidence, how the average and best listing were chosen) is Bassel's
@@ -136,10 +135,10 @@ fixtures, run `python -m app.contracts`, keep `tests/test_contracts.py` green, a
 as its own `docs/contract-<topic>` branch merged first (CLAUDE.md git workflow). Breaking changes bump `contract_version`.
 
 ## Changelog
-- 2026-12-03 14:10: C2 builder rules accepted from PR #6 without the source lock (D-15); `Listing.vendor_id` documents the
-  `ebay:item:<id>` fallback. Integrated at checkpoint-1 with R-02 (C1 sign-off, PR #1) and B-06/B-07 (PR #7).
-- 2026-12-03 13:37: **C1 signed off by Riccardo** (R-02), incl. card identity D-13 for the C1 side. No payload change;
-  clarified the `set_id` mapping (catalog set id, printed code → `manufacturer` alias) and added the real producer.
+- 2026-12-03 14:10: C2 builder rules (D-15, Bassel; reviewed with Jaime + Riccardo): unpriced/unmatched offers excluded,
+  eBay `vendor_id` fallback, unknown condition in the average, reference outliers (<0.3× / >3×) out of the average
+  and best_listing, no reference → no outlier check. No model change. The earlier source-lock proposal is dropped
+  (D-14: tokens only, sellers and links visible once researched). Bassel signs off C2 (B-01).
 - 2026-12-03 13:24: v1 revised (still proposed). Card identity = name + unique id: `card_id_issuer` + `identifiers[]`
   (manufacturer/seller/marketplace/catalog aliases); `Listing.vendor_product_id`, `match_confidence`, `match_reasons`;
   `AugmentedItem.research_page_url` + C2b placeholder owned by Bassel. Decisions D-10, D-12, D-13 (Jaime, team).
