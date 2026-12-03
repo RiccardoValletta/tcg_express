@@ -65,6 +65,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — 52 passed. All tests run in fixture mode (`USE_MOCKS=true`) with **simulated** CREEM webhooks; no live Keenable/CREEM/Claude calls are made by the suite. Not covered: the LLM extraction call (`integrations/llm.py`) against the installed anthropic SDK 2.16.
 - **Pitch evidence** — "The optimizer is checked against brute force on 25 random cases, and concurrent jobs can't overspend credits."
 
+### 2026-12-03 10:43 Helsinki — Official judging rules confirmed
+
+- **Decision and reason** — Rubric, submission requirements and pitch timing are confirmed from the event page, so they're no longer open questions. Both tools must be central (main-track requirement).
+- **Judging criteria** — All five; Demo: submission needs a public repo + 2-min YouTube video by 18:00, and Round 1 is 1:30 pitch/demo + 1:30 Q&A.
+- **Where it lives** — `docs/project_brief.md` → Challenge; `docs/pitch.md`; `CLAUDE.md` → Judging.
+- **Deployment** — n/a.
+- **Verification** — Read from the organizers' event page.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

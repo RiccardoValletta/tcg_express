@@ -2,6 +2,10 @@
 > **Owner:** Riccardo. Only the owner edits this file; others raise a Request in their own brief. Last updated: 10:10 (Dec 3)
 
 ## Challenge
+- **Official (Arctic Express Hackathon, Hackiterate page):** Main track Keenable × CREEM: every team must build with **both** CREEM and Keenable, and both must be central. Qualification for the top 40 is main-track only.
+- **Submit by 18:00 today:** public GitHub repo (no commits from before the event), short description, **2-min demo video on YouTube** (mandatory, but judges score the live presentation).
+- **Judging:** Round 1 at 18:15, 3 min per team: 1:30 pitch+demo (live or recording) + 1:30 Q&A; top 2 per room → Final at 20:00, 2:30 on stage, not a second more. Criteria 5×20: technical execution, CREEM+Keenable integration, business logic, creativity, demo.
+- **Workshops today:** CREEM 10:30 · Keenable 11:30 · AWS/Kiro 13:00. CREEM payment access: https://www.creem.io/arctic-express-26 (Jaime). Keenable SELECT and Time Machine are highlighted by the organizers (Bassel: Time Machine price history = possible "fair price over time" evidence, P1).
 - **Assignment:** `docs/spec.md` (CardScout implementation spec). **Required sponsor APIs:** Keenable (owner: Bassel), CREEM (owner: Jaime).
 - **Tooling asked for by the spec:** Lovable (frontend), Kiro (backend specs/tests; see `.kiro/`), one GitHub repo, Python/FastAPI, OR-Tools CP-SAT, Supabase/Postgres.
 
@@ -57,7 +61,7 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 ## Schedule
 | Time | Milestone |
 |---|---|
-| 09:40 scaffolding pushed · 10:00 sponsors verified · 11:00 first-draft pipeline · ≈12:00 e2e-green → branch mode · 16:00 freeze, video · 17:30 submit · 18:00 deadline |
+| 10:15 scaffolding pushed · 12:00 e2e-green → branch mode · 16:00 freeze · 16:30–17:30 record 2-min video + YouTube · 17:45 submit (repo public, description, video link) · **18:00 hard deadline** · 18:15 Round 1 |
 
 ## Open questions
 - **Sponsor credits/accounts** are provided by the organizers. (owners: Bassel = Keenable, Jaime = CREEM; next: keys into each person's `.env`, run `scripts/sponsor_check.py`, refresh `JUDGING_LOG.md` rows)
@@ -67,13 +71,13 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 - **Lovable ↔ monorepo sync**: Lovable syncs its own GitHub repo; unclear if it can target `frontend/` of this repo. (owner: Riccardo, next: check Lovable GitHub settings; fallback: separate Lovable repo, linked from README, or git subtree)
 - **Public URL for CREEM webhook + Lovable preview** (https preview can't call http://localhost). (owner: Riccardo/Jaime, next: `creem listen --forward-to` CLI for local webhook, deploy backend to Render/Railway/Fly free tier; fallback: ngrok)
 - **CREEM native Customer Credits** exist (credit/debit with idempotency, no reserve). (owner: Jaime, next: P1 mirror grants/settled consumption to a CREEM credits account; fallback: internal ledger only, as labeled)
-- **Official rubric + pitch timing** not yet confirmed. (owner: Riccardo)
 - **Unit economics:** measure Keenable/LLM cost per action during runs before fixing credit prices. (owner: Jaime)
 
 ## Status
 - **Done:** scaffolding, sponsor docs verified, backend v0 (all modules), tests written, fixtures. **In progress:** human runs pytest + live checks. **Cut:** —
 
 ## Decisions log (newest first)
+- 10:43: Official rules confirmed from the event page (rubric, submission, pitch timing); repo must be **public** before submission.
 - 10:21: First objectives set: deck-first, US destination, 2 Keenable sources, one paid optimization via CREEM (wallet/metering deferred), brute-force-verified basket, labeled replay.
 - 10:15: Added `JUDGING_LOG.md` + team rule to update it with every integration, judging-relevant decision or deploy.
 - 10:15: Sponsor setup (organizer credits) owned by Bassel/Jaime; keyless/sandbox paths kept as fallback.

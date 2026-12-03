@@ -73,7 +73,7 @@ Check which phase you're in: `git tag -l e2e-green`. If it prints nothing, it's 
 - **After the 16:00 freeze:** `fix/` branches only.
 
 ## Judging
-Working rubric (verify the official one): technical execution, sponsor integration, business logic/pricing, creativity, demo — 20 points each.
+Official rubric: technical execution, CREEM + Keenable integration (both central), business logic, creativity, demo — 20 points each. Submission by 18:00: public repo, description, 2-min YouTube video.
 The demo must include real Keenable and CREEM (test mode) calls. Never present fixture results as live.
 
 ## Shared context (auto-loaded at session start)
