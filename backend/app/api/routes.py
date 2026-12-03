@@ -86,6 +86,36 @@ def card_image(card_id: str):
                         headers={"Cache-Control": "public, max-age=604800, immutable"})
 
 
+@router.get("/cards/chase", dependencies=[Depends(rate_limit("card_chase", 600, 3600))])
+def chase_cards(limit: int = Query(24, ge=1, le=60), per_set: int = Query(3, ge=1, le=10)):
+    """Landing page (J-26, Jaime): "top chase cards". Public. We have no price or popularity data, so the basis is
+    rarity: the top chase tier first (Special Illustration Rare, Hyper Rare, Secret...), then the next tier, newest
+    sets first; one printing per card name and at most `per_set` per set for variety. Cards whose art is already in
+    our image cache come first, so the page also works offline at a demo."""
+    d = card_search._db()
+    if d is None:
+        return {"cards": [], "basis": "rarity", "source": None}
+    newest = card_images._newest_first(d["cards"])
+    ranked: list[tuple[int, int, int, dict]] = []  # (uncached, tier, order, card)
+    names: set[str] = set()
+    per: dict[str, int] = {}
+    for t, tier in enumerate(card_images.CHASE_TIERS):
+        for i, c in enumerate(newest):
+            if c.get("rarity") not in tier or c["name"] in names:
+                continue
+            sid = c["catalog_id"].rsplit("-", 1)[0]
+            if per.get(sid, 0) >= per_set:
+                continue
+            names.add(c["name"])
+            per[sid] = per.get(sid, 0) + 1
+            ranked.append((card_images.cached_path(c["catalog_id"]) is None, t, i, c))
+    ranked.sort(key=lambda r: r[:3])
+    cards = [{**c, "image": f"/v1/cards/{c['catalog_id']}/image", "cached": not unc, "chase_tier": t + 1}
+             for unc, t, _, c in ranked[:limit]]
+    return {"cards": cards, "basis": "rarity", "source": "local_catalog",
+            "note": "Ranked by rarity tier and release date; no prices or popularity data are implied."}
+
+
 @router.get("/cards/demo-catalog")
 def demo_catalog(_u: User = Depends(current_user)):
     """The local demo card set (every card that has replay offers). Only in fixture mode; the UI filters it locally,

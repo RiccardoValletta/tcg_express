@@ -1,0 +1,73 @@
+/* Landing page (J-26). Uses the tokens from theme.css (--foil, --accent, --card, --shadow-*, --ease). */
+
+.top nav { display: flex; gap: 8px; }
+.btnlink { text-decoration: none; display: inline-block; padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: 999px; color: var(--ink); }
+.btnlink:hover { border-color: var(--accent); color: var(--accent); }
+
+main { max-width: 1120px; margin: 0 auto; padding: 0 28px 64px; }
+
+/* ---------- hero ---------- */
+.hero {
+  display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.1fr); align-items: center; gap: 48px;
+  padding: 56px 0 40px;
+}
+.fan { position: relative; height: 380px; perspective: 900px; }
+.fan-card {
+  position: absolute; left: 50%; bottom: 10px; width: 210px; aspect-ratio: 63 / 88; object-fit: cover;
+  border-radius: 12px; background: var(--chip); box-shadow: var(--shadow-2);
+  transform-origin: 50% 110%; transition: transform .5s var(--ease), box-shadow .5s var(--ease);
+}
+.fan-card.left  { transform: translateX(-50%) rotate(-16deg); z-index: 1; }
+.fan-card.mid   { transform: translateX(-50%) translateY(-14px); z-index: 3; }
+.fan-card.right { transform: translateX(-50%) rotate(16deg); z-index: 2; }
+.fan:hover .fan-card.left  { transform: translateX(-50%) rotate(-24deg) translateX(-12px); }
+.fan:hover .fan-card.mid   { transform: translateX(-50%) translateY(-26px) scale(1.03); }
+.fan:hover .fan-card.right { transform: translateX(-50%) rotate(24deg) translateX(12px); }
+.fan::after { /* holo sheen over the fan */
+  content: ""; position: absolute; inset: 20% 10% 0; z-index: 0; filter: blur(48px); opacity: .35;
+  background: var(--foil); border-radius: 50%;
+}
+.fan-card:not([src]), .fan-card[src=""] { visibility: hidden; }
+
+.pitch h1 { font-size: clamp(30px, 4vw, 46px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -.02em; }
+.foil-text { background: var(--foil); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 17px; color: var(--muted); max-width: 46ch; margin: 0 0 24px; }
+.cta {
+  display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 17px; text-decoration: none;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 40%, transparent);
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+.cta:hover { transform: translateY(-2px); box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 50%, transparent); }
+.cta span { transition: transform .2s var(--ease); }
+.cta:hover span { transform: translateX(4px); }
+
+/* ---------- top chase cards ---------- */
+.chase-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: 28px; margin-bottom: 16px; }
+.chase-head h2 { margin: 0; font-size: 24px; }
+.chase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px; }
+.chase-card { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px;
+  box-shadow: var(--shadow-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.chase-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); }
+.chase-card img { width: 100%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 8px; background: var(--chip);
+  display: block; }
+.chase-card .name { font-weight: 600; margin: 8px 0 2px; line-height: 1.25; }
+.chase-card .meta { font-size: 12px; color: var(--muted); }
+.chase-card .rarity { display: inline-block; margin-top: 6px; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); }
+.chase-empty { grid-column: 1 / -1; padding: 24px 0; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; gap: 16px; padding-top: 32px; text-align: center; }
+  .fan { height: 300px; }
+  .fan-card { width: 160px; }
+  .lead { margin-left: auto; margin-right: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fan-card, .cta, .cta span, .chase-card { transition: none; }
+  .fan:hover .fan-card.left { transform: translateX(-50%) rotate(-16deg); }
+  .fan:hover .fan-card.mid { transform: translateX(-50%) translateY(-14px); }
+  .fan:hover .fan-card.right { transform: translateX(-50%) rotate(16deg); }
+}

@@ -358,6 +358,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome in replay mode: the flavor line rotates every ~2.8 s, the counts match the log (5 steps, 2 Keenable in the check), and the log opens on click. No console errors. Flavor lines are decorative, not status.
 - **Pitch evidence** — n/a (presentation).
 
+### 2026-12-03 15:38 Helsinki — Landing page with chase cards (J-26)
+
+- **Decision and reason** — Judges and new users now land on a page that says what CardScout does in one line, shows three chase cards in a fan next to a "Find your cards" button (→ the deck builder), and lists the top chase cards below. There's no popularity or price data, so "top chase" means the highest chase rarities (Special Illustration Rare, Hyper Rare, Secret...) from the newest sets, and the page says "ranked by rarity, not by price".
+- **Judging criteria** — Demo (clear first screen, one click into the flow), creativity (collector-focused entry point), business logic (no invented prices).
+- **Where it lives** — `/` → `frontend/landing.html|css|js`; `GET /v1/cards/chase` in `backend/app/api/routes.py`; `backend/tests/test_landing.py`; branch `feat/jaime-J-26-landing`.
+- **Deployment** — Local; PR pending Riccardo's approval (his directories).
+- **Verification** — `pytest -q` 172 passed (3 new). Headless Chrome at 1280 px and 420 px: hero fan, button → `flow.html` (200), 24 chase cards, all served from the local image cache (works offline once the R-11a preload ran).
+- **Pitch evidence** — n/a (first screen of the demo).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
