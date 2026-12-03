@@ -24,6 +24,8 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
+- **Objective 2:** one CREEM test checkout selling **one paid deck optimization** (one-time product). Server-side verified webhook unlocks **that job's report exactly once**. Full wallet/packs, metering, subscriptions are deferred. Suggested: reuse the existing exactly-once webhook path; send `job_id` in checkout `metadata`/`request_id`; report stays locked (`402 payment_required`) until paid. Propose the API change to Riccardo (contract owner) first.
+- **Objective 3:** basket + card/shipping totals + difference vs baseline; keep `tests/test_optimizer.py` (brute force) green.
 - Set up the organizer-provided CREEM account/credits (test mode): API key + `python3 scripts/sponsor_check.py creem --create-product` (sandbox creation via `--create-sandbox` only as fallback), then register the webhook (`creem listen --forward-to http://localhost:8000/v1/webhooks/creem` or `POST /v1/webhooks`) and put the secret in `.env`.
 ## Done
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.

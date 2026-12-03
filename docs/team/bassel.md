@@ -24,6 +24,8 @@
 - 11:00 first live extraction on 5 real pages · 12:00 e2e-green · 14:00 TCGdex fallback + extraction-quality fixes · 16:00 freeze
 
 ## Now
+- **Objective 1 (see project_brief → First objectives):** live offers for the demo deck from eBay + one shop via Keenable, destination US/USD; normalized identity, price, stock, seller, known shipping; source links; shipping assumptions labeled.
+- **Objective 4:** after a good live run, save the captured offers as a labeled replay `backend/fixtures/replay_deck.json` (same shape as `demo_fixtures.json`, `_meta.kind = "replay"`, capture timestamp). You own that file.
 - Put the organizer-provided Keenable key in `.env` as `KEENABLE_API_KEY` (removes the 1,000/h keyless cap), run `python3 scripts/sponsor_check.py keenable`.
 - Run `pytest -q`, then a live single-card job; inspect 5 extractions by hand.
 ## Done

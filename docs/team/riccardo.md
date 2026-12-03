@@ -23,9 +23,11 @@
 - 09:40 push scaffolding · 11:00 Lovable screens on fixtures · 12:00 e2e-green · 15:00 deploy · 16:00 freeze + video
 
 ## Now
-- Create the GitHub repo, push, add Bassel + Jaime. Run `pytest -q`.
+- Install deps, run `pytest -q`.
+- Minimal UI for the First objectives: deck input → pay (CREEM) → progress → basket with baseline diff + source links + labels.
+- Update `docs/contracts.md` for Jaime's paid-unlock endpoint once agreed; wire the replay (Objective 4).
 ## Done
-- Scaffolding, sponsor verification, backend v0, tests, docs.
+- Repo pushed, teammates added. Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
 - 10:10 — scaffolding + backend v0 by lead agent (files: everything)

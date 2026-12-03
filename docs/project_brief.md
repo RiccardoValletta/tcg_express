@@ -10,6 +10,13 @@
 - **Our solution:** a buyer-side research agent that pays for its own market research with credits (CREEM), gathers live listing evidence (Keenable), then turns it into a ranked report or an optimal seller-grouped basket (CP-SAT) with links, caveats and measured savings.
 - **Why it's interesting:** an economically bounded agent: the budget decides how much research happens, every action is metered, and the decision is deterministic and auditable.
 
+## First objectives (by ≈12:00 e2e-green), in this order
+1. **Live offers (Bassel).** One small deck, one TCG (Pokémon), one destination (**US, USD**). Keenable fetches offers from **two sources** (eBay + one independent shop) if both are accessible early. Normalize card identity, price, stock, seller and known shipping. Show source links and **label every shipping assumption** (unknown ≠ 0).
+2. **One CREEM test checkout (Jaime).** Sell **one paid deck optimization** (single one-time product). Verify the payment server-side (signed webhook) and **unlock that job's report exactly once**. **Deferred:** full credit wallet/packs, usage metering, subscriptions.
+3. **One deterministic optimization (Jaime).** A seller-grouped basket with card + shipping totals and the difference vs the baseline. Solver verified against brute force on a tiny case (`tests/test_optimizer.py`).
+4. **Labeled replay (Bassel captures, Riccardo wires).** Save the captured live offers from a good run as a clearly labeled replay used when the live lookup fails.
+Demo deck (Objective 1): `4 Charmander (MEW) 4` / `3 Charmeleon (MEW) 5` / `2 Charizard ex (MEW) 6`, destination US.
+
 ## The demo path (build this first)
 - **Sample input A (single card):** search `Charizard ex 199/165` → pick `sv3pt5-199` → budget 12 credits.
 - **Expected output A:**
@@ -22,8 +29,9 @@
 - **Steps the judge sees:** 1. buy credits (CREEM test checkout, card 4111…) → balance updates only after the verified webhook. 2. run A live. 3. run B. 4. show budget 3 vs 12 → different action counts and stop reasons.
 
 ## Scope
-- **Must have (by ≈12:00 e2e-green):** live Keenable on 2 source families (eBay indexed + independent shops), single-card report, deck optimization, CREEM test checkout + webhook ledger, progress UI, fixture replay.
-- **Should have (by 16:00):** Supabase auth, deploy, TCGdex catalog fallback, seller investigation polish, saved research list.
+- **Must have (by ≈12:00 e2e-green):** the four First objectives above + minimal UI for them (deck input → pay → progress → basket).
+- **Should have (by 16:00):** single-card report (demo path A), deploy, TCGdex catalog fallback, Supabase auth, seller investigation polish.
+- **Deferred (only if core is done):** credit wallet/packs and per-action metering in the UI, subscriptions, saved research.
 - **Won't do:** automated purchases, escrow, subscriptions/monitoring (P2), photo ID, multi-agent, other TCGs.
 
 ## Roles and ownership
@@ -66,6 +74,7 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 - **Done:** scaffolding, sponsor docs verified, backend v0 (all modules), tests written, fixtures. **In progress:** human runs pytest + live checks. **Cut:** —
 
 ## Decisions log (newest first)
+- 10:21: First objectives set: deck-first, US destination, 2 Keenable sources, one paid optimization via CREEM (wallet/metering deferred), brute-force-verified basket, labeled replay.
 - 10:15: Added `JUDGING_LOG.md` + team rule to update it with every integration, judging-relevant decision or deploy.
 - 10:15: Sponsor setup (organizer credits) owned by Bassel/Jaime; keyless/sandbox paths kept as fallback.
 - 10:15: TCG = Pokémon; catalog = pokemontcg.io (keyless, exact IDs) (spec default; verified live).

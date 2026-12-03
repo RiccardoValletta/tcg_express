@@ -47,6 +47,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Pending: each owner runs `python3 scripts/sponsor_check.py <sponsor>` with the organizer keys and refreshes their row above.
 - **Pitch evidence** — n/a.
 
+### 2026-12-03 10:21 Helsinki — First objectives narrowed for the judge demo
+
+- **Decision and reason** — Focus on one end-to-end flow: one small Pokémon deck, destination US (USD); Keenable offers from two sources (eBay + one shop), normalized with source links and labeled shipping assumptions; **one CREEM test checkout selling a single paid optimization that unlocks that report once**; one deterministic basket compared against the baseline; a labeled replay of captured offers as fallback. **Deferred:** credit wallet/packs, usage metering, subscriptions (the ledger code stays, but it isn't the demo path).
+- **Judging criteria** — Demo (one reliable flow), sponsor integration (both tools in that flow), business logic (pay per optimization), technical execution (solver checked against brute force).
+- **Where it lives** — `docs/project_brief.md` → First objectives; owners' briefs in `docs/team/`.
+- **Deployment** — n/a.
+- **Verification** — Planning decision; nothing new verified yet. The CREEM row above will change to "pay per optimization" once Jaime implements it.
+- **Pitch evidence** — "Pay €1.99 once, get the cheapest verified basket, with the saving shown against a fair baseline."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

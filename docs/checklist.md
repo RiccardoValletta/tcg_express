@@ -1,5 +1,11 @@
 # Implementation checklist (running)
 
+## First objectives (10:21)
+- [ ] O1 live offers: demo deck, US/USD, eBay + 1 shop via Keenable, normalized, links, shipping labels (Bassel)
+- [ ] O2 one CREEM test checkout → verified webhook → unlock one optimization report once (Jaime)
+- [ ] O3 basket + totals + baseline diff; brute-force test green (Jaime)
+- [ ] O4 labeled replay from captured live offers (Bassel capture, Riccardo wiring)
+
 ## P0
 - [x] Repo scaffolding, team docs, contracts, sponsor runbook, ADRs
 - [x] Sponsor docs verified (Keenable keyless search+fetch live ✓; CREEM docs ✓; catalog live ⚠ flaky)
