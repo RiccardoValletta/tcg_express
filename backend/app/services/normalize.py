@@ -219,3 +219,27 @@ def image_identity_conflict(card: dict, page_text: str) -> str | None:
     if not same_set or num in same_set:
         return None
     return f"{set_id}/{sorted(same_set)[0]}"
+
+
+# ---------------------------------------------------------------- search candidate topic check
+def _words(text: str) -> str:
+    t = unquote(text or "").lower().replace("'", "").replace("’", "")
+    return " " + re.sub(r"[^a-z0-9]+", " ", t) + " "
+
+
+def candidate_topic_problem(card: dict, cand: dict) -> str | None:
+    """Cheap, deterministic pre-check before a search result is fetched (no token spent on it): the result's title,
+    snippet or URL must name this card (all name words, whole words) AND show its collector number or set name.
+    Catches off-topic pages (a hotel for a card named like a place), other cards (Pidgeotto 017 for Pidgey 016) and
+    catch-all listings ("Choose your card!"). Returns a reason or None."""
+    text = _words(" ".join([cand.get("title") or "", cand.get("snippet") or "", cand.get("url") or ""]))
+    name = [w for w in _words(card.get("name") or "").split() if w]
+    if not name or any(f" {w} " not in text for w in name):
+        return "off_topic_name"
+    num = (card.get("collector_number") or "").lstrip("0").lower()
+    if num and re.search(rf"(?<![0-9a-z])0*{re.escape(num)}(?![0-9a-z])", text):
+        return None
+    set_words = [w for w in _words(card.get("set_name") or "").split() if w]
+    if set_words and all(f" {w} " in text for w in set_words):
+        return None
+    return "off_topic_number"

@@ -143,3 +143,32 @@ def test_listing_whose_image_is_another_card_is_not_this_card():
     assert image_identity_conflict(card, page.replace("%2F6_hires", "%2F199_hires")) is None
     assert image_identity_conflict(card, page + " images.pokemontcg.io/sv3pt5/199.png") is None
     assert image_identity_conflict(card, page.replace("sv3pt5%2F6", "sv2%2F6")) is None
+
+
+def test_off_topic_search_results_are_dropped_before_reading():
+    """Bug fix: a shop search returned a hotel page; live checks also found another card (Pidgeotto 017 for Pidgey 016)
+    and a catch-all listing. They're dropped in search_listings, before any token is spent reading them."""
+    from app.services.normalize import candidate_topic_problem as chk
+    pidgey = DEMO["sv3pt5-16"]["card"]
+    charizard = DEMO["sv3pt5-199"]["card"]
+    c = lambda title, url, snippet=None: {"title": title, "url": url, "snippet": snippet}  # noqa: E731
+    assert chk(charizard, c("Hotel Charizard Bay - book your room", "https://hotel.example/rooms")) is not None
+    assert chk(charizard, c("Charizard ex Hotel - book your room", "https://hotel.example/rooms")) == "off_topic_number"
+    assert chk(charizard, c("Seaside Resort & Spa", "https://resort.example/")) == "off_topic_name"
+    assert chk(pidgey, c("Pidgeotto 017/165 151", "https://cardowners.com/pokemon/151/pidgeotto-17")) == "off_topic_name"
+    assert chk(pidgey, c("Pokemon 151 Singles - Choose Your Card!", "https://ebay.com/itm/176140025537")) == "off_topic_name"
+    # real listings in their usual shapes are kept
+    assert chk(charizard, c("Charizard ex 199/165 Scarlet & Violet 151", "https://shop.example/p")) is None
+    assert chk(charizard, c(None, "https://tier1games.com/products/charizard-ex-199-165-mew-199-165")) is None
+    assert chk(charizard, c("Charizard EX #199 SIR", "https://ebay.com/itm/1")) is None
+    assert chk(pidgey, c("Pidgey 016/165", "https://shop.example/pidgey")) is None
+    assert chk(charizard, c("Charizard ex - Pokemon 151 special illustration", "https://shop.example/x")) is None  # set name
+
+
+def test_search_listings_applies_the_topic_check(monkeypatch):
+    from app.agent import tools
+    hits = [{"url": "https://hotel.example/charizard-suite", "title": "Charizard Suite | Hotel", "snippet": "Book now"},
+            {"url": "https://shop.example/products/charizard-ex-199-165", "title": "Charizard ex 199/165", "snippet": "$300"}]
+    monkeypatch.setattr(tools.keenable, "search", lambda *a, **k: hits)
+    got = tools.search_listings(DEMO["sv3pt5-199"]["card"], "shops")
+    assert [g["url"] for g in got] == ["https://shop.example/products/charizard-ex-199-165"]

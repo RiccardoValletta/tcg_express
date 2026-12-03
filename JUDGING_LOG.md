@@ -456,6 +456,16 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `frontend/tests/nav_no_dev.test.js` (no dev markup in the nav; with the server reporting `dev: {pro, tokens}` no DEV element appears; `?user=` sets the user; unsafe names ignored; fails on the old code); real server with `DEV_*` empty and set: nav markup has no dev elements, backend reports Pro + 500 tokens when set; `pytest -q` 193 passed. Not checked visually in a browser.
 - **Pitch evidence** — n/a.
 
+### 2026-12-03 16:42 Helsinki — Bug fix: only read search results that are about this card
+
+- **Decision and reason** — A shop search returned a hotel page, and a live check over all 10 demo cards found two more off-topic results: another card (Pidgeotto 017/165 returned for Pidgey 016/165) and a catch-all eBay listing ("Pokemon 151 Singles – Choose Your Card!"). Each one used to cost a token to read before the extraction check rejected it. Now `search_listings` drops a result unless its title, snippet or URL names the card (all name words, whole words) and shows its collector number or set name. It's deterministic, with no LLM, and costs no token.
+- **Stock availability** — Checked end to end. The policy doesn't count sold-out offers, C2 and the research page exclude them (`sold_out`), and the basket refuses them (`out_of_stock`). The ranking still ranks them, so that's a request to Jaime (his file).
+- **Judging criteria** — Sponsor integration (Keenable results are checked before spending on them), business logic (tokens are only spent on plausible listings).
+- **Where it lives** — `backend/app/services/normalize.py` (`candidate_topic_problem`), `backend/app/agent/tools.py` (`search_listings`).
+- **Deployment** — Local; branch `fix/bassel-keenable-topic-stock` → PR.
+- **Verification** — Live Keenable searches for all 10 demo cards (eBay + shops): 278 results, **2 dropped (both off-topic), no real listing lost**. Tests: `test_research_cases.py::test_off_topic_search_results_are_dropped_before_reading` (hotel, other card, catch-all, real listing shapes kept) and `::test_search_listings_applies_the_topic_check`. Full `pytest -q` green.
+- **Pitch evidence** — "The agent checks every search result is really the card before it spends anything reading it."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

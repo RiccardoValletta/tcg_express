@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py` (+ `backend/fixtures/replay_deck.json`)
-- **Last updated:** 16:18
+- **Last updated:** 16:42
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + token budget (reserved by the API, D-14).
@@ -29,6 +29,7 @@
 - Not working on the demo (Riccardo/Jaime own it). `.env`: `DEV_TOKENS`/`DEV_PRO` cleared 16:12.
 
 ## Done
+- 16:42 Fix: off-topic search results (other cards, catch-all listings, non-card pages) are dropped before any token is spent reading them.
 - 16:15 Fix: a paid unlock (`PAY_PER_REPORT=true`, level `basket`) no longer gets 402 on C2 / the research page (Riccardo's repro, PR #47).
 - 16:05 Fix: a listing whose photo is another card is excluded (hyped.cards $115 on card A, Riccardo's find, PR #44); card A replay re-captured live.
 - 15:55 Fix: card ranking gets the catalog market price, so the $66.20 eBay Charizard is flagged and ranked last (Jaime's request, PR #40).
@@ -46,6 +47,7 @@
 
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 16:42 fix/bassel-keenable-topic-stock — bug fix: search results that don't name this card (+ number or set) are dropped before reading (`normalize.candidate_topic_problem`); live check over 10 demo cards: 2 of 278 dropped (Pidgeotto 017 for Pidgey 016, a 'Choose your card' listing), no real listing lost. Stock: policy/C2/basket already exclude sold-out; ranking doesn't → request to Jaime (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 16:18 fix/bassel-brief-tidy — brief brought up to date after the freeze: Now/Done/Next/Requests rewritten, stale items closed (files: docs/team/bassel.md)
 - 16:09 fix/bassel-c2-paid-access — bug fix (Riccardo's repro): with PAY_PER_REPORT=true a paid free-plan unlock (level `basket`) got 402 on /augmented and /cards/{card}; both now follow the report gate (only an unpaid preview is locked; links-hidden fee config stays locked) (files: backend/app/api/routes.py, backend/tests/test_augmented.py)
 - 16:02 fix/bassel-image-identity — bug fix (Riccardo's find): a listing whose product image is another card's catalog image is identity-unconfirmed (`normalize.image_identity_conflict`, `image_shows_other_card:<set>/<n>`); card A replay re-captured live (11 live, 0 mocked): hyped.cards $115 excluded, C2 best tier1games $325; deck saving re-checked: still $0 (cheapest offers at different sellers) (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/fixtures/replay_deck.json, backend/tests/test_research_cases.py, JUDGING_LOG.md)
@@ -82,6 +84,7 @@
 
 ## Requests to others
 <!-- Format: [open|done] To <name>: <what you need> (why, by when) -->
+- [open] To Jaime (bug): `ranking.rank_offers` ranks sold-out offers (quantity 0, caveat `out_of_stock`), even first. Repro: rank_offers([offer qty 0 $10, offer qty 2 $12], {currency: USD}) → ranked [soldout, instock]. The basket already excludes them (`out_of_stock`); please exclude them in ranking the same way. (16:42)
 - [open] To Jaime: please tick off your old requests to me in `jaime.md`; all are done (condition schema 11:33, Japanese printings 12:24, B-01 14:26, B-18 15:40, `reference_minor` 15:55).
 - [open] To Riccardo: tick off your replay request in `riccardo.md` (done 15:12, PR #19).
 - [open] To Riccardo (optional, after the hackathon): `POST /v1/research` could accept the C1 `basket_id` and store it in `job.input`; C2 then uses it instead of `research_<job_id>` (the builder already reads it).

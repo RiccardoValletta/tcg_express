@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from ..integrations import catalog, keenable, llm
-from ..services.normalize import external_id_of, image_identity_conflict, match_card, safe_public_url, source_of
+from ..services.normalize import (candidate_topic_problem, external_id_of, image_identity_conflict, match_card,
+                                  safe_public_url, source_of)
 
 PRICE_GUIDE_HOSTS = {
     "pricecharting.com", "pokevalues.com", "sparkl.gg", "poketograde.com", "cardtrack.com", "doubleholo.com",
@@ -62,8 +63,11 @@ def search_listings(card: dict, variant: str) -> list[dict]:
             continue
         if host == "ebay" and ("/itm/" not in url or (urlsplit(url).hostname or "").lower() not in US_EBAY_HOSTS):
             continue
-        out.append({"url": url, "title": r.get("title"), "snippet": r.get("snippet"),
-                    "acquired_at": r.get("acquired_at"), "source": host, "query_variant": variant})
+        cand = {"url": url, "title": r.get("title"), "snippet": r.get("snippet"),
+                "acquired_at": r.get("acquired_at"), "source": host, "query_variant": variant}
+        if candidate_topic_problem(card, cand):  # not about this card: don't spend a token reading it
+            continue
+        out.append(cand)
     return out
 
 
