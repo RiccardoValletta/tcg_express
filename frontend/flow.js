@@ -213,7 +213,7 @@ const depthText = () => {
   $("depthText").textContent = `up to ${$("depth").value} tokens · more sources checked · unused tokens come back`;
   if (S.credits) $("tokens").classList.toggle("warn", (S.credits.spendable ?? S.credits.available) < +$("depth").value);
 };
-const autoDepth = () => { if (!depthTouched) { $("depth").value = Math.min(100, Math.max(20, 6 * S.items.length)); depthText(); } };
+const autoDepth = () => { if (!depthTouched) { $("depth").value = Math.min(100, Math.max(20, 10 * S.items.length)); depthText(); } };
 $("depth").oninput = () => { depthTouched = true; depthText(); }; depthText();
 
 const KEENABLE_STEPS = new Set(["search_listings", "extract_listing", "investigate_seller", "find_comparables"]);
