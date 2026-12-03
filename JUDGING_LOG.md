@@ -110,6 +110,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `python3 scripts/sponsor_check.py creem`: list products ✓ (200, 1 product), create checkout ✓ (200, checkout URL returned), webhook secret present. **Not yet verified:** a completed test payment and its webhook reaching the local backend.
 - **Pitch evidence** — n/a yet.
 
+### 2026-12-03 11:15 Helsinki — First live deck probe (Keenable + Claude) and optimizer hardening
+
+- **Decision and reason** — Ran the demo deck (4 Charmander / 3 Charmeleon / 2 Charizard ex, US/USD) live to see what judges would get. Keenable (keyless) search worked on both source families (6 searches, 11–15 candidates each). Every Claude extraction failed with a 400 (schema bug in `llm.py`, Bassel notified). With that one-line schema fix applied **in memory only**, the run produced 9 live offers (6 shops + eBay), 15 live / 0 mocked steps, ~18k LLM tokens, 73 s. Most shops don't state shipping, so with `shipping_unknown: exclude` the basket was partial with no savings; with a **labeled** $4.99/order estimate the same captured offers give a full basket **$20.52 vs $22.51 baseline (saving $1.99)**. Optimizer changed so sold-out offers are listed as `out_of_stock` and an empty basket is `infeasible`, never "optimal, total $0".
+- **Judging criteria** — Business logic (honest totals: unknown shipping is excluded or an explicit labeled estimate, never 0), technical execution (solver edge cases tested), CREEM + Keenable integration (Keenable live in the deck flow).
+- **Where it lives** — `backend/app/optimizer/basket.py` (`prepare`, `solve`), `backend/tests/test_optimizer.py` (3 new tests); probe used `POST /v1/research` mode `deck`.
+- **Deployment** — Local only.
+- **Verification** — `pytest -q` 56 passed. Live probe numbers above are from one run with the in-memory schema patch; **not reproducible from `main` until Bassel's `llm.py` fix lands**. Known data issue: one eBay offer is a Japanese printing wrongly matched to the English card (Bassel notified). Savings figure is from the estimate, labeled as such.
+- **Pitch evidence** — "Shops rarely publish shipping: we never treat that as free. We either exclude the offer or use a labeled estimate, and the basket shows which."
+
 ### 2026-12-03 11:17 Helsinki — "Suggest a beginner deck" button
 
 - **Decision and reason** — New players often don't know what to buy. One click fills in the core Pokémon line (14 cards) of the Charizard ex / Pidgeot ex deck, ranked the #1 beginner deck by CBR (Nov 2026) and listed as a budget deck under $40, then checks the cards. Only the Pokémon core is included, so one research run (≤40 credits) can price it; Trainers and Energy are left out, and the UI says so.

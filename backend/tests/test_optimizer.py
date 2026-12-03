@@ -97,3 +97,25 @@ def test_budget_and_currency_constraints():
     res = solve({"a": 1}, offers, {"currency": "USD", "max_total_minor": 99})
     assert res["partial"] is True
     assert {"offer_id": "2", "reason": "currency_mismatch"} in res["ineligible"]
+
+
+def test_out_of_stock_is_ineligible_with_reason():
+    offers = [offer("1", "a", "s1", 10, 0, qty=0), offer("2", "a", "s2", 50, 0, qty=1)]
+    res = solve({"a": 1}, offers)
+    assert {"offer_id": "1", "reason": "out_of_stock"} in res["ineligible"]
+    assert res["total_minor"] == 50
+
+
+def test_nothing_buyable_is_infeasible_not_optimal_zero():
+    # live run 11:20: every offer had unknown shipping -> must not report "optimal, total 0"
+    res = solve({"a": 2}, [offer("1", "a", "s1", 100, ship=None, scope="unknown", qty=5)])
+    assert res["status"] == "infeasible" and res["total_minor"] is None and res["partial"] is True
+    assert res["unfulfilled"] == [{"card_id": "a", "missing": 2}]
+    assert {"offer_id": "1", "reason": "shipping_unknown"} in res["ineligible"]
+
+
+def test_labeled_estimate_completes_basket_and_is_flagged():
+    offers = [offer("1", "a", "s1", 100, ship=None, scope="unknown", qty=5)]
+    res = solve({"a": 2}, offers, {"shipping_unknown": "estimate", "shipping_estimate_minor": 499})
+    assert res["status"] == "optimal" and res["total_minor"] == 2 * 100 + 499
+    assert all(ln["shipping_estimated"] for g in res["basket"] for ln in g["lines"])

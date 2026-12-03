@@ -40,6 +40,8 @@ def prepare(demand: dict[str, int], offers: list[dict], constraints: dict) -> di
             why = "condition_not_allowed"
         elif o.get("match_confidence", 0) < constraints.get("min_match_confidence", 0.6):
             why = "identity_unconfirmed"
+        elif o.get("quantity") == 0:
+            why = "out_of_stock"
         ship, ship_estimated = o.get("shipping_minor"), False
         if why is None and ship is None:
             if unknown_policy == "estimate" and est is not None:
@@ -137,7 +139,8 @@ def solve(demand: dict[str, int], offers: list[dict], constraints: dict | None =
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return {"status": "infeasible", "partial": partial, "basket": [], "total_minor": None,
                 "unfulfilled": [{"card_id": c, "missing": q} for c, q in demand.items()],
-                "ineligible": prep["ineligible"], "solver": {"status": solver.StatusName(status)}}
+                "currency": constraints.get("currency", "USD"), "ineligible": prep["ineligible"],
+                "solver": {"status": solver.StatusName(status), "gap": 0.0, "wall_time_s": round(solver.WallTime(), 3)}}
 
     lines = []
     for o in eligible:
@@ -147,6 +150,12 @@ def solve(demand: dict[str, int], offers: list[dict], constraints: dict | None =
                           "url": o.get("url"), "quantity": q, "unit_price_minor": o["price_minor"],
                           "item_shipping_minor": o["_ship"] if o["_scope"] == "per_item" else 0,
                           "shipping_estimated": o["_ship_estimated"], "stock_assumed": o["_stock_assumed"]})
+    if not lines and any(demand.values()):  # nothing buyable: never report "optimal, total 0"
+        return {"status": "infeasible", "partial": True, "basket": [], "total_minor": None,
+                "currency": constraints.get("currency", "USD"),
+                "unfulfilled": [{"card_id": c, "missing": q} for c, q in demand.items() if q],
+                "ineligible": prep["ineligible"],
+                "solver": {"status": solver.StatusName(status), "gap": 0.0, "wall_time_s": round(solver.WallTime(), 3)}}
     used = sorted({ln["seller_key"] for ln in lines})
     groups = []
     for s in used:
