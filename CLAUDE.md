@@ -12,7 +12,7 @@ The product spec is `docs/spec.md` (the assignment). Architecture decisions are 
 - Your user's brief is `docs/team/<name>.md`. It lists the directories they own.
 
 ## Session start and after every `git pull`
-1. Re-read `docs/project_brief.md`, `docs/contracts.md`, `docs/sponsors.md` and **all** files in `docs/team/`.
+1. Re-read `docs/project_brief.md`, `docs/contracts.md`, `docs/sponsors.md`, `JUDGING_LOG.md` and **all** files in `docs/team/`.
    The imports at the bottom load only once per session, so they go stale when teammates push.
 2. Check every teammate's **Blocked** and **Requests** sections for anything aimed at your user. Tell your user about each one.
 3. Tell your user in 2 or 3 lines what changed since last time.
@@ -24,6 +24,11 @@ The product spec is `docs/spec.md` (the assignment). Architecture decisions are 
 - After each task, update your user's brief (Now / Done / Next / Blocked) **in the same commit** as the work.
 - In that same commit, add one line to **Log** in your user's brief (newest first) and set **Last updated** to the same time:
   `- HH:MM <branch if any> — <what changed and why, 1 line> (files: <main paths>)`. Use the real local time (`date +%H:%M`).
+- **Judging log.** Update `JUDGING_LOG.md` in the same change whenever you add or modify a relevant integration, make a decision
+  that affects a judging criterion, or deploy a build that changes the judge demo. Append what changed, why, which criteria it
+  supports, where it lives in the app and repo, and what you verified. For deployments, record the environment, URL and revision
+  when available. When CREEM or Keenable changes, refresh its row with the user-facing flow, implementation location, user benefit
+  and a reproducible demo step. Label simulated or unverified behavior and keep credentials out of the log.
 - Keep `main` runnable at all times. The demo command in `README.md` must always work from a fresh clone.
 - Run `cd backend && pytest -q` before every push.
 - Put a new env var in `.env.example` (name only, no value) and a new dependency in `backend/requirements.txt`. Note either one in your user's brief.
@@ -38,7 +43,7 @@ The product spec is `docs/spec.md` (the assignment). Architecture decisions are 
 - Don't edit another person's brief or anything in their owned directories.
 - Don't edit `docs/project_brief.md`, `docs/contracts.md` or this file unless your user owns them. Raise a Request instead.
 - Don't change a contract on your own. Propose the change to your user. The contract owner updates `contracts.md` and logs it in the changelog.
-- Shared files (`backend/requirements.txt`, `.env.example`, the README Credits section) are **append-only** for everyone.
+- Shared files (`backend/requirements.txt`, `.env.example`, the README Credits section, `JUDGING_LOG.md` entries) are **append-only** for everyone (sponsor rows in `JUDGING_LOG.md` are refreshed by their owner).
 - When the owner changes `project_brief.md`, `contracts.md` or this file, they push it as a separate commit starting with `docs(shared):` and tell the team immediately. Everyone pulls, re-reads, and restarts their agent after `CLAUDE.md` changes.
 - Never commit secrets, API keys or real customer data. Keys go in `.env` (gitignored). Never ask your user to paste a key into the chat.
 - Never use CREEM live mode or `https://api.creem.io`; test mode only (`test-api.creem.io`).
@@ -75,6 +80,7 @@ The demo must include real Keenable and CREEM (test mode) calls. Never present f
 @docs/project_brief.md
 @docs/contracts.md
 @docs/sponsors.md
+@JUDGING_LOG.md
 @docs/team/bassel.md
 @docs/team/jaime.md
 @docs/team/riccardo.md

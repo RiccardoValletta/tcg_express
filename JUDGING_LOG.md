@@ -1,0 +1,65 @@
+# Project decisions and judging evidence
+
+> Team rule (`CLAUDE.md`): update this file in the same change as any relevant integration, judging-relevant decision, or deploy that changes the judge demo. Label simulated/unverified behavior. Never put credentials here. CREEM row: Jaime · Keenable row: Bassel · everything else: Riccardo.
+
+**Project** — CardScout  
+**Pitch in one sentence** — For trading-card players and collectors, CardScout is a buyer-side research agent with a credit wallet: it gathers live listing evidence across marketplaces and turns it into a verified card report or the cheapest seller-grouped deck basket, so buyers stop overpaying on prices and shipping.  
+**Demo target** — Local: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000` (offline: `USE_MOCKS=true`). Deployed URL: _not deployed yet_.  
+**Demo revision** — `2f2307f` (scaffold + backend v0), 2026-12-03. **Unverified:** test suite not yet run (deps not installed on the lead's agent machine).
+
+## CREEM + Keenable integration (20 points)
+
+| Tool | What it does in the app | Where to find it | Benefit to the user | How to prove it |
+| --- | --- | --- | --- | --- |
+| CREEM | User buys a credit pack (50 credits, €4.99 hypothesis) → server creates a CREEM checkout → user pays on CREEM → signed `checkout.completed` webhook grants credits exactly once → research reserves credits up front, consumes per successful action, releases the rest. | Wallet screen → `POST /v1/billing/checkout`, `POST /v1/webhooks/creem` → `backend/app/integrations/creem.py`, `backend/app/api/routes.py` (`process_creem_event`), `backend/app/services/credits.py` | Pay-per-research without a subscription; spending is capped by the user's budget, and failed work isn't charged. | **Unverified live.** Built from the CREEM docs. Signature + duplicate/resend handling are covered in `backend/tests/test_api.py::test_webhook_signature_and_exactly_once` (not yet run). Live proof pending: test card 4111 1111 1111 1111 in test mode (owner: Jaime). |
+| Keenable | For a confirmed card, the agent runs Keenable search on two source families (eBay; independent shops), then Keenable fetch on chosen listing pages; Claude extracts price/shipping/condition/seller, checked in code; results become ranked offers or a basket. Also used for seller investigation and price-guide comparables. | Card research / deck screens → `POST /v1/research`, progress via `GET /v1/research/{id}` → `backend/app/integrations/keenable.py`, `backend/app/agent/tools.py` | Live, cited market evidence (URLs, freshness) instead of one marketplace's view; finds cheaper listings and the real landed cost. | **Verified live (keyless) 2026-12-03 ~10:00:** search `"Charizard ex" 199/165 151 site:ebay.com` returned eBay item pages; fetch of an eBay item (stored copy) returned price, shipping and seller feedback (`python3 scripts/sponsor_check.py keenable` ✓). Live fetch of eBay/Cardmarket is blocked (`target_blocked`), so the app uses stored copies and labels their age. Full agent run with LLM extraction: not yet run. |
+
+**One end-to-end demo showing both tools** — Buy 50 credits (CREEM test checkout → webhook → balance updates) → search "Charizard ex 199/165", pick 151 #199, budget 12 credits → watch Keenable search/fetch steps with reason codes and per-step credits → ranked offers with landed cost, seller evidence and source links; 12 reserved, unused credits released. _Status: works on labeled fixtures by design; the live end-to-end run is not yet verified._
+
+## Evidence for the remaining criteria
+
+| Criterion | Claim to make to judges | Evidence and where to find it |
+| --- | --- | --- |
+| Technical execution (20) | Bounded agent: a deterministic policy authorizes every action (the LLM only extracts structured facts and has no tools), and CP-SAT finds the provably optimal basket. Trade-off: heuristic policy over LLM planning, for auditability and prompt-injection safety. | `backend/tests/test_optimizer.py` (CP-SAT = brute force on 25 random instances), `test_credits.py` (concurrent reservations can't overspend), `test_units.py` (injection containment). Command: `cd backend && pytest -q`. _Not yet run._ |
+| Business logic (20) | Players pay per optimization and collectors per report; credits meter actual research cost (Keenable call + LLM extraction) with a reserve → settle model and no charge for failed work. | Pricing hypotheses: `docs/decisions.md` ADR-006 (50 credits = €4.99; report ≈ 8–12 credits, 10-card deck ≈ 30–40). Per-run cost metrics in `report.metrics`. _Assumption to validate with measured costs._ |
+| Creativity (20) | An economically constrained research agent: the budget decides how much research happens, every step is priced and explained, and savings are measured against a fair baseline over the same offers. | Show the same card at budget 3 vs 12: different action counts and stop reasons (`test_budget_changes_action_count`). Deck basket vs the "cheapest listed price per card" baseline. |
+| Demo (20) | Card report and deck basket end to end, with a labeled replay fallback. | Local command above; inputs in `docs/project_brief.md` (demo path A/B). Fallback: `USE_MOCKS=true` (fixture badge shown). Recording: _TBD_. |
+
+## Decision and deployment log
+
+Append an entry after a relevant integration, change to a judging claim, or deployment that changes what judges can see. Refresh the summaries above when the evidence or demo target changes.
+
+### 2026-12-03 10:14 Helsinki — Project scaffold, sponsor verification and backend v0
+
+- **Decision and reason** — Pokémon as the first TCG with pokemontcg.io as the catalog; listing sources are eBay via Keenable stored copies plus independent shops via Keenable search/fetch (live fetch of eBay/Cardmarket is blocked, and TCGplayer listings are client-rendered). Credits: CREEM checkout plus a signed webhook into an internal transactional ledger, because CREEM's native Customer Credits have no reserve/hold step (ADR-004). One currency per solve (USD default).
+- **Judging criteria** — Sponsor integration (both tools in the core flow), technical execution (bounded agent, CP-SAT, exactly-once ledger), business logic (metered credits).
+- **Where it lives** — `backend/app/{agent,integrations,optimizer,services,api}/`; decisions in `docs/decisions.md`; contract in `docs/contracts.md`; commit `2f2307f`.
+- **Deployment** — Local only.
+- **Verification** — Keenable keyless search + fetch ✓ (`scripts/sponsor_check.py keenable`). pokemontcg.io ⚠ intermittent 500/502 (2 of 3 calls failed; retries added, TCGdex fallback planned). CREEM: docs only, **not called live**. Python files compile, and the stdlib-only modules (deck parser, card matcher, URL safety, money parsing) pass a smoke test. Full test suite **not run yet**.
+- **Pitch evidence** — "Every research step has a reason code and a price, and the agent stops when the budget or the expected benefit runs out."
+
+### 2026-12-03 10:15 Helsinki — Sponsor accounts handed to owners
+
+- **Decision and reason** — The organizers provide Keenable and CREEM credits/accounts. Setup is owned by Bassel (Keenable) and Jaime (CREEM); the keyless Keenable and CREEM sandbox paths stay as fallbacks.
+- **Judging criteria** — Sponsor integration.
+- **Where it lives** — `docs/team/bassel.md`, `docs/team/jaime.md`, `docs/sponsors.md`.
+- **Deployment** — n/a.
+- **Verification** — Pending: each owner runs `python3 scripts/sponsor_check.py <sponsor>` with the organizer keys and refreshes their row above.
+- **Pitch evidence** — n/a.
+
+## Judge presentation
+
+### Round 1 · 90-second pitch and demo, then 90-second Q&A
+
+| Time | Show or say |
+| --- | --- |
+| 0:00–0:15 | Deck builders overpay: the cheapest card isn't the cheapest basket once shipping across sellers counts, and collectors buy on thin evidence. |
+| 0:15–1:10 | Buy credits (CREEM test checkout → balance updates after the verified webhook) → run research on Charizard ex 151 #199 → live Keenable steps with reason codes and credits → (if time) paste a 3-card deck. |
+| 1:10–1:30 | Ranked offers with landed cost, seller evidence and links, or the basket total vs the baseline. Players pay per optimization, collectors per report. |
+
+**Q&A prep** — Hardest decision: a deterministic policy instead of LLM planning (auditability, injection safety). Pricing assumption: 50 credits = €4.99 until measured. Known limitations: eBay data comes from indexed copies and may be stale (labeled); asking prices aren't sales history; single currency.  
+**Fallback** — `USE_MOCKS=true` labeled replay; recording link _TBD_.
+
+### Final · 2 minutes 30 seconds
+
+Expand Round 1 with one engineering proof point (CP-SAT matches brute force; concurrent jobs can't overspend credits) and one concrete pricing example (a 10-card deck uses ~35 credits ≈ €3.50 against the measured savings). Rehearse with the deployed build.

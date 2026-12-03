@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 09:20
+- **Last updated:** 10:10
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
@@ -24,14 +24,16 @@
 - 11:00 first live extraction on 5 real pages · 12:00 e2e-green · 14:00 TCGdex fallback + extraction-quality fixes · 16:00 freeze
 
 ## Now
+- Put the organizer-provided Keenable key in `.env` as `KEENABLE_API_KEY` (removes the 1,000/h keyless cap), run `python3 scripts/sponsor_check.py keenable`.
 - Run `pytest -q`, then a live single-card job; inspect 5 extractions by hand.
 ## Done
-- v0 of every function written by the lead agent (keyless Keenable verified live at 09:15).
+- v0 of every function written by the lead agent (keyless Keenable verified live at 10:15).
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
-- 09:20 — v0 scaffold by lead agent (files: backend/app/agent/*, integrations/{keenable,catalog,llm}.py, services/normalize.py)
+- 10:10 — v0 scaffold by lead agent (files: backend/app/agent/*, integrations/{keenable,catalog,llm}.py, services/normalize.py)
 ## Next
-- **High:** TCGdex fallback in `catalog.py` (pokemontcg.io failed 2 of 3 calls) + cache `get_card`.
+- Refresh the Keenable row in `JUDGING_LOG.md` after the first live run.
+- **High:** TCGdex fallback in `catalog.py` (pokemontcg.io failed 2 of 3 calls at 10:10) + cache `get_card`.
 - Prefer live fetch (`max_age_hours: 0`) for shop hosts, stored copy for eBay; show freshness.
 - Shop query quality: add Shopify-style `/products/` preference; per-host dedupe.
 ## Blocked

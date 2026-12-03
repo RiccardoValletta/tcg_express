@@ -1,5 +1,5 @@
 # Pitch, demo script and video
-> **Owner:** Riccardo. Format: TBD (confirm with organizers). Video: TBD.
+> **Owner:** Riccardo. Format (from JUDGING_LOG template): Round 1 = 90 s pitch+demo + 90 s Q&A; Final = 2 min 30 s. Video: TBD. Judge-facing evidence lives in `JUDGING_LOG.md`.
 
 ## Pitch (draft)
 **Problem.** Buying cards online is a research job: the cheapest single listing isn't the cheapest deck once shipping across five sellers is counted, and collectors pay hundreds for cards on thin evidence.

@@ -129,4 +129,4 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck, synthetic `*.example` shops).
 
 ## Changelog (newest first)
-- 09:20: v0 contract. Affects: everyone.
+- 10:10: v0 contract. Affects: everyone.

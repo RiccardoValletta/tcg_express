@@ -1,5 +1,7 @@
 # Sponsor API runbook
-> **Owner:** Riccardo. Verified live 2026-12-03 08:55–09:15 from this machine. Smoke test: `python3 scripts/sponsor_check.py all`.
+> **Owner:** Riccardo. Verified live 2026-12-03 09:55–10:15 (event time) from this machine. Smoke test: `python3 scripts/sponsor_check.py all`.
+
+> **Organizers provide Keenable and CREEM credits/accounts.** Setting them up is owned by Bassel (Keenable) and Jaime (CREEM); they update this file and the sponsor rows in `JUDGING_LOG.md`. The keyless/sandbox paths below remain the fallback.
 
 ## Summary
 | Sponsor / feature | Access | Verified | Used in step |
@@ -7,7 +9,7 @@
 | Keenable search | keyless (`/public` + `X-Keenable-Title`) | ✓ 0.3 s, eBay item URLs + shop pages for "Charizard ex 199/165" | `search_listings`, `investigate_seller`, `find_comparables` |
 | Keenable fetch (stored copy) | keyless | ✓ ~4 s, eBay item page with price, shipping, seller feedback | `extract_listing` |
 | Keenable fetch live (`max_age_hours: 0`) | keyless | ✗ eBay + Cardmarket `target_blocked` (403); TCGplayer renders without listings | not used for those hosts |
-| Pokémon TCG API (catalog, not a sponsor) | keyless | ⚠ flaky: 500/502 on 2 of 3 calls at 09:10; works on retry | `resolve_card`, `/v1/cards/search` |
+| Pokémon TCG API (catalog, not a sponsor) | keyless | ⚠ flaky: 500/502 on 2 of 3 calls at 10:10; works on retry | `resolve_card`, `/v1/cards/search` |
 | CREEM sandbox creation | no account | docs only: run `sponsor_check.py creem --create-sandbox` (human, writes `.env`) | setup |
 | CREEM checkout | test key | docs verified; not yet called live | `/v1/billing/checkout` |
 | CREEM webhook | webhook secret | docs verified; HMAC verified in tests | `/v1/webhooks/creem` |

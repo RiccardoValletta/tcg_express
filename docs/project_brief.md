@@ -1,5 +1,5 @@
 # Project brief: CardScout
-> **Owner:** Riccardo. Only the owner edits this file; others raise a Request in their own brief. Last updated: 09:20 (Dec 3)
+> **Owner:** Riccardo. Only the owner edits this file; others raise a Request in their own brief. Last updated: 10:10 (Dec 3)
 
 ## Challenge
 - **Assignment:** `docs/spec.md` (CardScout implementation spec). **Required sponsor APIs:** Keenable (owner: Bassel), CREEM (owner: Jaime).
@@ -52,7 +52,8 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 | 09:40 scaffolding pushed · 10:00 sponsors verified · 11:00 first-draft pipeline · ≈12:00 e2e-green → branch mode · 16:00 freeze, video · 17:30 submit · 18:00 deadline |
 
 ## Open questions
-- **pokemontcg.io is flaky** (500/502 on 2 of 3 calls at 09:10). (owner: Bassel, next: add TCGdex fallback `api.tcgdex.net/v2/en/cards/{id}` with an id map (`sv3pt5-199` ↔ `sv03.5-199`) + cache `get_card`, fallback: fixtures for demo cards)
+- **Sponsor credits/accounts** are provided by the organizers. (owners: Bassel = Keenable, Jaime = CREEM; next: keys into each person's `.env`, run `scripts/sponsor_check.py`, refresh `JUDGING_LOG.md` rows)
+- **pokemontcg.io is flaky** (500/502 on 2 of 3 calls at 10:10). (owner: Bassel, next: add TCGdex fallback `api.tcgdex.net/v2/en/cards/{id}` with an id map (`sv3pt5-199` ↔ `sv03.5-199`) + cache `get_card`, fallback: fixtures for demo cards)
 - **Keenable live fetch is blocked by eBay/Cardmarket** (`target_blocked`); stored copies work but may be stale. (owner: Bassel, next: show `acquired_at` freshness prominently, prefer shop pages with live fetch `max_age_hours: 0`, fallback: label "indexed copy")
 - **TCGplayer listings render client-side**; Keenable only sees market price. Treated as reference only. (owner: Bassel)
 - **Lovable ↔ monorepo sync**: Lovable syncs its own GitHub repo; unclear if it can target `frontend/` of this repo. (owner: Riccardo, next: check Lovable GitHub settings; fallback: separate Lovable repo, linked from README, or git subtree)
@@ -65,8 +66,10 @@ See `docs/decisions.md` and the diagram in `README.md`. Keenable is called in `s
 - **Done:** scaffolding, sponsor docs verified, backend v0 (all modules), tests written, fixtures. **In progress:** human runs pytest + live checks. **Cut:** —
 
 ## Decisions log (newest first)
-- 09:15: TCG = Pokémon; catalog = pokemontcg.io (keyless, exact IDs) (spec default; verified live).
-- 09:15: Sources = eBay via Keenable stored copies + independent shops via Keenable search/fetch (Cardmarket/eBay live fetch blocked; TCGplayer listings JS-only).
-- 09:15: Internal ledger authoritative, CREEM checkout + verified webhook grants (ADR-004).
-- 09:15: Single currency per solve (USD default) (ADR-007).
-- 09:15: Ownership follows the spec's 3-way split (frontend / research agent+Keenable / backend+CREEM+optimizer).
+- 10:15: Added `JUDGING_LOG.md` + team rule to update it with every integration, judging-relevant decision or deploy.
+- 10:15: Sponsor setup (organizer credits) owned by Bassel/Jaime; keyless/sandbox paths kept as fallback.
+- 10:15: TCG = Pokémon; catalog = pokemontcg.io (keyless, exact IDs) (spec default; verified live).
+- 10:15: Sources = eBay via Keenable stored copies + independent shops via Keenable search/fetch (Cardmarket/eBay live fetch blocked; TCGplayer listings JS-only).
+- 10:15: Internal ledger authoritative, CREEM checkout + verified webhook grants (ADR-004).
+- 10:15: Single currency per solve (USD default) (ADR-007).
+- 10:15: Ownership follows the spec's 3-way split (frontend / research agent+Keenable / backend+CREEM+optimizer).

@@ -3,7 +3,7 @@
 
 - **Role:** Lead: API/orchestration, Lovable frontend, infra, fixtures, scripts, docs, pitch · **Sponsor tool owner:** —
 - **Owns directories:** `backend/app/api/`, `backend/app/models/`, `backend/app/{main,config,db}.py`, `backend/app/services/deck_parser.py`, `backend/fixtures/`, `frontend/`, `infra/`, `scripts/`, `docs/` (except others' briefs), `.kiro/`, `README.md`
-- **Last updated:** 09:20
+- **Last updated:** 10:10
 
 ## Context: what my part does
 - **Input:** user actions in the web app · **Output:** HTTP API per `docs/contracts.md`, the UI, deploy, demo
@@ -28,7 +28,7 @@
 - Scaffolding, sponsor verification, backend v0, tests, docs.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
-- 09:20 — scaffolding + backend v0 by lead agent (files: everything)
+- 10:10 — scaffolding + backend v0 by lead agent (files: everything)
 ## Next
 - Lovable: generate UI against `docs/contracts.md` + `frontend/fixtures/`.
 - Confirm official rubric and pitch timing.

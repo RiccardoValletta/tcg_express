@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/optimizer/`
-- **Last updated:** 09:20
+- **Last updated:** 10:10
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -24,13 +24,14 @@
 - 10:30 sandbox store + product + webhook secret · 11:30 live test payment · 12:00 e2e-green · 14:00 optimizer constraints in UI · 16:00 freeze
 
 ## Now
-- `python3 scripts/sponsor_check.py creem --create-sandbox --create-product` (in your own terminal), then register the webhook (`creem listen --forward-to http://localhost:8000/v1/webhooks/creem` or `POST /v1/webhooks`) and put the secret in `.env`.
+- Set up the organizer-provided CREEM account/credits (test mode): API key + `python3 scripts/sponsor_check.py creem --create-product` (sandbox creation via `--create-sandbox` only as fallback), then register the webhook (`creem listen --forward-to http://localhost:8000/v1/webhooks/creem` or `POST /v1/webhooks`) and put the secret in `.env`.
 ## Done
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
-- 09:20 — v0 scaffold by lead agent (files: integrations/creem.py, services/credits.py, optimizer/*)
+- 10:10 — v0 scaffold by lead agent (files: integrations/creem.py, services/credits.py, optimizer/*)
 ## Next
+- Refresh the CREEM row in `JUDGING_LOG.md` once checkout + webhook are verified live.
 - Make one real test payment, read the server log for the exact webhook payload, and adjust `process_creem_event` if the shape differs from the docs sample.
 - Measure cost per action from `report.metrics` → validate pricing (ADR-006).
 - P1: reconciliation (`GET` checkout) + CREEM Customer Credits mirror.
