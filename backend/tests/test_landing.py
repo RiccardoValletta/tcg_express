@@ -35,3 +35,9 @@ def test_root_opens_landing_page(client):
     assert r.status_code in (302, 307) and r.headers["location"] == "/app/landing.html"
     page = client.get("/app/landing.html")
     assert page.status_code == 200 and 'href="flow.html"' in page.text and 'id="cta"' in page.text
+
+
+def test_logo_links_to_landing_on_every_page(client):
+    for page in ("landing.html", "flow.html", "card.html", "index.html"):
+        html = client.get(f"/app/{page}").text
+        assert '<a class="brand" href="landing.html"' in html, page
