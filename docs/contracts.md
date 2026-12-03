@@ -76,7 +76,7 @@ Auth: `Authorization: Bearer <Supabase JWT>` when `SUPABASE_JWT_SECRET` is set; 
 - `GET /v1/cards/search?q=Charizard ex 199/165` → `{query, candidates: CardCandidate[], cached, mocked, source?, catalog_built_at?}` (free, rate limited). Since R-10 live mode searches the **local card database** (`source: "local_catalog"`, partial names like `pik`, identity only: `reference_prices: []`); the upstream API (and its strict free quota) is only the fallback when the database file is missing.
 - `GET /v1/cards/{card_id}/image` → the card image (PNG/WebP) from our cache (R-11): public (no auth, for `<img>`), downloaded once from images.pokemontcg.io with TCGdex as fallback; 404 `image_not_found` for unknown ids. `CardCandidate.image_url` is unchanged (the catalog link, used by the UI as fallback).
 - `POST /v1/deck/parse {text}` → `{items: [{line_no, raw, quantity, name, set, number, candidates, ambiguous}], errors}`
-- `POST /v1/research {mode, items: [{catalog_id, quantity}], constraints, max_credits, idempotency_key}` → `202 {job_id, status, credits_reserved}` · `402 insufficient_credits {available, requested}`
+- `POST /v1/research {mode, items: [{catalog_id, quantity}], constraints, max_credits, idempotency_key}` **or** (R-08) `{basket: CanonicalBasket (C1), constraints?, max_credits?, idempotency_key}` → `202 {job_id, status, credits_reserved, basket_id?}`. With a basket: `mode` defaults to `deck`, `max_credits` to 6 per distinct card, `basket.currency`/`min_condition` set the constraints, and the job keeps `basket_id` (C2 reuses it). Both or neither → 422 · `402 insufficient_credits {available, requested}`
 - `GET /v1/research/{id}?after_seq=0` → `{job_id, mode, status, stop_reason, error, credits: {budget, used, reserved_remaining}, events: JobEvent[], report: Report|null}` (404 if not owner)
 - `POST /v1/research/{id}/cancel` → `{job_id, status, cancel_requested}`
 - `GET /v1/research-latest?mode=deck|card` → caller's most recent finished `{job_id, status, finished_at, report}` (404 if none). Demo safety: "Show last result".
@@ -146,6 +146,7 @@ Stop reasons: `budget_exhausted | action_limit | deadline | cancelled | diminish
 - Demo cards: `sv3pt5-199` (single), `sv3pt5-4`, `sv3pt5-5`, `sv3pt5-6` (deck), beginner deck adds `sv3-125`, `sv3-164`, `sv3pt5-16`, `sv3pt5-17` (synthetic `*.example` shops).
 
 ## Changelog (newest first)
+- 15:04: `POST /v1/research` accepts a C1 `basket` (R-08); response adds `basket_id`. Old `items` body unchanged. Affects: Bassel (C2 `basket_id` now = the C1 id).
 - 14:44: documented `keenable.search(exclude_domains, query_time)` and `published_at` in results (Bassel's request; already in code). Affects: nobody (additive).
 - 14:35: added `GET /v1/cards/{card_id}/image` (card image cache, R-11). Env `CARD_IMAGE_DIR`. Affects: nobody (additive).
 - 14:00: `/v1/cards/search` and `/v1/deck/parse` use the local card database (R-10); search response adds optional `source`, `catalog_built_at`. Same `CardCandidate` shape and ids. Affects: nobody (additive); Bassel: `resolve_card` still calls pokemontcg.io for reference prices.
