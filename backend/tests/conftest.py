@@ -15,6 +15,9 @@ os.environ["FREE_DAILY_SEARCHES"] = "1000"
 os.environ["PAY_PER_REPORT"] = "false"  # tests opt in per test (test_billing.py)
 os.environ["CREEM_PRODUCT_OPTIMIZATION"] = ""
 os.environ["CREEM_PRODUCT_SUBSCRIPTION"] = ""
+os.environ["MOCK_PAYMENTS"] = "true"  # .env may set false for run.py --mock --creem
+os.environ["WINDOW_TOKENS"] = "60"
+os.environ["WINDOW_HOURS"] = "5"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402
