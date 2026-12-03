@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from .api.routes import router
 from .config import settings
@@ -32,6 +32,11 @@ async def _http_error(_req: Request, exc: HTTPException):
 async def _validation_error(_req: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"error": "validation_error", "message": "invalid request",
                                                   "details": {"errors": exc.errors()}})
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/docs")
 
 
 @app.get("/health")
