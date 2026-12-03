@@ -345,10 +345,10 @@ function renderPrices(rep) {
     const avg = cmp ? ln.research_avg_unit_minor : ln.market_unit_minor, best = cmp ? ln.research_best_unit_minor : ln.best_unit_minor;
     const line = cmp ? ln.best_line_minor : ln.items_minor;
     return `<tr>
-    <td>${ln.card_id ? cardImg(ln.card_id, ln.image_url) : ""}<b>${esc(ln.name)}</b> <span class="hint">${esc(ln.set_name || "")} #${esc(ln.collector_number || "")}</span>
+    <td><div class="pcard">${ln.card_id ? cardImg(ln.card_id, ln.image_url) : ""}<div><b>${esc(ln.name)}</b> <span class="hint">${esc(ln.set_name || "")} #${esc(ln.collector_number || "")}</span>
       ${ln.missing ? `<span class="chip warn">${ln.missing} missing</span>` : ""}
       ${cmp && best != null && ln.best_note ? `<span class="chip" title="${esc(ln.best_note)}">cheapest with ${ln.quantity}+ in stock</span>` : ""}
-      ${cmp && best != null && ln.best_covers_quantity === false && ln.quantity > 1 ? `<span class="chip" title="${esc(ln.stock_note || "The listing with the best price doesn't state enough stock for every copy.")}">stock at this price not confirmed</span>` : ""}</td>
+      ${cmp && best != null && ln.best_covers_quantity === false && ln.quantity > 1 ? `<span class="chip" title="${esc(ln.stock_note || "The listing with the best price doesn't state enough stock for every copy.")}">stock at this price not confirmed</span>` : ""}</div></div></td>
     <td class="n">${ln.quantity}</td>
     <td class="n" title="${cmp ? `average of ${ln.comparable_listings} comparable listing(s) found` : ""}">${money(avg, cur)}</td>
     <td class="n best">${money(best, cur)}</td>

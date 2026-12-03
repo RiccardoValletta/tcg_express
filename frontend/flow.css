@@ -66,3 +66,10 @@ main:has(> #step1:not(.hidden)) { max-width: 1280px; }
 .browse .search { flex-wrap: wrap; }
 .browse .search input { flex: 1 1 100%; }
 .browse .search #suggest { white-space: nowrap; }
+
+/* demo/jaime-recording: price rows aligned (image | name, set, chips) and numbers centred on the row */
+table.prices td { vertical-align: middle; }
+table.prices .pcard { display: flex; align-items: center; gap: 10px; }
+table.prices .pcard img { margin: 0; flex: none; }
+table.prices .pcard .chip { margin: 4px 4px 0 0; }
+table.prices td.n { white-space: nowrap; width: 1%; }
