@@ -2,47 +2,51 @@
 > Only Bassel (or their agent) edits this file. Update it with every commit.
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
-- **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 16:09
+- **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py` (+ `backend/fixtures/replay_deck.json`)
+- **Last updated:** 16:18
 
 ## Context: what my part does
-- **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
-- **Who calls me / who uses my output:** `runner.run_job` is started by the API (Riccardo); offers go to Jaime's `ranking.rank_offers` / `basket.solve`.
-- **Fixtures:** with `USE_MOCKS=true` the runner uses `backend/fixtures/demo_fixtures.json`; on a live failure it falls back to it **labeled** `mocked`.
+- **Input:** confirmed `catalog_id`s + quantity + constraints + token budget (reserved by the API, D-14).
+- **Output:** offers with evidence + the event log (runner report); the shared research result **C2** `GET /v1/research/{job_id}/augmented` and the per-card research page **C2b** `GET /v1/research/{job_id}/cards/{card_id}` (both free once researched).
+- **Who uses it:** the flow page summary + Riccardo's research page (B-13); Jaime's ranking/basket read the runner offers.
+- **Fixtures:** `USE_MOCKS=true` or a failed live call → the **labeled replay** `backend/fixtures/replay_deck.json` (recorded live runs of the demo deck + card A; refresh with `cd backend && python -m app.agent.capture_replay`), else `demo_fixtures.json`. Always labeled `mocked`/`fixture`.
 
-## Plan per function
-1. `search_listings`: Keenable search, variant `ebay` (`site:ebay.com`, `/itm/` only) and `shops` (excludes price guides/TCGplayer/Cardmarket). Fallback: fixture.
-2. `extract_listing`: Keenable fetch (stored copy) → Claude JSON-schema extraction → `validate_extraction` (price must be in the page) → `match_card` (collector number + printed total must match) → Offer.
-3. `investigate_seller`: Keenable search for independent mentions; links only, no verdicts.
-4. `find_comparables`: price-guide pages labeled as aggregates (not sales).
-5. `policy.next_action`: heuristics + reason codes; keep it deterministic.
+## How it works (current)
+1. `search_listings`: Keenable search, `ebay` (ebay.com `/itm/` only) and `shops` (US shops in USD; price guides and non-US domains excluded via `exclude_domains`).
+2. `extract_listing`: Keenable fetch → Claude JSON-schema extraction → code checks: price must be on the page, `match_card` (number, printed total, **language**), **image check** (photo of another card → not this card).
+3. `policy.next_action`: deterministic; counts only offers the ranking can use, alternates eBay/shops, max 2 pages per shop, suspicious snippets last.
+4. `investigate_seller` / `find_comparables`: Keenable search, links only, no verdicts; aggregates labeled as not sales.
+5. Research numbers (D-15): `normalize.average_asking_price` + `best_qualifying_listing` (same currency, clearly this card, in stock; 0.3×/3× reference outliers never set the average or win; best = cheapest whose stated stock covers the quantity). Built into C2/C2b by `agent/augmented.py`.
 
-## Definition of done
-- `USE_MOCKS=false`: research on `sv3pt5-199` with budget 12 returns ≥3 live offers from ≥2 source families (eBay + a shop) with URLs and `observed_at`; budget 3 vs 12 gives different action counts.
+## Definition of done: met
+- Live `sv3pt5-199`, budget 12: 4 ranked offers from eBay + US shops (target ≥3) ✓; budget 3 vs 12 differ ✓ (`test_budget_changes_action_count`); live deck: complete basket, 0 mocked ✓.
 
 ## Milestones
-- 11:00 first live extraction ✓ · 12:24 live yield ✓ · 14:15 B-01 sign-off · 15:00 B-06/B-07 + B-09 (C2 endpoint) · 15:45 B-18 + B-10a replay · 16:00 freeze
+- All met: 11:40 first live run · 12:24 live yield · 14:26 C2 signed off · 14:36 C2 endpoint · 15:12 labeled replay · 15:18 edge cases · 15:49 research page endpoint · 16:00 freeze.
 
 ## Now
-Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all P0.
-1. ~~B-01~~ done 14:26: C2 signed off, builder rules = D-15 (PR #6, merged at checkpoint-1).
-2. ~~B-06 + B-07~~ done 13:58: `normalize.average_asking_price`, `normalize.best_qualifying_listing` (PR #7 merged).
-3. ~~B-09~~ done 14:36: `GET /v1/research/{job_id}/augmented` → C2 (`agent/augmented.py`); PR awaits Riccardo's approval (route in `routes.py`). B-09a re-scoped 15:27: superseded under D-14 (tokens via `reserve_with_window`; C2 results free), DONE.
-4. ~~B-18~~ + ~~B-12~~ done 15:37: C2b contract (PR #31) + `GET /v1/research/{job_id}/cards/{card_id}`; **B-13** (UI) handed over to Riccardo (his frontend), claimed by him.
-5. ~~B-10a~~ done 14:59: `backend/fixtures/replay_deck.json` (live deck + card A, 0 mocked), runner prefers it, labeled replay. ~~B-10~~ done 15:17: research edge cases end to end (`test_research_cases.py`).
+- **After the 16:00 freeze: bug fixes only** (`fix/` branches). All my board tasks are DONE: B-01, B-05a, B-06, B-07, B-09 (+ B-09a re-scoped), B-10, B-10a, B-12, B-18. B-13 (research page UI) handed over to Riccardo, merged.
+- Not working on the demo (Riccardo/Jaime own it). `.env`: `DEV_TOKENS`/`DEV_PRO` cleared 16:12.
+
 ## Done
-- 15:37 B-18 + B-12: per-card research page contract (C2b) and endpoint; C2 links to it.
-- 15:17 B-10: edge cases (duplicate, wrong language, stale, missing price, other/unsupported currency, empty search) tested end to end through C2.
-- 14:59 B-10a: labeled live replay captured (deck + card A), offline replay identical to the live runs; catalog fallback now labels a report `mixed`.
-- 14:36 B-09: C2 producer + endpoint; live deck run returns valid C2 with 0 mocked steps.
-- 14:26 B-01: C2 signed off (D-15 builder rules, no payload change); G1 C2 ticked.
-- 13:58 B-06 average asking price + B-07 best qualifying listing (helpers + 12 tests, reproduce the C2 fixture).
-- v0 of every function written by the lead agent (keyless Keenable verified live at 10:15).
-- 11:33 `llm.py` condition schema fixed (Jaime's blocker); pytest green. Verified live at 11:40.
-- 11:40 Keenable key + Anthropic key verified; live card job `sv3pt5-199` ran end to end with 0 mocked steps.
-- 12:24 Live yield: card 4 ranked offers (eBay + shops); demo deck complete optimal basket, 0 mocked; Japanese printings rejected.
+- 16:15 Fix: a paid unlock (`PAY_PER_REPORT=true`, level `basket`) no longer gets 402 on C2 / the research page (Riccardo's repro, PR #47).
+- 16:05 Fix: a listing whose photo is another card is excluded (hyped.cards $115 on card A, Riccardo's find, PR #44); card A replay re-captured live.
+- 15:55 Fix: card ranking gets the catalog market price, so the $66.20 eBay Charizard is flagged and ranked last (Jaime's request, PR #40).
+- 15:51 Fix: readable research page text ($0.23 money format, "An eBay listing (item …)") (PR #37).
+- 15:49 B-12: research page endpoint, verified live (PR #32). 15:40 B-18: C2b contract (PR #31, D-17).
+- 15:27 B-09a re-scoped as superseded by D-14 + B-09 (with Jaime).
+- 15:18 B-10: research edge cases end to end (PR #27).
+- 15:12 B-10a: labeled live replay + capture tool; a catalog fallback now labels a report `mixed` (PR #19).
+- 14:48 B-09: C2 endpoint, verified live (PR #16).
+- 14:26 B-01: C2 signed off, builder rules D-15 (PRs #6, #12).
+- 14:09 B-06 + B-07: average asking price + best qualifying listing (PR #7).
+- 13:41 B-05a + live yield: card 1 → 4 usable offers, Japanese printings rejected (PR #2).
+- 11:33 Live extraction unblocked (`condition` schema, Jaime's blocker); 11:40 Keenable + Anthropic keys verified live.
+- 10:10 v0 of every function (lead agent).
+
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 16:18 fix/bassel-brief-tidy — brief brought up to date after the freeze: Now/Done/Next/Requests rewritten, stale items closed (files: docs/team/bassel.md)
 - 16:09 fix/bassel-c2-paid-access — bug fix (Riccardo's repro): with PAY_PER_REPORT=true a paid free-plan unlock (level `basket`) got 402 on /augmented and /cards/{card}; both now follow the report gate (only an unpaid preview is locked; links-hidden fee config stays locked) (files: backend/app/api/routes.py, backend/tests/test_augmented.py)
 - 16:02 fix/bassel-image-identity — bug fix (Riccardo's find): a listing whose product image is another card's catalog image is identity-unconfirmed (`normalize.image_identity_conflict`, `image_shows_other_card:<set>/<n>`); card A replay re-captured live (11 live, 0 mocked): hyped.cards $115 excluded, C2 best tier1games $325; deck saving re-checked: still $0 (cheapest offers at different sellers) (files: backend/app/services/normalize.py, backend/app/agent/tools.py, backend/fixtures/replay_deck.json, backend/tests/test_research_cases.py, JUDGING_LOG.md)
 - 15:54 fix/bassel-ranking-reference — card mode passes the catalog market price to `rank_offers` (Jaime's request): card A's $66.20 eBay listing now flagged `price_far_below_market` and ranked last (files: backend/app/agent/runner.py)
@@ -63,19 +67,27 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 - 11:33 — fix `condition` schema (anyOf string-enum|null): Anthropic 400 made every live extraction fail, per Jaime's request (files: backend/app/integrations/llm.py, JUDGING_LOG.md)
 - 10:10 — v0 scaffold by lead agent (files: backend/app/agent/*, integrations/{keenable,catalog,llm}.py, services/normalize.py)
 ## Next
-- After the P0s above (P1, needs approval before 16:00): **B-14** history via Keenable time machine (`keenable.search(query_time=…)` works with our key, verified 11:55: Charizard ex 199/165 $186.20 at superanimestore, Nov 2024), then B-15 chart, B-16 explain calculations, B-11 persist evidence.
-- Quality, if time: `price_far_below_reference` caveat at extraction (the $66.20 eBay case); a shop search for shops carrying several deck cards (live deck savings were $0).
-- Ideas parked (not on the board): buy/wait `market_signal`, shop age via time machine, tournament deck → cart, Keenable monitors (pitch only). SELECT has no API-key REST endpoint (MCP or x402 only): not for the backend.
-- Dropped: TCGdex fallback (R-03 by Riccardo covers catalog retries + local demo catalog).
+**Post-freeze bug fixes (allowed):**
+- Riccardo's optional request: when pokemontcg.io fails in `resolve_card`, take the card identity from `app.api.card_search.get(card_id)` (local card DB) instead of the demo fixture. Robustness for the live demo (the catalog returned 500s today).
+
+**Known limitations (honest, not bugs):**
+- Deck saving on the recorded data is $0: each card's cheapest offer is at a different shop. A saving needs shops carrying several deck cards.
+- Many listings don't state stock or shipping; the best offer then prefers a listing with stated stock, and unknown shipping uses the labeled $4.99 estimate in deck mode.
+- eBay pages come from Keenable's indexed copies (age shown); prices are asking prices, not sales.
+
+**After the hackathon (P1 on the board, not started):** B-11 persist evidence per card, B-14 price history via Keenable time machine (`keenable.search(query_time=…)` verified: Charizard ex 199/165 $186.20 in Nov 2024), B-15 price chart, B-16 explain calculations in the UI, B-17 provenance tests. Parked ideas: buy/wait signal, shop age via time machine, tournament deck → cart, Keenable monitors. Keenable SELECT has no API-key REST endpoint (MCP or x402 only).
+
 ## Blocked
 - (none)
+
 ## Requests to others
 <!-- Format: [open|done] To <name>: <what you need> (why, by when) -->
-- [done 15:40] To Riccardo: C2b contract PR #31 approved and merged (D-17).
-- [open] To Riccardo: approve PR #32 (B-12 route in `routes.py`) before 16:00.
-- [done 15:54] To Jaime: outlier ranking → solved by passing `reference_minor` from the runner (your request, PR fix/bassel-ranking-reference).
-- [done] To Riccardo: runner prefers `replay_deck.json` over demo fixtures (B-10a, your request).
-- [done 14:45] To Riccardo: document optional `keenable.search(exclude_domains, query_time)` args in `docs/contracts.md` → done in PR #17.
-- [open] To Riccardo: please approve the B-09 route `GET /v1/research/{job_id}/augmented` in `routes.py` (thin wrapper, 17 lines) on the B-09 PR.
-- [open] To Riccardo: C2 `basket_id` falls back to `research_<job_id>` because `POST /v1/research` doesn't carry the C1 `basket_id`. Optional: accept `basket_id` in the research request and store it in `job.input`; the builder already reads it.
-- [done 14:26] To Riccardo + Jaime: C2 review notes for B-01 → D-15, approved and merged (PR #6).
+- [open] To Jaime: please tick off your old requests to me in `jaime.md`; all are done (condition schema 11:33, Japanese printings 12:24, B-01 14:26, B-18 15:40, `reference_minor` 15:55).
+- [open] To Riccardo: tick off your replay request in `riccardo.md` (done 15:12, PR #19).
+- [open] To Riccardo (optional, after the hackathon): `POST /v1/research` could accept the C1 `basket_id` and store it in `job.input`; C2 then uses it instead of `research_<job_id>` (the builder already reads it).
+- [done 16:15] To Riccardo: approve PR #47 (402 after paying) → merged.
+- [done 15:49] To Riccardo: approve PR #32 (B-12 route) → merged. [done 14:48] B-09 route (PR #16) → merged.
+- [done 15:40] To Riccardo: C2b contract PR #31 → merged (D-17).
+- [done 15:55] To Jaime: outlier ranking → solved by passing `reference_minor` (PR #40).
+- [done 14:45] To Riccardo: document `keenable.search(exclude_domains, query_time)` → PR #17.
+- [done 14:26] To Riccardo + Jaime: C2 review notes → D-15 (PR #6).
