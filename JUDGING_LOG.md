@@ -556,6 +556,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `test_research_numbers.py`, 4 new tests: Charmander keeps 23¢ as best; a cheap card still drops a $50 listing; an expensive card keeps both sides; C2 and the research page agree. They fail on the previous `main` and pass now; #56's tests still pass; full `pytest -q` green. The demo numbers are unchanged (the demo cards have a catalog price).
 - **Pitch evidence** — n/a.
 
+### 2026-12-03 17:09 Helsinki — Brand lettering matches the card art (J-38)
+
+- **Decision and reason** — The header name now uses the same lettering as the pack and card backs (lowercase, slanted, white with an icy glow) on a small aurora-night badge with the train logo, so it reads in light and dark mode. On the card back, "tcg" sits above the train and "express" below it, in headlight gold with a navy outline so both stand out against the sky and snow.
+- **Judging criteria** — Demo, creativity (one consistent identity).
+- **Where it lives** — `frontend/styles.css`, `frontend/theme.css` (J-38 blocks), `frontend/motion.js`, page headers in `frontend/*.html`.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` green; headless Chrome screenshots of all four page headers, dark mode, and the card back.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

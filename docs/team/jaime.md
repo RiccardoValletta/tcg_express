@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 17:04
+- **Last updated:** 17:09
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -45,6 +45,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 17:09 fix/jaime-J-38-brand-type — header name in the card-art lettering (white on an aurora badge); card back: 'tcg' above / 'express' below the train in headlight gold (files: frontend/styles.css, frontend/theme.css, frontend/motion.js, frontend/*.html, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 17:04 feat/jaime-J-36-rebrand — CardScout → TCG Express on the website: train logo + event-style name in every header, titles, favicon, copy, API title, run.py, README heading (files: frontend/*.html, frontend/styles.css, frontend/flow.js, frontend/img/logo-train.webp, backend/app/main.py, run.py, README.md, TASKS.md, JUDGING_LOG.md)
 - 17:04 fix/jaime-J-36-creem-webhook-secret — CREEM webhooks were rejected (each `creem listen` start made a new secret); run.py --creem now uses one fixed CLI endpoint and hands its secret to the server; setup in sponsors.md (files: run.py, .env.example, docs/sponsors.md, TASKS.md, JUDGING_LOG.md)
 - 16:58 feat/jaime-J-34-arctic-pack — pack + card back in the Arctic Express winter style (event GIF crops: aurora/snow wrapper, train card back; Unbounded lettering, self-hosted); README Credits (files: frontend/motion.js, frontend/theme.css, frontend/img/, frontend/fonts/, backend/tests/test_pack_pool.py, README.md, TASKS.md, JUDGING_LOG.md)
