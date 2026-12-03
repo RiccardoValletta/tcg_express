@@ -294,6 +294,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q` (new `test_token_mode_deck_report_is_open_with_price_summary`). Headless Chrome, mock mode, token model: 100 tokens → beginner deck research used 35 → summary $38.53 vs $23.64 (save $14.89), 7 seller links + 18 sources → 100-token budget refused with the notice → simulated pack +50 → simulated Pro 60/5 h. No console errors. **Demo data and simulated payments**; the real CREEM pack checkout inside the page modal is not yet verified live.
 - **Pitch evidence** — "Research costs tokens, never the answer: once the agent has searched, you see every seller and link."
 
+### 2026-12-03 14:35 Helsinki — Card image cache with TCGdex fallback
+
+- **Decision and reason** — Card art loaded straight from images.pokemontcg.io, which belongs to the API that goes offline on 2027-03-01 and has been unreliable today. Images are now served by our own backend: downloaded once per card (pokemontcg.io first, TCGdex as fallback), cached on disk, then served locally. Not committed to the public repo (card art is © The Pokémon Company).
+- **Judging criteria** — Demo (card art loads instantly and survives an upstream outage), technical execution (safe proxy: only ids from our card database, non-image answers rejected, atomic cache writes).
+- **Where it lives** — Deck page images → `GET /v1/cards/{card_id}/image` → `backend/app/api/card_images.py`; prefetch `scripts/prefetch_card_images.py --demo`; `frontend/flow.js` (`cardImg`).
+- **Deployment** — Local; cache dir `backend/cache/card_images` (gitignored).
+- **Verification** — `tests/test_card_images.py` (5 tests, simulated network: download then serve from disk, TCGdex fallback, non-image not cached, unknown/malformed ids never hit the network, public endpoint); `pytest -q` 128 passed. Real run: 10 demo images fetched in 4 s; real TCGdex fallback downloads for Base Set, 151, Evolving Skies; cached image served in ~6 ms. Not yet checked in a browser.
+- **Pitch evidence** — n/a (reliability).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

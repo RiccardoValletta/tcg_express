@@ -22,6 +22,16 @@ async function api(path, opts = {}) {
 const money = (m, cur = "USD") => (m == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: cur }).format(m / 100));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+// R-11: card art from our own image cache; if it can't serve one, the browser falls back to the catalog link.
+const cardImg = (id, fallback, extra = "") =>
+  `<img src="/v1/cards/${encodeURIComponent(id || "")}/image" data-fallback="${esc(safeUrl(fallback))}" alt="" ${extra}>`;
+document.addEventListener("error", (e) => {
+  const t = e.target;
+  if (t.tagName === "IMG" && t.dataset.fallback) {
+    const f = t.dataset.fallback; delete t.dataset.fallback;
+    if (f !== "#") t.src = f;
+  }
+}, true);
 const setStatus = (el, msg, cls = "") => { el.textContent = msg; el.className = "status " + cls; };
 const save = () => localStorage.setItem("cs_flow", JSON.stringify({ items: S.items, jobId: S.jobId }));
 
@@ -109,7 +119,7 @@ function renderResults(cands) {
   $("results").innerHTML = cands.length ? cands.map((c, i) => {
     const inDeck = S.items.find((it) => it.card.catalog_id === c.catalog_id);
     return `<div class="result ${inDeck ? "indeck" : ""}">
-      <img src="${esc(safeUrl(c.image_url))}" alt="" loading="lazy">
+      ${cardImg(c.catalog_id, c.image_url, 'loading="lazy"')}
       <div class="t">${esc(c.name)}</div>
       <div class="s">${esc(c.set_name || "")} #${esc(c.collector_number || "")}${c.printed_total ? "/" + c.printed_total : ""}</div>
       <button data-i="${i}" class="${inDeck ? "" : "primary"} small">${inDeck ? "+1 more" : "Add"}</button></div>`;
@@ -125,7 +135,7 @@ function renderDeck() {
   const n = S.items.reduce((a, it) => a + it.quantity, 0);
   $("deckCount").textContent = n ? `· ${n} cards, ${S.items.length} different` : "";
   $("deck").innerHTML = S.items.length ? S.items.map((it, i) => `<tr>
-      <td><img src="${esc(safeUrl(it.card.image_url))}" alt=""></td>
+      <td>${cardImg(it.card.catalog_id, it.card.image_url)}</td>
       <td><b>${esc(it.card.name)}</b> <span class="hint">${esc(it.card.set_name || "")} #${esc(it.card.collector_number || "")}</span></td>
       <td class="n"><span class="qty"><button data-i="${i}" data-d="-1">−</button>
         <input data-i="${i}" value="${it.quantity}" inputmode="numeric"><button data-i="${i}" data-d="1">+</button></span></td>
@@ -249,7 +259,7 @@ function renderPrices(rep) {
   $("banner2").innerHTML = (rep.data_label !== "live" ? `<div class="banner">${rep.data_label === "fixture" ? "Demo data: placeholder listings, not live prices." : "Partly demo data."}</div>` : "")
     + (p.partial ? `<div class="banner">Some cards couldn't be fully sourced: see the quantities marked missing.</div>` : "");
   $("priceRows").innerHTML = p.lines.map((ln) => `<tr>
-    <td>${ln.image_url ? `<img src="${esc(safeUrl(ln.image_url))}" alt="">` : ""}<b>${esc(ln.name)}</b> <span class="hint">${esc(ln.set_name || "")} #${esc(ln.collector_number || "")}</span>
+    <td>${ln.card_id ? cardImg(ln.card_id, ln.image_url) : ""}<b>${esc(ln.name)}</b> <span class="hint">${esc(ln.set_name || "")} #${esc(ln.collector_number || "")}</span>
       ${ln.missing ? `<span class="chip warn">${ln.missing} missing</span>` : ""}</td>
     <td class="n">${ln.quantity}</td>
     <td class="n" title="${esc(ln.market_source === "average_of_offers_found" ? "average of listings found (no market reference available)" : "market reference: " + (ln.market_source || "none"))}">${money(ln.market_unit_minor, cur)}${ln.market_source === "average_of_offers_found" ? " <span class='chip'>avg found</span>" : ""}</td>
