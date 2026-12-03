@@ -272,6 +272,10 @@ function savingStats(cmp, cur) {
     <div class="stat ours"><div class="k">Best prices found (cards only${scope})</div><div class="v">${money(cmp.ours_minor, cur)}</div></div>
     <div class="stat save"><div class="k">You save on the cards</div><div class="v">${cmp.savings_minor == null ? "–" : money(cmp.savings_minor, cur)}</div></div>`;
 }
+// B-13: each card in the summary links to its research page (C2b, /v1/research/{job}/cards/{card})
+const researchLink = (cardId, label) => S.jobId && cardId
+  ? `<a href="card.html?job=${encodeURIComponent(S.jobId)}&card=${encodeURIComponent(cardId)}" title="How we found this price">${esc(label)}</a>`
+  : esc(label);
 function notFoundHtml(list) {
   if (!list || !list.length) return "";
   return `<div class="notfound"><h3 class="sub">Cards not found</h3>
@@ -407,7 +411,7 @@ function showSummary() {
       : esc(o0.source || g.seller_key);
     return `<div class="seller"><div class="sh"><span>${sellerName}</span><span>${money(g.subtotal_minor, cur)}</span></div>
       <table><tr><th>Card</th><th class="n">Qty</th><th class="n">Unit</th><th>Listing</th></tr>
-      ${g.lines.map((l) => `<tr><td>${esc(name(l.card_id))} ${l.shipping_estimated ? `<span class="chip warn">shipping estimated</span>` : ""}${l.stock_assumed ? `<span class="chip warn" title="The listing doesn't state its stock, so we count it as 1 copy">stock assumed: 1</span>` : ""}</td>
+      ${g.lines.map((l) => `<tr><td>${researchLink(l.card_id, name(l.card_id))} ${l.shipping_estimated ? `<span class="chip warn">shipping estimated</span>` : ""}${l.stock_assumed ? `<span class="chip warn" title="The listing doesn't state its stock, so we count it as 1 copy">stock assumed: 1</span>` : ""}</td>
         <td class="n">${l.quantity}</td><td class="n">${money(l.unit_price_minor, cur)}</td>
         <td>${l.url ? `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">Buy at seller ↗</a>` : (tokenMode ? `<span class="hint">no link found</span>` : `<span class="hint">link is a Pro feature</span>`)}
           ${offers[l.offer_id] && offers[l.offer_id].observed_at ? `<span class="hint"> · seen ${esc(offers[l.offer_id].observed_at.slice(0, 10))}</span>` : ""}</td></tr>`).join("")}
