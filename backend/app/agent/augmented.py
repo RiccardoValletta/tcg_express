@@ -195,7 +195,15 @@ _REASON_WORDS = {"no_price": "no confirmed price", "identity_unconfirmed": "not 
 
 
 def _money(minor: int, cur: str) -> str:
-    return f"{minor}¢" if cur == "USD" and minor < 100 else f"{minor / 100:.2f} {cur}"
+    return f"${minor / 100:,.2f}" if cur == "USD" else f"{minor / 100:,.2f} {cur}"
+
+
+def _seller(li: dict) -> str:
+    if li.get("vendor_name"):
+        return li["vendor_name"]
+    if li.get("source") == "ebay" and li.get("vendor_product_id"):
+        return f"An eBay listing (item {li['vendor_product_id']})"
+    return li.get("source") or li.get("vendor_id") or "A seller"
 
 
 def build_card_research_page(job, report: dict, card_id: str) -> dict:
@@ -257,7 +265,7 @@ def build_card_research_page(job, report: dict, card_id: str) -> dict:
     if best is None:
         why_best = "No listing qualifies as a best offer for this card."
     else:
-        who = best.get("vendor_name") or best.get("vendor_id") or best.get("source")
+        who = _seller(best)
         price = _money(best["unit_price_minor"], cur)
         if item["best_listing_covers_quantity"]:
             why_best = (f"{who} at {price} is the cheapest qualifying listing whose stated stock "
