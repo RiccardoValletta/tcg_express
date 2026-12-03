@@ -558,7 +558,7 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 
 ### 2026-12-03 17:09 Helsinki — Brand lettering matches the card art (J-38)
 
-- **Decision and reason** — The header name now uses the same lettering as the pack and card backs (lowercase, slanted, white with an icy glow) on a small aurora-night badge with the train logo, so it reads in light and dark mode. On the card back, "tcg" sits above the train and "express" below it, in headlight gold with a navy outline so both stand out against the sky and snow.
+- **Decision and reason** — The header name now uses the same lettering as the pack and card backs (lowercase, slanted, white with an icy glow) on a small aurora-night badge with the train logo, so it reads in light and dark mode. On the card back, "tcg" sits above the train and "express" below it, in headlight gold with a navy outline so both stand out against the sky and snow. **17:13 (J-39):** "TCG" is now in capitals on the pack and the card back, and the card-back lettering is white with the same navy outline.
 - **Judging criteria** — Demo, creativity (one consistent identity).
 - **Where it lives** — `frontend/styles.css`, `frontend/theme.css` (J-38 blocks), `frontend/motion.js`, page headers in `frontend/*.html`.
 - **Deployment** — Local.
