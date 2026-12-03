@@ -44,6 +44,7 @@
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
 - 16:52 fix/jaime-J-33b-pack-timing — pack reveal: shorter wait before the hit, no glow until the hit is revealed (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
+- 16:51 fix/jaime-J-35-best-price-note — a best price above the average is explained ("cheapest with N+ in stock", cheaper listings state less or no stock) (files: backend/app/services/billing.py, frontend/flow.js, backend/tests/test_price_comparison.py, TASKS.md, JUDGING_LOG.md)
 - 16:47 fix/jaime-J-33-pack-suspense — pack animation bug fix: TCG Express card back + wrapper name; slower deal; the card over the hit hovers, trembles and peeks before the reveal (files: frontend/motion.js, frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 16:46 fix/jaime-J-34-token-accounting — token accounting verified (fixture + live card/deck): ledger, runner charges and /v1/credits agree; 9 before/after balance tests; cancelled-job status text no longer claims a refund (files: backend/tests/test_token_accounting.py, frontend/flow.js, TASKS.md, JUDGING_LOG.md)
 - 16:21 fix/jaime-J-31-realistic-pack — suspense opening: face-down stack, back 2–4 cards cut to the front, stack turned face up, each card peeled onto a loose pile on the right, hit drawn to the centre with the pile dimmed (files: frontend/motion.js, frontend/theme.css, TASKS.md, JUDGING_LOG.md)

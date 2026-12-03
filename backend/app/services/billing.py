@@ -233,6 +233,10 @@ def build_preview(report: dict) -> dict:
     }
 
 
+def _fmt(minor: int, cur: str) -> str:
+    return f"{'$' if cur == 'USD' else ''}{minor / 100:.2f}{'' if cur == 'USD' else ' ' + cur}"
+
+
 def _research_numbers(card_entry: dict, card_id: str, quantity: int, offers: list[dict], currency: str) -> dict:
     """Per card, from the same rules as the C2 endpoint (D-15, Bassel's B-06/B-07): research average asking price
     and best qualifying price. Imported lazily so billing has no hard import cycle with the agent package."""
@@ -243,8 +247,10 @@ def _research_numbers(card_entry: dict, card_id: str, quantity: int, offers: lis
                 if (r.get("currency") or "").upper() == currency and r.get("market_minor")), None)
     nums = average_asking_price(listings, currency, None, ref)
     best, covers = best_qualifying_listing(listings, max(quantity, 1), currency, None, ref)
+    cheapest, _ = best_qualifying_listing(listings, 10**9, currency, None, ref)  # J-35: cheapest qualifying, any stock
     return {"avg": nums["average_asking_price_minor"], "count": nums["comparable_listing_count"],
-            "best": best["unit_price_minor"] if best else None, "covers": covers}
+            "best": best["unit_price_minor"] if best else None, "covers": covers,
+            "cheapest": cheapest["unit_price_minor"] if cheapest else None}
 
 
 def _comparison(report: dict, lines: list[dict], cur: str) -> tuple[dict, list[dict]]:
@@ -261,12 +267,18 @@ def _comparison(report: dict, lines: list[dict], cur: str) -> tuple[dict, list[d
         r = _research_numbers(cards.get(cid) or {}, cid, qty, offers, cur)
         ln.update({"research_avg_unit_minor": r["avg"], "research_best_unit_minor": r["best"],
                    "best_covers_quantity": r["covers"], "comparable_listings": r["count"],
-                   "best_line_minor": r["best"] * qty if r["best"] is not None else None, "stock_note": None})
+                   "best_line_minor": r["best"] * qty if r["best"] is not None else None, "stock_note": None,
+                   "cheapest_unit_minor": r["cheapest"], "best_note": None})
         if r["avg"] is None or r["best"] is None:
             not_found.append({"card_id": cid, "name": ln.get("name"), "quantity": qty,
                               "reason": "no comparable listing found (none priced in " + cur + " for this exact card)"})
             continue
         compared += 1
+        if r["covers"] and r["cheapest"] is not None and r["cheapest"] < r["best"]:
+            # J-35: the best offer is the cheapest listing with enough stated stock, so it can sit above cheaper
+            # listings (and even above the average): say why instead of looking like a bug.
+            ln["best_note"] = (f"Cheapest listing that states at least {qty} in stock. Cheaper listings "
+                               f"(from {_fmt(r['cheapest'], cur)} each) state less stock or don't say.")
         market += r["avg"] * qty
         ours += r["best"] * qty
         if ln["missing"]:

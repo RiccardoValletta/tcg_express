@@ -505,6 +505,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — On the 24 recorded pages only hyped.cards is flagged (its "free shipping" claim isn't on the stored page; already excluded as another card); the demo numbers are unchanged. Tests: `test_research_cases.py::test_shipping_must_be_backed_by_the_page` (eBay formats, made-up amount, missing free claim, thresholds both ways, "$75+" form) and `::test_unbacked_shipping_becomes_unknown_in_the_offer`. Full `pytest -q` green.
 - **Pitch evidence** — "We never assume free shipping: if the page doesn't back it up, the cost is unknown and we say so."
 
+### 2026-12-03 16:51 Helsinki — Fix: a best price above the average now says why (J-35)
+
+- **Decision and reason** — In the demo deck, Charizard ex showed a best price of $5.40 above its $5.05 average, which looked like a bug. The best offer is deliberately the cheapest listing whose stated stock covers every copy wanted, so cheaper listings with less or unknown stock are skipped. The price table now shows "cheapest with 3+ in stock" on that row, with the cheaper price it skipped on hover.
+- **Judging criteria** — Business logic (the price rule is explained where the number appears), demo (no number that looks wrong).
+- **Where it lives** — Deck page → best prices table → `report.preview.lines[].best_note` from `backend/app/services/billing.py` (`_comparison`); chip in `frontend/flow.js`.
+- **Deployment** — Local; branch `fix/jaime-J-35-best-price-note`.
+- **Verification** — New test `test_best_above_cheaper_listings_explains_the_stock_rule`; full `pytest -q` green. Headless Chrome in replay mode (**demo data**): only the Charizard ex row shows the chip, with "Cheaper listings (from $4.80 each) state less stock or don't say". No console errors.
+- **Pitch evidence** — n/a.
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
