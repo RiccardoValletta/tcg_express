@@ -268,9 +268,9 @@ function pollJob() {
 function savingStats(cmp, cur) {
   const scope = cmp.cards_compared < cmp.cards_total ? ` · ${cmp.cards_compared} of ${cmp.cards_total} cards` : "";
   return `
-    <div class="stat"><div class="k" title="Mean asking price of the comparable listings our research found: not a market or sale price">Average asking price (cards only${scope})</div><div class="v">${money(cmp.market_minor, cur)}</div></div>
+    <div class="stat"><div class="k">Market average (cards only${scope})</div><div class="v">${money(cmp.market_minor, cur)}</div></div>
     <div class="stat ours"><div class="k">Best prices found (cards only${scope})</div><div class="v">${money(cmp.ours_minor, cur)}</div></div>
-    <div class="stat save"><div class="k">You save vs the average asking price</div><div class="v">${cmp.savings_minor == null ? "–" : money(cmp.savings_minor, cur)}</div></div>`;
+    <div class="stat save"><div class="k">You save on the cards</div><div class="v">${cmp.savings_minor == null ? "–" : money(cmp.savings_minor, cur)}</div></div>`;
 }
 function notFoundHtml(list) {
   if (!list || !list.length) return "";
