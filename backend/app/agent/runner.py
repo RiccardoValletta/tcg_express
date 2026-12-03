@@ -24,6 +24,7 @@ from ..optimizer import basket, ranking
 from ..services import credits
 from ..services.normalize import dedupe
 from . import policy, tools
+from .augmented import _reference_minor
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "demo_fixtures.json"
 REPLAY = Path(__file__).resolve().parents[2] / "fixtures" / "replay_deck.json"  # B-10a: captured live run
@@ -209,7 +210,7 @@ def _research(ctx: Ctx, user_id: str, mode: str, budget: int, items: list[dict],
     }
     if mode == "card":
         (cid, st), = cards.items()
-        body["ranking"] = ranking.rank_offers(st.offers, cons)
+        body["ranking"] = ranking.rank_offers(st.offers, cons, reference_minor=_reference_minor(st.card, cons["currency"]))
     else:
         demand = {cid: st.quantity for cid, st in cards.items()}
         sol = basket.solve(demand, all_offers, cons)
