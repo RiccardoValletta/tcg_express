@@ -349,6 +349,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — `pytest -q` 146 passed (7 new in `test_price_comparison.py`). The stored live beginner-deck report re-rendered in headless Chrome: 4 of 6 cards compared, market average $19.14 vs best prices $15.92, **save $3.22 on the cards**; you pay the sellers $59.30 incl. $22.13 delivery (estimated shipping labeled); Pidgeotto and Pidgeot ex listed as not found; 11 sources marked "not used" with the reason. The low-price ordering is unit-tested; in live card jobs only the median check applies until the runner passes the market price (requested from Bassel).
 - **Pitch evidence** — "We compare the average asking price we found with the best one, card by card, and we tell you which cards we couldn't find instead of hiding them."
 
+### 2026-12-03 15:30 Helsinki — Friendlier research wait (J-25)
+
+- **Decision and reason** — While research runs (1–3 min live), the panel shows a rotating TCG flavor line (ripping packs, sleeving pulls…) instead of raw agent messages. The factual line stays underneath ("N research steps · K via Keenable"), and the full agent log (each Keenable search and page read with its token cost) is one click away. Small review fixes: escaped quantity in "Cards not found"; "link is a Pro feature" only in the old fee mode.
+- **Judging criteria** — Demo (a friendlier wait), CREEM + Keenable integration (the Keenable step count stays visible, with the full log on demand).
+- **Where it lives** — Deck page step 2 → `frontend/motion.js` (`FLAVOR`, research scanner), `frontend/flow.html` (collapsed log), `frontend/flow.js`.
+- **Deployment** — Local; branch `feat/jaime-J-25-frontend-tweaks`.
+- **Verification** — Headless Chrome in replay mode: the flavor line rotates every ~2.8 s, the counts match the log (5 steps, 2 Keenable in the check), and the log opens on click. No console errors. Flavor lines are decorative, not status.
+- **Pitch evidence** — n/a (presentation).
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A
