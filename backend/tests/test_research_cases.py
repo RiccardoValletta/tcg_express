@@ -125,3 +125,21 @@ def test_builder_merges_duplicates_it_receives():
     it = c2["items"][0]
     assert len(it["listings"]) == 1 and it["listings"][0]["unit_price_minor"] == 120  # most recent observation
     assert any("1 duplicate listing(s) merged" in n for n in it["research"]["notes"])
+
+
+def test_listing_whose_image_is_another_card_is_not_this_card():
+    """Riccardo's find (replay, card A): hyped.cards titled 'Charizard ex SIR 199/165' but its product image is the
+    catalog image of sv3pt5-6. The image is URL-encoded inside a Next.js image proxy URL."""
+    from app.agent.tools import build_offer
+    from app.services.normalize import image_identity_conflict
+    card = DEMO["sv3pt5-199"]["card"]
+    page = ("![Charizard ex SIR 199/165](https://hyped.cards/_next/image?url=https%3A%2F%2Fimages.pokemontcg.io"
+            "%2Fsv3pt5%2F6_hires.png&w=3840&q=75) Pokemon 151 Charizard ex 199/165 $115.00")
+    assert image_identity_conflict(card, page) == "sv3pt5/6"
+    ex = {**EX, "card_name": "Charizard ex", "collector_number": "199/165", "price": "115.00", "set_name": "151"}
+    o = build_offer(card, {"url": "https://hyped.cards/shop/product/2", "acquired_at": None}, ex, page, "fixture")
+    assert o["match_confidence"] == 0.0 and "image_shows_other_card:sv3pt5/6" in o["match_reasons"]
+    # this card's own image (or a grid that includes it) is fine; other sets don't count
+    assert image_identity_conflict(card, page.replace("%2F6_hires", "%2F199_hires")) is None
+    assert image_identity_conflict(card, page + " images.pokemontcg.io/sv3pt5/199.png") is None
+    assert image_identity_conflict(card, page.replace("sv3pt5%2F6", "sv2%2F6")) is None

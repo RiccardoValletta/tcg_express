@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 BLOCKED_HOST_SUFFIXES = (".local", ".internal", ".localhost", "localhost")
 
@@ -199,3 +199,23 @@ def best_qualifying_listing(listings: list[dict], quantity: int, currency: str, 
     if covering:
         return min(covering, key=key), True
     return min(ok, key=key), False
+
+
+# ---------------------------------------------------------------- image identity check
+_CATALOG_IMG = re.compile(r"images\.pokemontcg\.io/([a-z0-9]+)/([0-9]+[a-z]?)(?:_hires)?\.(?:png|jpg|webp)", re.I)
+
+
+def image_identity_conflict(card: dict, page_text: str) -> str | None:
+    """A listing page whose product image is the catalog image of ANOTHER card in the same set (e.g. the title says
+    199/165 but the image is sv3pt5/6) can't be trusted to sell this card. Returns the other card's image id
+    ("sv3pt5/6") or None. Pages that also show this card's own image (browse grids, related cards) are fine."""
+    cid = card.get("catalog_id") or ""
+    num = (card.get("collector_number") or "").lower()
+    if not num or not cid.endswith(f"-{num}"):
+        return None
+    set_id = cid[: -len(num) - 1].lower()
+    refs = {(s.lower(), n.lower()) for s, n in _CATALOG_IMG.findall(unquote(page_text or ""))}
+    same_set = {n for s, n in refs if s == set_id}
+    if not same_set or num in same_set:
+        return None
+    return f"{set_id}/{sorted(same_set)[0]}"
