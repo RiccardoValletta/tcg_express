@@ -384,6 +384,15 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Headless Chrome, replay mode. Deck case: Charizard ex revealed as the holo chase after Pidgeotto, Pidgeot ex and energy cards, then the loop restarts. Single card: that card is the chase. Empty deck: energy only. Reduced motion: a static fan. No console errors. Decorative only: no data is shown in the animation.
 - **Pitch evidence** — n/a (presentation).
 
+### 2026-12-03 15:37 Helsinki — Per-card research page: every number explained (B-18 contract, B-12 endpoint)
+
+- **Decision and reason** — Each researched card gets a free research page (`GET /v1/research/{job_id}/cards/{card_id}`, linked from C2's `research_page_url`). It shows the same average and best offer as the summary, and why: every listing found, how many offers were left out and for what reason (no price, not clearly this card, other or unsupported currency, sold out, suspected wrong item), the evidence behind each value (source URL, retrieval time, Keenable fetch vs. fixture) and a plain-language explanation of the average and the best-offer choice. The contract (C2b, D-17) validates that the page is consistent: the best offer is one of the listings, evidence points at listings on the page, and the exclusion counts add up.
+- **Judging criteria** — Sponsor integration (every price traces back to the Keenable page it came from), business logic (buyers see why an offer is best, e.g. "cheaper listings don't state enough stock"), technical execution (typed, validated contract; tests).
+- **Where it lives** — `backend/app/contracts.py` (`CardResearchPage`), `contracts/README.md` → C2b; `backend/app/agent/augmented.py` (`build_card_research_page`); route in `backend/app/api/routes.py`.
+- **Deployment** — Local; PR #31 (contract, merged after Riccardo's approval) + PR #32 (endpoint). UI page (B-13) handed over to Riccardo.
+- **Verification** — `test_contracts.py::test_card_research_page_rules`; `test_research_page.py` (3 tests: the page matches C2 for every deck card and is linked; owner and card-not-in-job 404; the B-10 edge cases produce the exact exclusion counts). Full `pytest -q` green. Not yet checked on a live run.
+- **Pitch evidence** — "Click any card and see every listing we found, what we threw out and why, and the page each price came from."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

@@ -3,7 +3,7 @@
 
 - **Role:** A1: research agent + Keenable + catalog + LLM extraction · **Sponsor tool owner:** Keenable
 - **Owns directories:** `backend/app/agent/`, `backend/app/integrations/keenable.py`, `backend/app/integrations/catalog.py`, `backend/app/integrations/llm.py`, `backend/app/services/normalize.py`
-- **Last updated:** 15:35
+- **Last updated:** 15:37
 
 ## Context: what my part does
 - **Input:** confirmed `catalog_id`s + quantity + constraints + credit budget · **Output:** `Offer[]` with evidence, and the event log, per `docs/contracts.md`
@@ -28,9 +28,10 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 1. ~~B-01~~ done 14:26: C2 signed off, builder rules = D-15 (PR #6, merged at checkpoint-1).
 2. ~~B-06 + B-07~~ done 13:58: `normalize.average_asking_price`, `normalize.best_qualifying_listing` (PR #7 merged).
 3. ~~B-09~~ done 14:36: `GET /v1/research/{job_id}/augmented` → C2 (`agent/augmented.py`); PR awaits Riccardo's approval (route in `routes.py`). B-09a re-scoped 15:27: superseded under D-14 (tokens via `reserve_with_window`; C2 results free), DONE.
-4. **B-18** define C2b `CardResearchPage` (contract branch `docs/contract-c2b`, merged first), then **B-12** endpoint; **B-13** UI is in Riccardo's `frontend/` (D-12).
+4. ~~B-18~~ + ~~B-12~~ done 15:37: C2b contract (PR #31) + `GET /v1/research/{job_id}/cards/{card_id}`; **B-13** (UI) handed over to Riccardo (his frontend), claimed by him.
 5. ~~B-10a~~ done 14:59: `backend/fixtures/replay_deck.json` (live deck + card A, 0 mocked), runner prefers it, labeled replay. ~~B-10~~ done 15:17: research edge cases end to end (`test_research_cases.py`).
 ## Done
+- 15:37 B-18 + B-12: per-card research page contract (C2b) and endpoint; C2 links to it.
 - 15:17 B-10: edge cases (duplicate, wrong language, stale, missing price, other/unsupported currency, empty search) tested end to end through C2.
 - 14:59 B-10a: labeled live replay captured (deck + card A), offline replay identical to the live runs; catalog fallback now labels a report `mixed`.
 - 14:36 B-09: C2 producer + endpoint; live deck run returns valid C2 with 0 mocked steps.
@@ -42,6 +43,7 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 - 12:24 Live yield: card 4 ranked offers (eBay + shops); demo deck complete optimal basket, 0 mocked; Japanese printings rejected.
 ## Log
 <!-- Newest first: - HH:MM <branch if any> — <what changed and why> (files: <paths>) -->
+- 15:37 feat/bassel-B-12-research-page — B-12: C2b page builder + route `GET /v1/research/{job_id}/cards/{card_id}`, C2 `research_page_url` set; 3 tests (files: backend/app/agent/augmented.py, backend/app/api/routes.py, backend/tests/test_research_page.py, TASKS.md, JUDGING_LOG.md)
 - 15:35 docs/contract-c2b-research-page — B-18: C2b `CardResearchPage` proposed (model, fixture, schema, contract test, README, D-17); needs Jaime + Riccardo approval (files: backend/app/contracts.py, contracts/, backend/tests/test_contracts.py, TASKS.md)
 - 15:27 — B-09a re-scoped with Jaime: superseded by D-14 + B-09, marked DONE (files: TASKS.md, docs/team/bassel.md)
 - 15:17 feat/bassel-B-10-research-cases — B-10: end-to-end edge-case test through runner → C2; builder merges duplicates + notes stale page copies (>30 days) (files: backend/tests/test_research_cases.py, backend/app/agent/augmented.py, TASKS.md)
@@ -65,7 +67,8 @@ Source of truth for tasks: `TASKS.md` (B- rows). Order follows dependencies; all
 - (none)
 ## Requests to others
 <!-- Format: [open|done] To <name>: <what you need> (why, by when) -->
-- [open] To Jaime + Riccardo: approve the C2b contract PR (B-18, D-17) before 16:00 so B-12 can merge. (15:35)
+- [done 15:40] To Riccardo: C2b contract PR #31 approved and merged (D-17).
+- [open] To Riccardo: approve PR #32 (B-12 route in `routes.py`) before 16:00.
 - [open] To Jaime: `ranking.rank_offers` doesn't apply the D-15 outlier rule, so card A ranks a suspected wrong item first (eBay Charizard ex 199/165 at $66.20; C2 best correctly skips it → $115). Suggest excluding listings < 0.3× / > 3× the catalog reference (`normalize.OUTLIER_LOW/HIGH`) as `suspected_wrong_item`. (14:59)
 - [done] To Riccardo: runner prefers `replay_deck.json` over demo fixtures (B-10a, your request).
 - [done 14:45] To Riccardo: document optional `keenable.search(exclude_domains, query_time)` args in `docs/contracts.md` → done in PR #17.

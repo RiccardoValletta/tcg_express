@@ -12,7 +12,7 @@ from typing import get_args
 
 from .. import contracts as C
 from ..api.canonical import basket_item_from_candidate
-from ..services.normalize import MIN_MATCH, average_asking_price, best_qualifying_listing
+from ..services.normalize import MIN_MATCH, _exclusion, average_asking_price, best_qualifying_listing
 
 CURRENCIES = set(get_args(C.Currency))
 CONDITIONS = set(get_args(C.Condition))
@@ -94,7 +94,7 @@ def _reference_minor(card: dict, currency: str) -> int | None:
 
 
 def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditions: list[str] | None,
-          researched_at: str, cancelled: bool) -> dict:
+          researched_at: str, cancelled: bool, job_id: str) -> dict:
     quantity = int(entry.get("quantity") or 1)
     card = entry["card"]
     mine = [o for o in offers if o.get("card_id") == card_id]
@@ -141,7 +141,7 @@ def _item(card_id: str, entry: dict, offers: list[dict], currency: str, conditio
         "best_listing": best if status != "no_offers" else None,
         "best_listing_covers_quantity": covers if status != "no_offers" else None,
         "listings": listings,
-        "research_page_url": None,  # C2b (B-18/B-12) not built yet
+        "research_page_url": research_page_path(job_id, card_id),  # C2b (B-12)
     }
 
 
@@ -158,7 +158,7 @@ def build_augmented_basket(job, report: dict, basket_id: str | None = None) -> d
     order = [it["catalog_id"] for it in (job.input or {}).get("items", []) if it["catalog_id"] in cards]
     order += [cid for cid in cards if cid not in order]
     items = [_item(cid, cards[cid], report.get("offers") or [], currency, conditions, researched_at,
-                   bool(report.get("cancelled"))) for cid in order]
+                   bool(report.get("cancelled")), job.id) for cid in order]
     out = {
         "contract_version": C.CONTRACT_VERSION,
         "basket_id": basket_id or (job.input or {}).get("basket_id") or f"research_{job.id}",
@@ -169,3 +169,113 @@ def build_augmented_basket(job, report: dict, basket_id: str | None = None) -> d
         "items": items,
     }
     return C.AugmentedBasket.model_validate(out).model_dump()
+
+
+# ---------------------------------------------------------------- C2b per-card research page (B-12)
+def research_page_path(job_id: str, card_id: str) -> str:
+    return f"/v1/research/{job_id}/cards/{card_id}"
+
+
+def _offer_exclusion(o: dict) -> str | None:
+    """Why a runner offer isn't a C2 Listing (mirrors offer_to_listing)."""
+    if o.get("price_minor") is None:
+        return "no_price"
+    if o.get("match_confidence", 0) < MIN_MATCH:
+        return "identity_unconfirmed"
+    if (o.get("currency") or "").upper() not in CURRENCIES:
+        return "unsupported_currency"
+    return None
+
+
+_REASON_WORDS = {"no_price": "no confirmed price", "identity_unconfirmed": "not clearly this exact card",
+                 "unsupported_currency": "a currency we can't show", "other_currency": "another currency",
+                 "sold_out": "sold out", "condition_not_allowed": "a condition you didn't select",
+                 "price_outlier": "a price far from the catalog reference (suspected wrong item)",
+                 "duplicate": "duplicate of another listing"}
+
+
+def _money(minor: int, cur: str) -> str:
+    return f"{minor}¢" if cur == "USD" and minor < 100 else f"{minor / 100:.2f} {cur}"
+
+
+def build_card_research_page(job, report: dict, card_id: str) -> dict:
+    """Finished job + report + one card -> validated C2b `CardResearchPage` dict. KeyError if the card isn't in
+    the job. Numbers are the card's C2 item (same builder), plus the why: exclusions, evidence, explanation."""
+    c2 = build_augmented_basket(job, report)
+    item = next((i for i in c2["items"] if i["card_id"] == card_id), None)
+    if item is None:
+        raise KeyError(card_id)
+    cur, R = c2["currency"], item["research"]
+    cons = dict(job.constraints or {})
+    conditions = [c for c in (cons.get("conditions") or []) if c in CONDITIONS] or None
+    ref = _reference_minor((report.get("cards") or {})[card_id]["card"], cur)
+    mine = [o for o in report.get("offers") or [] if o.get("card_id") == card_id]
+
+    reasons: dict[str, int] = {}
+    for o in mine:
+        why = _offer_exclusion(o)
+        if why:
+            reasons[why] = reasons.get(why, 0) + 1
+    listing_ids = {li["listing_id"] for li in item["listings"]}
+    dupes = sum(1 for o in mine if _offer_exclusion(o) is None) - len(listing_ids)
+    if dupes > 0:
+        reasons["duplicate"] = dupes
+    comparable = []
+    for li in item["listings"]:
+        why = _exclusion(li, cur, conditions, ref)
+        if why:
+            reasons[why] = reasons.get(why, 0) + 1
+        else:
+            comparable.append(li)
+
+    evidence, seen = [], set()
+    for o in mine:
+        if o.get("offer_id") not in listing_ids:
+            continue
+        for e in o.get("evidence") or []:
+            key = (o["offer_id"], e.get("field"))
+            if key in seen or not str(e.get("url") or "").startswith(("http://", "https://")):
+                continue
+            seen.add(key)
+            st = e.get("source_type")
+            evidence.append({"listing_id": o["offer_id"], "field": e.get("field") or "unknown", "value": e.get("value"),
+                             "url": e["url"], "retrieved_at": e.get("retrieved_at") or o.get("observed_at"),
+                             "source_type": st if st in ("keenable_fetch", "fixture", "catalog") else "fixture",
+                             "confidence": max(0.0, min(1.0, float(e.get("confidence") or 0)))})
+
+    left_out = ", ".join(f"{n} with {_REASON_WORDS[k]}" for k, n in sorted(reasons.items()) if k != "duplicate")
+    n = R["comparable_listing_count"]
+    if n:
+        prices = ", ".join(_money(li["unit_price_minor"], cur) for li in comparable)
+        avg = (f"Mean of {n} asking price(s) in {cur} ({prices}) from listings that are clearly this card and not "
+               f"sold out{', in a condition you selected' if conditions else ''}. Asking prices, not completed sales.")
+    else:
+        avg = "No comparable listing was found, so there is no average."
+    if left_out:
+        avg += f" Left out: {left_out}."
+    best, q = item["best_listing"], item["quantity"]
+    if best is None:
+        why_best = "No listing qualifies as a best offer for this card."
+    else:
+        who = best.get("vendor_name") or best.get("vendor_id") or best.get("source")
+        price = _money(best["unit_price_minor"], cur)
+        if item["best_listing_covers_quantity"]:
+            why_best = (f"{who} at {price} is the cheapest qualifying listing whose stated stock "
+                        f"({best['quantity_available']}) covers the {q} you want.")
+            cheaper = [li for li in comparable if li["unit_price_minor"] < best["unit_price_minor"]]
+            if cheaper:
+                why_best += f" {len(cheaper)} cheaper listing(s) don't state enough stock for {q}."
+        else:
+            stock = "unknown" if best.get("quantity_available") is None else str(best["quantity_available"])
+            why_best = (f"{who} at {price} is the cheapest qualifying listing, but its stock ({stock}) isn't known "
+                        f"to cover the {q} you want.")
+        why_best += " Shipping is shown separately."
+    page = {
+        "contract_version": C.CONTRACT_VERSION, "research_job_id": job.id,
+        "card": {k: v for k, v in item.items() if k in C.BasketItem.model_fields},
+        "currency": cur, "researched_at": c2["researched_at"], "data_label": c2["data_label"],
+        "research": R, "best_listing": best, "best_listing_covers_quantity": item["best_listing_covers_quantity"],
+        "listings": item["listings"], "exclusions": [{"reason": k, "count": v} for k, v in sorted(reasons.items())],
+        "evidence": evidence, "explanation": {"average": avg, "best_listing": why_best},
+    }
+    return C.CardResearchPage.model_validate(page).model_dump()
