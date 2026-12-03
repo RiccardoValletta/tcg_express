@@ -466,6 +466,27 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Verification** — Live Keenable searches for all 10 demo cards (eBay + shops): 278 results, **2 dropped (both off-topic), no real listing lost**. Tests: `test_research_cases.py::test_off_topic_search_results_are_dropped_before_reading` (hotel, other card, catch-all, real listing shapes kept) and `::test_search_listings_applies_the_topic_check`. Full `pytest -q` green.
 - **Pitch evidence** — "The agent checks every search result is really the card before it spends anything reading it."
 
+### 2026-12-03 16:46 Helsinki — Research token accounting verified end to end (J-33, bug check)
+
+- **Decision and reason** — After the freeze we checked that the tokens a user pays for research are exactly the actions the agent ran. Tokens are reserved when research starts: Pro users' window first, then purchased tokens. Each successful action is charged at its listed cost, and failed actions are free. At the end, the unused tokens come back, and a failed job refunds everything. The balance and window the page shows equal the ledger. No ledger or runner mismatch was found. One message was wrong: a cancelled job said its tokens were all returned, but a cancel pays for the steps already done. It now shows the tokens used and returned.
+- **Judging criteria** — Business logic (metered pricing that charges exactly the work done; failed work free), technical execution (ledger invariants under test), CREEM integration (the tokens CREEM sells are spent correctly).
+- **Where it lives** — `backend/app/services/credits.py` (ledger), `backend/app/agent/runner.py` (per-action charge), `GET /v1/credits`, deck page progress text (`frontend/flow.js`).
+- **Deployment** — Local; branch `fix/jaime-J-33-token-accounting`.
+- **Verification** — `backend/tests/test_token_accounting.py`, 9 before/after balance tests through the API:
+  - success, card and deck;
+  - budget exhausted;
+  - cancel while running, and before the job starts;
+  - failure, card and deck;
+  - Pro window used before purchased tokens;
+  - a Pro job that fails.
+
+  Full `pytest -q` green. **Live run** (Keenable + Claude, a Pro user on the 60-token window, 0 mocked steps):
+  - card job: 9 of 12 tokens used;
+  - deck job: 24 of 30 tokens used;
+  - in both jobs, the step costs add up to the tokens used and to the ledger's charges, and the ledger returned exactly budget − used;
+  - the window went 0 → 9 → 33 used, and purchased tokens were untouched.
+- **Pitch evidence** — "Every token maps to one research step the agent actually did; unused tokens come back and failed research is free, and it's tested."
+
 ## Judge presentation
 
 ### Round 1 · 90-second pitch and demo, then 90-second Q&A

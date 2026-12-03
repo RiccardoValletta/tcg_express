@@ -294,7 +294,12 @@ function pollJob() {
       $("meterFill").style.width = Math.min(100, (100 * used) / budget) + "%";
       setStatus($("meterText"), `${j.status}: ${used} of ${budget} tokens used`);
       if (["succeeded", "failed", "cancelled"].includes(j.status)) {
-        if (j.status !== "succeeded" || !j.report) { refreshTokens(); return setStatus($("meterText"), `Research ${j.status}: ${j.error || j.stop_reason || ""} (failed research is free: tokens returned)`, "err"); }
+        if (j.status !== "succeeded" || !j.report) {   // J-33: only failed research is free; a cancel pays for the steps it ran
+          refreshTokens();
+          const why = j.status === "failed" ? `${j.error || ""} (failed research is free: all ${used} tokens returned)`
+            : `stopped after ${used} of ${budget} tokens; the other ${budget - used} came back`;
+          return setStatus($("meterText"), `Research ${j.status}: ${why}`, "err");
+        }
         S.report = j.report; renderPrices(j.report); refreshTokens();
       } else pollJob();
     } catch (e) { setStatus($("meterText"), "Lost contact with the API: " + e.message, "err"); }
