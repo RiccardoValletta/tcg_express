@@ -52,8 +52,8 @@ async function health() {
   try {
     const h = await fetch("/health").then((r) => r.json());
     $("mode").textContent = h.use_mocks ? "replay mode" : "live";
-    $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted");
-  } catch { $("mode").textContent = "API offline"; }
+    $("mode").className = "pill " + (h.use_mocks ? "warn" : "muted hidden");  // J-40: only the replay warning shows
+  } catch { $("mode").textContent = "API offline"; $("mode").className = "pill warn"; }
 }
 
 // ---------- step 1: deck ----------

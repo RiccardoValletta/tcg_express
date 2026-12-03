@@ -97,3 +97,7 @@ img.logo-train { box-shadow: 0 0 0 1.5px rgba(235, 245, 255, .85); }
   filter: drop-shadow(0 0 5px rgba(120, 190, 255, .8)); }
 header .brand + .tag, .brand + .tag { margin-left: 10px; margin-right: auto; }
 @media (prefers-color-scheme: dark) { .brand-name { background-image: linear-gradient(180deg, #ffffff 0%, #f2f8ff 50%, #bcd9ff 100%); } }
+
+/* J-40: "TCG" in capitals in the header; no streak cut through the name (it read as a dark bar) */
+.brand-name .caps { text-transform: uppercase; }
+.brand-name { -webkit-mask: none; mask: none; }

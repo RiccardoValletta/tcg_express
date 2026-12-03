@@ -3,7 +3,7 @@
 
 - **Role:** A2: CREEM + credit ledger + optimizer/ranking · **Sponsor tool owner:** CREEM
 - **Owns directories:** `backend/app/integrations/creem.py`, `backend/app/services/credits.py`, `backend/app/services/billing.py` (new 11:51), `backend/app/optimizer/`, `run.py`
-- **Last updated:** 17:17
+- **Last updated:** 17:18
 
 ## Context: what my part does
 - **Input:** checkout requests, CREEM webhooks, job reservations/consumption; offers + demand + constraints · **Output:** balances, verified grants, `BasketResult` / ranking per `docs/contracts.md`
@@ -45,6 +45,7 @@
 - **First live CREEM test payment verified (11:00):** real checkout → card 4111… → signed `checkout.completed` forwarded → `verified=1, outcome=granted` → balance 0 → 50. No code changes needed; payload shape matched `process_creem_event`.
 - v0 written by the lead agent; webhook/ledger/optimizer tests written.
 ## Log
+- 17:18 fix/jaime-J-40-nav-clean — nav: region chip removed, live-mode pill hidden (demo/offline warnings kept); header 'TCG express' without the streak cut; card-back 'TCG' lower (files: frontend/*.html, frontend/flow.js, frontend/app.js, frontend/styles.css, frontend/theme.css, backend/tests/test_landing.py, TASKS.md, JUDGING_LOG.md)
 - 17:17 fix/jaime-J-38-soldout-ranking — ranking excludes sold-out offers (`out_of_stock`, like the basket; Bassel's report); ticked off Bassel's 5 finished requests (files: backend/app/optimizer/ranking.py, backend/tests/test_price_comparison.py, docs/team/jaime.md, TASKS.md, JUDGING_LOG.md)
 - 17:13 fix/jaime-J-39-tcg-caps — 'TCG' in capitals on pack + card back; card-back lettering white with the navy outline (files: frontend/theme.css, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)
 - 17:09 fix/jaime-J-38-brand-type — header name in the card-art lettering (white on an aurora badge); card back: 'tcg' above / 'express' below the train in headlight gold (files: frontend/styles.css, frontend/theme.css, frontend/motion.js, frontend/*.html, backend/tests/test_pack_pool.py, TASKS.md, JUDGING_LOG.md)

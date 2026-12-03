@@ -572,6 +572,14 @@ Append an entry after a relevant integration, change to a judging claim, or depl
 - **Where it lives** — `backend/app/optimizer/ranking.py` (`rank_offers`); card report ranking and the deck page's "sources not used" (reason shown as "sold out").
 - **Deployment** — Local; branch `fix/jaime-J-38-soldout-ranking`.
 - **Verification** — New test with Bassel's repro, `test_sold_out_offers_are_excluded_not_ranked` (the sold-out offer was cheapest, and is now excluded); full `pytest -q` green.
+
+### 2026-12-03 17:18 Helsinki — Cleaner navigation bar (J-40)
+
+- **Decision and reason** — The nav bar is reduced to the brand and the user's tokens/plan: the "Pokémon · US · USD" chip and the "live · CREEM test mode" pill are gone. The replay warning ("demo data · simulated payments") and "API offline" still show, so replayed or simulated data is never presented as live. The header reads "TCG express", and "TCG" on the card back sits closer to the train.
+- **Judging criteria** — Demo (a cleaner first screen) without weakening the honesty labels.
+- **Where it lives** — `frontend/*.html`, `frontend/flow.js`, `frontend/app.js`, `frontend/styles.css`, `frontend/theme.css`.
+- **Deployment** — Local.
+- **Verification** — `pytest -q` green (2 new tests, including the demo-data warning staying in replay mode); headless Chrome screenshots in live mode.
 - **Pitch evidence** — n/a.
 
 ## Judge presentation
